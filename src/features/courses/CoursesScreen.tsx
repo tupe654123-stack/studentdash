@@ -8,6 +8,7 @@ import { nearestUpcoming } from '../../domain/upcoming'
 import { useNow } from '../../hooks/useNow'
 import { CourseCard } from '../../ui/CourseCard/CourseCard'
 import { formatDaysLeft, weekdayShort } from '../../ui/format'
+import { Reveal } from '../../ui/Reveal/Reveal'
 import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader'
 import styles from './Courses.module.css'
 
@@ -46,15 +47,16 @@ export function CoursesScreen() {
   return (
     <div className={styles.screen}>
       <ScreenHeader kicker="הסמסטר הנוכחי" title="קורסים" />
-      <div className={`${styles.cards} rise`}>
+      <div className={styles.cards}>
         {data.courses.length === 0 && <p className={styles.empty}>אין קורסים עדיין</p>}
-        {data.courses.map((course) => (
-          <CourseCard
-            key={course.id}
-            course={course}
-            subtitle={nextMeetingText(data, course, now)}
-            chip={chipText(data, course, now)}
-          />
+        {data.courses.map((course, index) => (
+          <Reveal key={course.id} index={2 + index}>
+            <CourseCard
+              course={course}
+              subtitle={nextMeetingText(data, course, now)}
+              chip={chipText(data, course, now)}
+            />
+          </Reveal>
         ))}
       </div>
     </div>

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { Reveal } from '../Reveal/Reveal'
 import styles from './ListRow.module.css'
 
 interface ListRowProps {
@@ -7,14 +8,16 @@ interface ListRowProps {
   children: ReactNode
   /** Use "li" inside a <ul> (default) or "div" on its own. */
   as?: 'li' | 'div'
+  /** Where in the screen's build-up this row appears (see Reveal). */
+  revealIndex?: number
 }
 
 /** One row of a list: a colored bar on the side, then the content. */
-export function ListRow({ color, children, as: Tag = 'li' }: ListRowProps) {
+export function ListRow({ color, children, as: Tag = 'li', revealIndex = 0 }: ListRowProps) {
   return (
-    <Tag className={`${styles.row} press`} style={{ '--c': color } as CSSProperties}>
+    <Reveal as={Tag} index={revealIndex} className={`${styles.row} press`} style={{ '--c': color } as CSSProperties}>
       <span className={styles.bar} aria-hidden="true" />
       {children}
-    </Tag>
+    </Reveal>
   )
 }

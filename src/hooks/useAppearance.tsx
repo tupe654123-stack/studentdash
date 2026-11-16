@@ -57,6 +57,15 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>
 }
 
+/**
+ * Just the motion level. Unlike useAppearance this never throws: outside the provider (for example a
+ * component rendered alone in a test) it answers "off", so nothing animates.
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- the provider and its hooks belong together
+export function useMotion(): Motion {
+  return useContext(AppearanceContext)?.motion ?? 'off'
+}
+
 // eslint-disable-next-line react-refresh/only-export-components -- the provider and its hook belong together
 export function useAppearance(): AppearanceValue {
   const value = useContext(AppearanceContext)

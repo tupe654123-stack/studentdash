@@ -50,13 +50,13 @@ export function TasksScreen() {
   return (
     <div className={styles.screen}>
       <ScreenHeader kicker="להגשה" title="מטלות" subtitle={summary(data.assignments.length, open)} />
-      <Sheet top={300}>
+      <Sheet top={300} revealIndex={3}>
         {rows.length > 0 ? (
           <ul className={styles.list} aria-label="מטלות">
-            {rows.map(({ assignment, course }) => {
+            {rows.map(({ assignment, course }, index) => {
               const due = describeDue(assignment, now)
               return (
-                <ListRow key={assignment.id} color={course.color}>
+                <ListRow key={assignment.id} color={course.color} revealIndex={4 + index}>
                   <button
                     type="button"
                     className={styles.check}

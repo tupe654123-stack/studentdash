@@ -30,12 +30,16 @@ export function ExamsScreen() {
   return (
     <div className={styles.screen}>
       <ScreenHeader kicker="לוח מבחנים" title="מבחנים" subtitle={examsSummary(exams.length)} />
-      <Sheet top={300}>
+      <Sheet top={300} revealIndex={3}>
         {exams.length > 0 ? (
           <ul className={styles.list} aria-label="מבחנים">
-            {exams.map(({ exam, course }) => (
-              <ListRow key={exam.id} color={course.color}>
-                <Countdown target={atTime(parseLocalDate(exam.date), exam.start ?? '00:00')} now={now} />
+            {exams.map(({ exam, course }, index) => (
+              <ListRow key={exam.id} color={course.color} revealIndex={4 + index}>
+                <Countdown
+                  target={atTime(parseLocalDate(exam.date), exam.start ?? '00:00')}
+                  now={now}
+                  delayMs={500 + index * 160}
+                />
                 <div className={styles.text}>
                   <span className={styles.name}>
                     <span className={`${styles.code} mono`}>{course.code}</span> {course.name}

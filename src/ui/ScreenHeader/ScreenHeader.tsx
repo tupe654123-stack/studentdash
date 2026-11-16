@@ -1,3 +1,4 @@
+import { Reveal } from '../Reveal/Reveal'
 import styles from './ScreenHeader.module.css'
 
 interface ScreenHeaderProps {
@@ -11,9 +12,17 @@ interface ScreenHeaderProps {
 export function ScreenHeader({ kicker, title, subtitle }: ScreenHeaderProps) {
   return (
     <header className={styles.header}>
-      <p className={styles.kicker}>{kicker}</p>
-      <h1 className={styles.title}>{title}</h1>
-      {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+      <Reveal as="p" index={0} className={styles.kicker}>
+        {kicker}
+      </Reveal>
+      <Reveal as="h1" index={1} className={styles.title}>
+        {title}
+      </Reveal>
+      {subtitle && (
+        <Reveal as="p" index={2} className={styles.subtitle}>
+          {subtitle}
+        </Reveal>
+      )}
     </header>
   )
 }

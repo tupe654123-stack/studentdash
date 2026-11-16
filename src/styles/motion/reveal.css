@@ -1,0 +1,35 @@
+/*
+  REVEAL: how things appear when a screen opens. Everything starts a little lower and invisible, then
+  rises into place, one item after another ("the screen builds itself from zero").
+
+  How to use: wrap content in <Reveal index={n}> (src/ui/Reveal). It sets three variables on the element:
+    --reveal-delay     when this item starts (grows with its index)
+    --reveal-distance  how far below it starts (smaller in "calm" motion)
+    --reveal-duration  how long it takes
+  Change the look here; change the stagger (0.11 s per item) in Reveal.tsx.
+
+  Only transform and opacity animate (cheap for the phone). "backwards" fill means that after the
+  animation ends the normal styles apply again, so hover/press effects on the same element still work.
+*/
+@keyframes reveal {
+  from {
+    transform: translateY(var(--reveal-distance, 28px)) scale(0.94);
+    opacity: 0;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.reveal {
+  animation: reveal var(--reveal-duration, 0.65s) var(--ease-ui) backwards;
+  animation-delay: var(--reveal-delay, 0s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation: none;
+  }
+}

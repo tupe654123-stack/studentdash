@@ -60,10 +60,10 @@ export function CourseDetailScreen() {
         ‹ קורסים
       </Link>
       <ScreenHeader kicker={course.code} title={course.name} />
-      <Sheet top={300}>
+      <Sheet top={300} revealIndex={2}>
         <Section title="מפגשים" empty="אין מפגשים">
-          {meetings.map((meeting) => (
-            <ListRow key={`${meeting.weekday}-${meeting.start}`} color={course.color}>
+          {meetings.map((meeting, index) => (
+            <ListRow key={`${meeting.weekday}-${meeting.start}`} color={course.color} revealIndex={3 + index}>
               <div className={styles.rowText}>
                 <span className={styles.rowName}>
                   {weekdayNameByIndex(meeting.weekday)}{' '}
@@ -79,8 +79,8 @@ export function CourseDetailScreen() {
           ))}
         </Section>
         <Section title="מבחנים" empty="אין מבחנים קרובים">
-          {exams.map((exam) => (
-            <ListRow key={exam.id} color={course.color}>
+          {exams.map((exam, index) => (
+            <ListRow key={exam.id} color={course.color} revealIndex={3 + meetings.length + index}>
               <div className={styles.rowText}>
                 <span className={styles.rowName}>{formatDateHeading(parseLocalDate(exam.date))}</span>
                 <span className={styles.rowSub}>
@@ -98,8 +98,8 @@ export function CourseDetailScreen() {
           ))}
         </Section>
         <Section title="מטלות" empty="אין מטלות">
-          {assignments.map((assignment) => (
-            <ListRow key={assignment.id} color={course.color}>
+          {assignments.map((assignment, index) => (
+            <ListRow key={assignment.id} color={course.color} revealIndex={3 + meetings.length + exams.length + index}>
               <div className={styles.rowText}>
                 <span className={styles.rowName}>{assignment.title}</span>
                 <span className={styles.rowSub}>

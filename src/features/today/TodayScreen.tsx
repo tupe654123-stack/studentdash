@@ -1,41 +1,72 @@
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
+import { useCountUp } from '../../hooks/useCountUp'
+import { formatMinutes } from '../../ui/format'
 import { ListRow } from '../../ui/ListRow/ListRow'
+import { Reveal } from '../../ui/Reveal/Reveal'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
 import { Sheet } from '../../ui/Sheet/Sheet'
 import styles from './TodayScreen.module.css'
-import { useToday, type TodayRow, type UpcomingStrip } from './useToday'
+import { useToday, type TodayRow, type TodayView, type UpcomingStrip } from './useToday'
 
-function Hero({ next }: Pick<ReturnType<typeof useToday>, 'next'>) {
+type NextClassView = NonNullable<TodayView['next']>
+
+const twoDigits = (value: number): string => String(value).padStart(2, '0')
+
+/** The start time that counts up from 00:00 to the real time when the screen opens. */
+function AnimatedClock({ start }: { start: string }) {
+  const [hours, minutes] = start.split(':').map(Number)
+  const counted = useCountUp(hours * 60 + minutes, { ms: 1100, delayMs: 250 })
+  return (
+    <bdi>
+      {twoDigits(Math.floor(counted / 60))}:{twoDigits(counted % 60)}
+    </bdi>
+  )
+}
+
+/** "בעוד 42 דקות" (counts up when the class is later today), or "מחר" / the weekday. */
+function WhenLabel({ next }: { next: NextClassView }) {
+  const counted = useCountUp(next.minutesAway ?? 0, { ms: 1100, delayMs: 250 })
+  if (next.minutesAway === null) return <>{next.whenLabel}</>
+  return <>בעוד {formatMinutes(counted)}</>
+}
+
+function Hero({ next }: { next: TodayView['next'] }) {
   if (!next) {
     return (
       <section className={styles.hero} aria-label="השיעור הבא">
-        <p className={styles.kicker}>אין שיעורים קרובים</p>
+        <Reveal as="p" index={0} className={styles.kicker}>
+          אין שיעורים קרובים
+        </Reveal>
       </section>
     )
   }
   return (
     <section className={styles.hero} aria-label="השיעור הבא">
-      <p className={styles.kicker}>השיעור הבא, {next.whenLabel}</p>
-      <p className={`${styles.time} mono`}>
-        <bdi>{next.meeting.start}</bdi>
-      </p>
-      <h1 className={styles.course}>{next.course.name}</h1>
-      <div className={styles.chips}>
+      <Reveal as="p" index={0} className={styles.kicker}>
+        השיעור הבא, <WhenLabel next={next} />
+      </Reveal>
+      <Reveal as="p" index={1} className={`${styles.time} mono`}>
+        <AnimatedClock start={next.meeting.start} />
+      </Reveal>
+      <Reveal as="h1" index={2} className={styles.course}>
+        {next.course.name}
+      </Reveal>
+      <Reveal index={3} className={styles.chips}>
         <span className={styles.chip}>
           כיתה <bdi>{next.meeting.room}</bdi>
         </span>
         <span className={styles.chip}>
           בניין <bdi className="mono">{next.meeting.building}</bdi>
         </span>
-      </div>
+      </Reveal>
     </section>
   )
 }
 
-function ClassRow({ meeting, course }: TodayRow) {
+function ClassRow({ meeting, course, index }: TodayRow & { index: number }) {
   return (
-    <ListRow color={course.color}>
+    <ListRow color={course.color} revealIndex={5 + index}>
       <div className={`${styles.times} mono`}>
         <bdi>{meeting.start}</bdi>
         <bdi className={styles.endTime}>{meeting.end}</bdi>
@@ -83,15 +114,15 @@ export function TodayScreen() {
         <p className={styles.date}>{today.dateLabel}</p>
       </header>
       <Hero next={today.next} />
-      <Sheet top={376}>
+      <Sheet top={376} revealIndex={4}>
         <div className={styles.sheetHead}>
           <h2 className={styles.sheetTitle}>היום</h2>
           {today.classesToday > 0 && <span className={styles.count}>{classesCount(today.classesToday)}</span>}
         </div>
         {today.rows.length > 0 ? (
           <ul className={styles.list} aria-label="שיעורי היום">
-            {today.rows.map((row) => (
-              <ClassRow key={`${row.meeting.courseId}-${row.meeting.start}`} {...row} />
+            {today.rows.map((row, index) => (
+              <ClassRow key={`${row.meeting.courseId}-${row.meeting.start}`} index={index} {...row} />
             ))}
           </ul>
         ) : (

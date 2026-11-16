@@ -33,7 +33,10 @@ describe('ThinkingOrb', () => {
   })
 
   it('runs the shared clock while mounted and stops it when unmounted (no leaked loop)', () => {
-    const { unmount } = renderScreen(<ThinkingOrb variant="backdrop" reactive={false} />, { now: d(2026, 11, 16, 8, 0) })
+    const { unmount } = renderScreen(<ThinkingOrb variant="backdrop" reactive={false} />, {
+      now: d(2026, 11, 16, 8, 0),
+      preferences: { motion: 'full' },
+    })
     expect(frames.pending()).toBe(1)
     unmount()
     expect(frames.pending()).toBe(0)

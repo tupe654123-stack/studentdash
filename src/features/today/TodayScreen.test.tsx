@@ -1,5 +1,5 @@
-import { screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { d } from '../../domain/fixtures'
 import { renderScreen } from '../../testing/renderScreen'
 import { TodayScreen } from './TodayScreen'
@@ -63,6 +63,17 @@ describe('TodayScreen', () => {
     expect(strip).toHaveTextContent('DS')
     expect(strip).toHaveTextContent('בעוד 7 ימים')
     expect(strip).toHaveAttribute('href', '/tasks')
+  })
+
+  it('builds the clock and the minutes up from zero when motion is full, and ends on the real values', () => {
+    vi.useFakeTimers()
+    renderScreen(<TodayScreen />, { now: d(2026, 11, 16, 8, 18), preferences: { motion: 'full' } })
+    const hero = screen.getByRole('region', { name: 'השיעור הבא' })
+    expect(hero).toHaveTextContent('00:00')
+    act(() => vi.advanceTimersByTime(2000))
+    expect(hero).toHaveTextContent('09:00')
+    expect(hero).toHaveTextContent('בעוד 42 דקות')
+    vi.useRealTimers()
   })
 
   it('labels sample data', () => {

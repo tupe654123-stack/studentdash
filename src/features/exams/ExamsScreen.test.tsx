@@ -1,5 +1,5 @@
-import { screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import type { Exam } from '../../domain/types'
 import { d } from '../../domain/fixtures'
 import { renderScreen } from '../../testing/renderScreen'
@@ -71,6 +71,16 @@ describe('ExamsScreen', () => {
     renderExams([])
     expect(screen.getAllByText('אין מבחנים קרובים').length).toBeGreaterThan(0)
     expect(screen.queryByRole('list', { name: 'מבחנים' })).not.toBeInTheDocument()
+  })
+
+  it('counts the days up from 0 when motion is full, and ends on the real number', () => {
+    vi.useFakeTimers()
+    renderScreen(<ExamsScreen />, { now, preferences: { motion: 'full' } })
+    expect(items()[0]).toHaveTextContent('0')
+    expect(items()[0]).not.toHaveTextContent('84')
+    act(() => vi.advanceTimersByTime(2500))
+    expect(items()[0]).toHaveTextContent('84')
+    vi.useRealTimers()
   })
 
   it('labels sample data', () => {

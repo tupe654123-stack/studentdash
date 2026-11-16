@@ -31,7 +31,8 @@ export interface TodayView {
   classesToday: number
   /** Classes today that have not ended yet, in time order. */
   rows: TodayRow[]
-  next: { meeting: ClassMeeting; course: Course; whenLabel: string } | null
+  /** `minutesAway` is set when the class is later today (the screen counts it up); otherwise null. */
+  next: { meeting: ClassMeeting; course: Course; whenLabel: string; minutesAway: number | null } | null
   upcoming: UpcomingStrip | null
 }
 
@@ -60,7 +61,12 @@ export function useToday(): TodayView {
   const nextCourse = nextResult ? courseById.get(nextResult.meeting.courseId) : undefined
   const next =
     nextResult && nextCourse
-      ? { meeting: nextResult.meeting, course: nextCourse, whenLabel: describeWhen(nextResult.startsAt, now) }
+      ? {
+          meeting: nextResult.meeting,
+          course: nextCourse,
+          whenLabel: describeWhen(nextResult.startsAt, now),
+          minutesAway: calendarDaysBetween(now, nextResult.startsAt) === 0 ? minutesUntil(nextResult.startsAt, now) : null,
+        }
       : null
 
   return {
