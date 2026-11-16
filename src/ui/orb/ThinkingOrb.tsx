@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useActivity } from '../../hooks/useActivity'
 import { useAppearance } from '../../hooks/useAppearance'
-import { easeActivity, fibonacciSphere } from './orbMath'
+import { activityTarget, easeActivity, fibonacciSphere } from './orbMath'
 import { subscribeOrbClock, setClockMotion } from './orbClock'
 import { paintOrb, buildRamp } from './paintOrb'
 import { POUR_TOTAL_SECONDS } from './orbPour'
@@ -83,7 +83,7 @@ export function ThinkingOrb({ variant, reactive }: ThinkingOrbProps) {
         if (sincePour >= POUR_TOTAL_SECONDS) pourRef.current = null
         else pour = { targetX: active.x * pixelRatio, targetY: active.y * pixelRatio, elapsed: sincePour, unit: pixelRatio }
       }
-      activity = easeActivity(activity, busyRef.current ? 1 : 0, elapsed)
+      activity = easeActivity(activity, activityTarget(busyRef.current, pourRef.current !== null), elapsed)
       rotation += elapsed * (ORB_TIMING.idleSpin + (ORB_TIMING.workSpin - ORB_TIMING.idleSpin) * activity)
       if (context) {
         paintOrb(context, { size, points: dots, t: seconds, activity, rotation, ramp, theme, dotScale: dotScale * pixelRatio, radiusFactor, view, pour })

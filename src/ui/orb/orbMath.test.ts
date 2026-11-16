@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { displacement, easeActivity, fibonacciSphere, projectPoint } from './orbMath'
+import { activityTarget, displacement, easeActivity, fibonacciSphere, projectPoint } from './orbMath'
+import { ORB_SHAPE } from './orbTiming'
 
 describe('fibonacciSphere', () => {
   const points = fibonacciSphere(560)
@@ -54,7 +55,16 @@ describe('displacement', () => {
   it('opens up: a working orb is clearly bigger on average than a resting one (the "bloom")', () => {
     const mean = (activity: number) =>
       sample.reduce((sum, p) => sum + displacement(p, 3, activity), 0) / sample.length
-    expect(mean(1) - mean(0)).toBeGreaterThan(0.08)
+    expect(mean(1) - mean(0)).toBeGreaterThan(ORB_SHAPE.bloom * 0.7)
+  })
+
+  it('has no high-frequency twitch: while working it only blooms and ripples, within the gentle ripple amplitude', () => {
+    for (let t = 0; t < 30; t += 0.41) {
+      for (const p of sample) {
+        const ripple = displacement(p, t, 1) - 1 - ORB_SHAPE.bloom
+        expect(Math.abs(ripple)).toBeLessThanOrEqual(ORB_SHAPE.rippleRest + ORB_SHAPE.rippleWork + 1e-9)
+      }
+    }
   })
 
   it('moves more when the orb is working', () => {
@@ -131,5 +141,21 @@ describe('easeActivity', () => {
     let value = 1
     for (let i = 0; i < 60; i++) value = easeActivity(value, 0, 1 / 60)
     expect(value).toBeGreaterThan(0.05)
+  })
+})
+
+describe('activityTarget', () => {
+  it('is 0 when the app is not working, whatever else happens', () => {
+    expect(activityTarget(false, false)).toBe(0)
+    expect(activityTarget(false, true)).toBe(0)
+  })
+
+  it('is 1 while working', () => {
+    expect(activityTarget(true, false)).toBe(1)
+  })
+
+  it('stays mostly calm while the dots are pouring to an icon, so the stream is clean and not shimmering', () => {
+    expect(activityTarget(true, true)).toBe(ORB_SHAPE.pourActivity)
+    expect(ORB_SHAPE.pourActivity).toBeLessThan(0.5)
   })
 })

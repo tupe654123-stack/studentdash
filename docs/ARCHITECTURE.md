@@ -59,7 +59,7 @@ data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמ�
 |---|---|
 | לשנות צבע או גודל גופן | `styles/tokens.css` |
 | להוסיף פלטת צבעים חדשה | `domain/theme.ts` (`PALETTES`) + שם בעברית ב-`features/settings/AppearanceCards.tsx` |
-| לשנות את מהירות הכדור, את משך "העבודה" או את אור הניווט | `ui/orb/orbTiming.ts` (ו-`--sweep-seconds` ב-`tokens.css`) |
+| לשנות את מהירות הכדור, את משך "העבודה", את אור הניווט, או כמה הכדור "פורח" ומתגלגל בזמן עבודה | `ui/orb/orbTiming.ts` (`ORB_TIMING` לזמנים, `ORB_SHAPE` לעוצמות; ו-`--sweep-seconds` ב-`tokens.css`) |
 | לשנות את הנפשת ה"שפיכה" אל האייקון (מהירות, קשת, פיזור) | `ui/orb/orbPour.ts` (`POUR_TIMING` והמתמטיקה של הנתיב) |
 | לשנות כמה חלקיקים יש בכדור | `ui/orb/ThinkingOrb.tsx` (הגדלים והספירה לכל סוג) |
 | לשנות כמה חלשה השקיפות של הכדור הגדול | `styles/tokens.css` (`--orb-backdrop-opacity`, `--orb-backdrop-opacity-away`) |

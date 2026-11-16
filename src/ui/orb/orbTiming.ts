@@ -18,4 +18,17 @@ export const ORB_TIMING = {
   idleSweepSeconds: 9,
   /** Frame rate in "calm" motion (full motion uses the screen's own rate). */
   calmFps: 30,
+  /** The longest time step the animation takes in one frame: a browser hiccup becomes a small slowdown, not a jump. */
+  maxStepSeconds: 0.05,
+} as const
+
+/** How big and how lively the dock orb gets while it is working. Smaller numbers = calmer. */
+export const ORB_SHAPE = {
+  /** The whole sphere gets this much bigger when fully open. */
+  bloom: 0.1,
+  /** The surface ripples by this much at rest, and this much more when working. */
+  rippleRest: 0.05,
+  rippleWork: 0.09,
+  /** While the dots pour to an icon the orb stays this calm (0..1), so the stream is clean. */
+  pourActivity: 0.25,
 } as const

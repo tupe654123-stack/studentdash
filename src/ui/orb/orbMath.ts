@@ -22,7 +22,7 @@ export interface ProjectedPoint {
   scale: number
 }
 
-import { ORB_TIMING } from './orbTiming'
+import { ORB_SHAPE, ORB_TIMING } from './orbTiming'
 
 const GOLDEN_ANGLE = 2.399963
 /** The sphere is tilted a little so we see its top. */
@@ -42,18 +42,21 @@ export function fibonacciSphere(count: number): SpherePoint[] {
   return points
 }
 
-/** How much bigger the whole sphere gets when it is fully "open" (working). */
-const BLOOM = 0.12
-
 /**
- * How far from the centre a point sits: 1 is the plain sphere. At rest the surface ripples
- * gently; the busier the orb (activity 0..1) the bigger it blooms and the stronger and a little
- * faster the ripples. Always between about 0.73 and 1.4.
+ * How far from the centre a point sits: 1 is the plain sphere. At rest the surface ripples gently; the busier the
+ * orb (activity 0..1) the more it blooms and ripples (amounts in ORB_SHAPE). There is no fast "shake": neighbouring
+ * dots always move together smoothly, so the orb never twitches.
  */
 export function displacement(point: SpherePoint, t: number, activity: number): number {
-  const ripple = (0.05 + 0.16 * activity) * Math.sin(3 * point.theta + 5 * point.phi + t * (1.1 + 1.4 * activity))
-  const shake = activity * 0.06 * Math.sin(9 * point.phi - t * 2.2)
-  return 1 + BLOOM * activity + ripple + shake
+  const ripple =
+    (ORB_SHAPE.rippleRest + ORB_SHAPE.rippleWork * activity) * Math.sin(3 * point.theta + 5 * point.phi + t * (1.1 + 1.4 * activity))
+  return 1 + ORB_SHAPE.bloom * activity + ripple
+}
+
+/** What the orb's "open" amount heads for: closed when idle, open when working, and calm while the dots pour to an icon. */
+export function activityTarget(busy: boolean, pouring: boolean): number {
+  if (!busy) return 0
+  return pouring ? ORB_SHAPE.pourActivity : 1
 }
 
 /**

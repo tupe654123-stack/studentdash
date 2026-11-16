@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setClockMotion, subscribeOrbClock } from './orbClock'
+import { ORB_TIMING } from './orbTiming'
 
 /** A fake requestAnimationFrame the test steps by hand. */
 function installFakeFrames() {
@@ -75,7 +76,7 @@ describe('orbClock', () => {
     const seen: number[] = []
     subscribe((seconds) => seen.push(seconds))
     frames.step(16)
-    frames.step(1000)
+    for (let i = 0; i < 62; i++) frames.step(16) // about one second of normal frames
     expect(seen[seen.length - 1] - seen[1]).toBeGreaterThan(0.9)
   })
 
@@ -121,5 +122,17 @@ describe('orbClock', () => {
     expect(frames.pending()).toBe(0)
     setHidden(false)
     expect(frames.pending()).toBe(1)
+  })
+
+  it('turns a slow frame into a small slowdown, not a jump: one hiccup never moves the animation more than a few frames', () => {
+    const times: number[] = []
+    subscribe((seconds) => times.push(seconds))
+    frames.step(16)
+    frames.step(16)
+    const before = times[times.length - 1]
+    frames.step(400) // the browser stalled for 0.4 s
+    const jump = times[times.length - 1] - before
+    expect(jump).toBeGreaterThan(0)
+    expect(jump).toBeLessThanOrEqual(ORB_TIMING.maxStepSeconds + 1e-9)
   })
 })

@@ -41,7 +41,8 @@ function tick(nowMs: number): void {
     return
   }
   // Time since the previous frame, so a pause (hidden app) never makes the animation jump.
-  if (lastFrameMs !== null) seconds += ((nowMs - lastFrameMs) / 1000) * (motion === 'calm' ? 0.5 : 1)
+  // (A long gap, like the browser stalling for a moment, counts as at most maxStepSeconds: no visible jump.)
+  if (lastFrameMs !== null) seconds += Math.min(ORB_TIMING.maxStepSeconds, (nowMs - lastFrameMs) / 1000) * (motion === 'calm' ? 0.5 : 1)
   lastFrameMs = nowMs
 
   const calmInterval = 1000 / ORB_TIMING.calmFps
