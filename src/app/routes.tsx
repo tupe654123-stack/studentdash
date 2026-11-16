@@ -4,13 +4,9 @@ import { Navigate, Route, Routes } from 'react-router'
 import { CourseDetailScreen } from '../features/courses/CourseDetailScreen'
 import { CoursesScreen } from '../features/courses/CoursesScreen'
 import { ExamsScreen } from '../features/exams/ExamsScreen'
+import { SettingsScreen } from '../features/settings/SettingsScreen'
 import { TasksScreen } from '../features/tasks/TasksScreen'
 import { TodayScreen } from '../features/today/TodayScreen'
-
-// Temporary: replaced by the real screens in the next tasks.
-function Placeholder({ title }: { title: string }) {
-  return <h1 style={{ margin: 0, padding: 'var(--header-top) var(--space-screen) 0' }}>{title}</h1>
-}
 
 export function AppRoutes() {
   return (
@@ -20,7 +16,7 @@ export function AppRoutes() {
       <Route path="/courses/:id" element={<CourseDetailScreen />} />
       <Route path="/tasks" element={<TasksScreen />} />
       <Route path="/exams" element={<ExamsScreen />} />
-      <Route path="/settings" element={<Placeholder title="הגדרות" />} />
+      <Route path="/settings" element={<SettingsScreen />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
