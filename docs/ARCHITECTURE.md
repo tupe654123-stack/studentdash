@@ -22,14 +22,21 @@ styles/     צבעים, גדלים ותנועות (לצד כולם)
 ```
 src/
   domain/      types.ts  time.ts  schedule.ts  exams.ts  assignments.ts  upcoming.ts
+               preferences.ts (ברירות מחדל וניקוי של הגדרות המראה)  theme.ts (בהיר/כהה/אוטומטי וצבעי הפלטות)
                (+ קובץ .test.ts לצד כל אחד, ו-fixtures.ts עם נתוני בדיקה)
   data/        validate.ts  migrate.ts  guards.ts  storage.ts  reducer.ts  store.tsx
                sampleData.ts  backup.ts   (+ בדיקות)
   hooks/       useNow.tsx            השעון היחיד של האפליקציה
+               useAppearance.tsx     מחיל מצב בהיר/כהה, צבעים ותנועה על כל הדף
+               useActivity.tsx       "האפליקציה עובדת": רק הכדור הקטן והאור שמסביב לניווט מגיבים לזה
+               useCountUp.ts         מספר שנספר מאפס עד הערך האמיתי
   features/    today/  courses/  tasks/  exams/  settings/   (מסך + css + בדיקות לכל אחד)
   ui/          PillNav/  Sheet/  Countdown/  CourseCard/  ListRow/  ScreenHeader/  SampleBadge/
+               orb/ (מנוע הכדור: ThinkingOrb, orbMath, paintOrb, orbClock, orbTiming)
+               OrbDock/ (הכדור הקטן מעל הניווט)  OrbBackdrop/ (הכדור הגדול והחלש ברקע)
+               Reveal/ (הקפצה של פריטים "בנייה מאפס")  SaveFailedBanner/ (אזהרת "השמירה נכשלה")
                format.ts (המשפטים בעברית)   color.ts (טקסט קריא על כל צבע)
-  styles/      tokens.css  global.css  motion/press.css  motion/rise.css
+  styles/      tokens.css  global.css  motion/press.css  motion/reveal.css
   app/         main.tsx  App.tsx  Shell.tsx  routes.tsx
   testing/     עזרים לבדיקות בלבד (memoryStorage, storageWith, renderScreen)
 public/        favicon.svg  icon-192.png  icon-512.png  apple-touch-icon.png
@@ -51,9 +58,15 @@ data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמ�
 | אני רוצה... | לערוך |
 |---|---|
 | לשנות צבע או גודל גופן | `styles/tokens.css` |
+| להוסיף פלטת צבעים חדשה | `domain/theme.ts` (`PALETTES`) + שם בעברית ב-`features/settings/AppearanceCards.tsx` |
+| לשנות את מהירות הכדור, את משך "העבודה" או את אור הניווט | `ui/orb/orbTiming.ts` (ו-`--sweep-seconds` ב-`tokens.css`) |
+| לשנות כמה חלקיקים יש בכדור | `ui/orb/ThinkingOrb.tsx` (הגדלים והספירה לכל סוג) |
+| לשנות כמה חלשה השקיפות של הכדור הגדול | `styles/tokens.css` (`--orb-backdrop-opacity`, `--orb-backdrop-opacity-away`) |
+| לשנות את אפקט "הבנייה מאפס" | `styles/motion/reveal.css` ו-`ui/Reveal/Reveal.tsx` |
+| להוסיף הגדרת מראה חדשה | `domain/types.ts` + `domain/preferences.ts` + `data/migrate.ts` + כרטיס ב-`features/settings/` |
 | לשנות איך מחושב "השיעור הבא" | `domain/schedule.ts` |
 | לשנות איך נספרים ימים למבחן | `domain/time.ts` / `domain/exams.ts` |
-| לשנות אנימציה | `styles/motion/` (קובץ בשם האנימציה) |
+| לשנות אנימציה | `styles/motion/` (קובץ בשם האנימציה) או `ui/orb/` לכדור |
 | לשנות איך נראה מסך "היום" | `features/today/` |
 | להוסיף מסך חדש | תיקייה חדשה ב-`features/` + שורה ב-`app/routes.tsx` |
 | להוסיף שדה לנתונים | `domain/types.ts` + `data/migrate.ts` (גרסה חדשה) |
@@ -90,3 +103,12 @@ data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמ�
 - צעדים קטנים, בערך קומיט לצעד. כל צעד מלמד רעיון אחד, מוסבר בעברית לפני ואחרי.
 - אחרי כל צעד: `npm run dev`, בודקים, ואומרים לך מה אתה אמור לראות.
 - המסמך הזה, `PRD.md` ו-`DESIGN.md` מתעדכנים כשמשהו משתנה.
+
+## 10. מראה: בהיר/כהה, צבע, תנועה והכדור
+- **הגדרות שנשמרות:** `preferences` בתוך הנתונים (`mode`: בהיר/כהה/אוטומטי, `palette`: חמש פלטות או `custom`, `motion`: מלאה/רגועה/כבויה). הנתונים בגרסה 2; `migrate.ts` משדרג נתונים ישנים (גרסה 1) ומוסיף ברירות מחדל.
+- **איך זה מופעל:** `AppearanceProvider` קורא את ההגדרות, שם `data-theme` על `<html>` ואת `--p1..--p3` (צבעי הפלטה) ומעדכן את צבע שורת המצב של הטלפון. "אוטומטי" עוקב אחרי האייפון בזמן אמת. כשהטלפון מבקש פחות תנועה, תנועה "מלאה" נחשבת ל"כבויה".
+- **הכדור:** מצויר על `canvas` (ענן חלקיקים על כדור). שעון אחד משותף (`orbClock`) מריץ את כל הכדורים, עוצר כשהאפליקציה מוסתרת, ולא רץ בכלל כשהתנועה כבויה.
+- **שני כדורים:** גדול וחלש ברקע (`OrbBackdrop`, אף פעם לא מגיב לפעולות), וקטן מעל מרכז הניווט (`OrbDock`, מגיב ל"עבודה").
+- **"עבודה":** `useActivity().begin('תווית')` מחזיר פונקציית סיום. מעבר מסך מפעיל ~450ms, טקסט סטטוס מופיע רק אחרי 600ms, והאור סביב הניווט עושה הקפה אחת ב-1.2 שניות. ייבוא וייצוא גיבוי מפעילים אותו גם הם.
+- **שכבות התוכן:** גיליון הזכוכית (`Sheet`) ורשימת הקורסים נגמרים מעל `--orb-zone` (האזור של הכדור והניווט), כך שתוכן אף פעם לא מוסתר מתחת לכדור.
+- **בטיחות נתונים:** אם הטלפון מסרב לשמור, `saveFailed` נדלק ומוצגת אזהרה (`SaveFailedBanner` בכל מסך, ובהגדרות גם הודעה גדולה). נתונים שלא נקראו נשמרים בעותק הצלה, אפשר להורידו מההגדרות. ייצוא הגיבוי משתמש בגיליון השיתוף של הטלפון כשאפשר.
