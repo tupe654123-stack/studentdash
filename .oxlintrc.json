@@ -1,0 +1,63 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+  },
+  "overrides": [
+    {
+      "files": ["src/domain/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "react", "message": "domain is pure logic: no React." },
+              { "name": "react-dom", "message": "domain is pure logic: no React." },
+              { "name": "react-router", "message": "domain is pure logic: no React." }
+            ],
+            "patterns": [
+              {
+                "group": ["**/data", "**/data/**", "**/ui", "**/ui/**", "**/features", "**/features/**", "**/hooks", "**/hooks/**", "**/app", "**/app/**"],
+                "message": "Layer rule: domain may not import from upper layers."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/data/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/ui", "**/ui/**", "**/features", "**/features/**", "**/app", "**/app/**"],
+                "message": "Layer rule: data may not import from ui, features or app."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/ui/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/features", "**/features/**", "**/app", "**/app/**"],
+                "message": "Layer rule: ui may not import from features or app."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
