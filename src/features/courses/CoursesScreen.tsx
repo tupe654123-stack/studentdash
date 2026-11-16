@@ -9,6 +9,7 @@ import { useNow } from '../../hooks/useNow'
 import { CourseCard } from '../../ui/CourseCard/CourseCard'
 import { formatDaysLeft, weekdayShort } from '../../ui/format'
 import { Reveal } from '../../ui/Reveal/Reveal'
+import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
 import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader'
 import styles from './Courses.module.css'
 
@@ -58,6 +59,7 @@ export function CoursesScreen() {
             />
           </Reveal>
         ))}
+        <SampleBadge />
       </div>
     </div>
   )

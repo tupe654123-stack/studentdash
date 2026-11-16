@@ -8,24 +8,24 @@
 .cards {
   position: absolute;
   top: calc(var(--header-top) + 176px);
-  bottom: 0;
-  inset-inline: var(--space-screen);
+  bottom: var(--orb-zone);
+  inset-inline: 0; /* the side gutter is padding INSIDE the scroller, so a pressed (enlarged) card is never clipped */
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 6px 0 calc(var(--nav-clearance) + var(--safe-bottom));
+  gap: 14px;
+  padding: 6px var(--space-screen) 12px;
   overflow: hidden auto;
 }
 
 .empty {
   margin: 0;
   padding: 14px 4px;
-  color: var(--sheet-ink-muted);
+  color: var(--muted);
 }
 
 /* The empty message of the list sits on the dark screen, not on the sheet. */
 .cards .empty {
-  color: var(--screen-ink-muted);
+  color: var(--muted);
 }
 
 /* ---- Course detail ---- */
@@ -40,7 +40,7 @@
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
-  color: var(--screen-ink-muted);
+  color: var(--muted);
 }
 
 .sectionTitle {
@@ -71,11 +71,11 @@
 
 .rowSub {
   font-size: 13px;
-  color: var(--sheet-ink-muted);
+  color: var(--muted);
 }
 
 .days {
   font-size: 14px;
   font-weight: 700;
-  color: var(--color-urgent-on-sheet);
+  color: var(--urgent);
 }

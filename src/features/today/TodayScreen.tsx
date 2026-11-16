@@ -114,7 +114,7 @@ export function TodayScreen() {
         <p className={styles.date}>{today.dateLabel}</p>
       </header>
       <Hero next={today.next} />
-      <Sheet top={376} revealIndex={4}>
+      <Sheet revealIndex={4}>
         <div className={styles.sheetHead}>
           <h2 className={styles.sheetTitle}>היום</h2>
           {today.classesToday > 0 && <span className={styles.count}>{classesCount(today.classesToday)}</span>}

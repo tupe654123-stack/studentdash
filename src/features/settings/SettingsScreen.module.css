@@ -8,8 +8,8 @@
   flex-direction: column;
   gap: 10px;
   padding: 16px;
-  background: var(--row-bg);
-  border: 1px solid var(--row-border);
+  background: var(--row-glass);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-row);
 }
 
@@ -23,7 +23,7 @@
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--sheet-ink-muted);
+  color: var(--muted);
 }
 
 .label {
@@ -36,10 +36,10 @@
   padding: 10px;
   font: inherit;
   font-size: 13px;
-  color: var(--sheet-ink);
-  background: var(--sheet-bg);
-  border: 1px solid var(--row-border);
-  border-radius: 12px;
+  color: var(--ink);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-small);
   resize: vertical;
 }
 
@@ -52,14 +52,14 @@
   padding: 0 18px;
   font-size: 16px;
   font-weight: 700;
-  border-radius: 14px;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
 .primary {
   border: 0;
-  color: var(--sheet-bg);
-  background: var(--sheet-ink);
+  color: var(--bg);
+  background: var(--ink);
 }
 
 .primary:disabled {
@@ -69,8 +69,8 @@
 
 .secondary {
   position: relative;
-  color: var(--sheet-ink);
-  border: 1.5px solid var(--sheet-ink);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
 }
 
 /* The real file input stays in the page (so it can be reached with the keyboard) but is invisible. */
@@ -85,7 +85,7 @@
 .primary:focus-visible,
 .secondary:focus-within,
 .textarea:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--p1);
   outline-offset: 2px;
 }
 
@@ -93,7 +93,7 @@
   margin: 0;
   font-size: 14px;
   font-weight: 700;
-  color: #15803d;
+  color: var(--success);
 }
 
 .error {
@@ -102,9 +102,9 @@
   gap: 6px;
   padding: 12px;
   font-size: 13px;
-  color: var(--color-urgent-on-sheet);
+  color: var(--urgent);
   border: 1px solid currentColor;
-  border-radius: 12px;
+  border-radius: var(--radius-small);
 }
 
 .errorList {

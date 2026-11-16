@@ -52,6 +52,18 @@ describe('TodayScreen', () => {
     expect(screen.getByRole('region', { name: 'השיעור הבא' })).toHaveTextContent('מחר')
   })
 
+  it('names the date of a class that is a week or more away, not only the weekday', () => {
+    renderScreen(<TodayScreen />, { now: d(2026, 9, 1, 8, 0) })
+    const hero = screen.getByRole('region', { name: 'השיעור הבא' })
+    expect(hero).toHaveTextContent('יום שני, 26 באוקטובר')
+    expect(hero).toHaveTextContent('09:00')
+  })
+
+  it('still says just the weekday for a class a few days away', () => {
+    renderScreen(<TodayScreen />, { now: d(2026, 11, 16, 15, 0) })
+    expect(screen.getByRole('region', { name: 'השיעור הבא' })).toHaveTextContent('השיעור הבא, יום רביעי')
+  })
+
   it('shows an empty hero when the semester has no classes left', () => {
     renderScreen(<TodayScreen />, { now: d(2027, 2, 1, 8, 0) })
     expect(screen.getByRole('region', { name: 'השיעור הבא' })).toHaveTextContent('אין שיעורים קרובים')

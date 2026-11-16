@@ -53,6 +53,16 @@ describe('CoursesScreen', () => {
     expect(screen.getAllByRole('link')[0]).toHaveTextContent('מבחן בעוד 84 ימים')
   })
 
+  it('labels sample data', () => {
+    renderCourses('/courses')
+    expect(screen.getByText('נתוני דוגמה')).toBeInTheDocument()
+  })
+
+  it('does not label real data as sample data', () => {
+    renderCourses('/courses', storageWith((data) => data))
+    expect(screen.queryByText('נתוני דוגמה')).not.toBeInTheDocument()
+  })
+
   it('says there are no courses when there are none', () => {
     renderCourses(
       '/courses',

@@ -36,11 +36,13 @@ export interface TodayView {
   upcoming: UpcomingStrip | null
 }
 
-/** "בעוד 42 דקות" today, "מחר" tomorrow, otherwise the weekday name. */
+/** "בעוד 42 דקות" today, "מחר" tomorrow, the weekday within a week, and the full date beyond that. */
 function describeWhen(startsAt: Date, now: Date): string {
   const days = calendarDaysBetween(now, startsAt)
   if (days === 0) return `בעוד ${formatMinutes(minutesUntil(startsAt, now))}`
   if (days === 1) return 'מחר'
+  // A class weeks away (before the semester starts) must not be described by weekday alone.
+  if (days >= 7) return formatDateHeading(startsAt)
   return weekdayName(startsAt)
 }
 

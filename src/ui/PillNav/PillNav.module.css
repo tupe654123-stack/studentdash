@@ -17,11 +17,11 @@
   gap: 4px;
   padding: 6px;
   border-radius: var(--radius-pill);
-  background: var(--nav-bg);
-  border: 1px solid var(--nav-border);
+  background: var(--nav);
+  border: 1px solid var(--glass-border);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 18px 40px var(--shadow);
 }
 
 /*
@@ -67,8 +67,8 @@
   min-width: 68px;
   min-height: 56px;
   padding: 6px 10px;
-  border-radius: 28px;
-  color: var(--nav-ink);
+  border-radius: var(--radius-item);
+  color: var(--muted);
   text-decoration: none;
   transition:
     background-color var(--dur-nav) var(--ease-ui),
@@ -77,12 +77,12 @@
 
 /* react-router sets aria-current="page" on the link of the current screen. */
 .item[aria-current='page'] {
-  background: var(--nav-active-bg);
-  color: var(--nav-active-ink);
+  background: var(--ink);
+  color: var(--bg);
 }
 
 .item:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--p1);
   outline-offset: 2px;
 }
 

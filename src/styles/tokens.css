@@ -6,16 +6,15 @@
     "Auto" in Settings simply follows the phone. Each theme has its own block below.
   - --p1, --p2, --p3 are the three palette colors (the orb, the light around the nav, the washes).
     The app overwrites them from the palette the user picked, so never hardcode a blue or purple.
-  "screen" = the area behind the content. "sheet" = the surface that holds lists.
+
+  The look is "glass": translucent surfaces (--glass) with a thin bright edge (--glass-border, --glass-hi)
+  over a softly colored background (--wash). Text is --ink (main) and --muted (secondary).
 */
 :root {
   /* ---- Palette (default: ocean). Overwritten by the app from Settings. ---- */
   --p1: #5b8cff;
   --p2: #7a5cff;
   --p3: #22d3ee;
-  --color-accent: var(--p1);
-  --color-urgent: #ff6a3d; /* urgent text on the dark screen */
-  --color-urgent-on-sheet: #c2410c; /* urgent text on the light sheet */
 
   /* ---- Typography ---- */
   --font-ui: 'Heebo', system-ui, sans-serif;
@@ -27,12 +26,17 @@
   --radius-row: 20px;
   --radius-pill: 34px;
   --radius-chip: 999px;
+  --radius-item: 28px; /* an item inside the nav pill */
+  --radius-control: 14px; /* buttons */
+  --radius-small: 12px; /* inputs, notices */
+  --radius-box: 9px; /* the building letter box */
+  --radius-check: 7px; /* checkbox */
 
   /* ---- Layout ---- */
   --space-screen: 22px;
   --space-sheet: 18px;
   --tap-min: 44px; /* smallest comfortable touch target */
-  --nav-clearance: 120px; /* room left at the bottom of scrolling content for the floating nav */
+  --orb-zone: calc(170px + var(--safe-bottom)); /* the space at the bottom held by the dock orb and the nav: content panels end above it */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --header-top: max(56px, calc(var(--safe-top) + 8px)); /* where headers start below the status bar */
@@ -41,7 +45,6 @@
   --ease-ui: cubic-bezier(0.2, 0.9, 0.25, 1);
   --dur-press: 380ms;
   --dur-card: 400ms;
-  --dur-rise: 550ms;
   --dur-nav: 400ms;
 
   /* ---- The big orb behind the content: faint on purpose ---- */
@@ -65,37 +68,22 @@
 
   --bg: #05060a;
   --ink: #f4f5f8;
-  --muted: rgba(244, 245, 248, 0.62);
+  --muted: rgba(244, 245, 248, 0.64);
   --glass: rgba(255, 255, 255, 0.07);
+  --glass-solid: #14161d; /* when blur is not available or transparency is reduced */
   --glass-border: rgba(255, 255, 255, 0.16);
   --glass-hi: rgba(255, 255, 255, 0.28);
+  --row-glass: rgba(255, 255, 255, 0.06);
   --nav: rgba(24, 26, 34, 0.55);
   --shadow: rgba(0, 0, 0, 0.35);
   --kick: color-mix(in srgb, var(--p1) 55%, #fff);
+  --handle: rgba(255, 255, 255, 0.22);
+  --urgent: #ff7a59;
+  --success: #4ade80;
   --orb-backdrop-opacity: 0.38;
-
-  /* Aliases used by components until the glass restyle replaces them (task 6). */
-  --screen-bg: var(--bg);
-  --screen-ink: var(--ink);
-  --screen-ink-muted: var(--muted);
-  --screen-ink-faint: rgba(244, 245, 248, 0.45);
-  --screen-accent: var(--kick);
-  --screen-chip-bg: var(--glass);
-  --screen-chip-border: var(--glass-border);
-
-  --sheet-bg: #f4f2ee;
-  --sheet-ink: #14161b;
-  --sheet-ink-muted: #6a675f;
-  --sheet-ink-faint: #8a867d;
-  --sheet-handle: rgba(20, 22, 27, 0.18);
-  --row-bg: #ffffff;
-  --row-border: rgba(20, 22, 27, 0.07);
-
-  --nav-bg: var(--nav);
-  --nav-border: var(--glass-border);
-  --nav-ink: var(--muted);
-  --nav-active-bg: #f4f2ee;
-  --nav-active-ink: #0d0e11;
+  --wash:
+    radial-gradient(60% 40% at 25% 24%, color-mix(in srgb, var(--p1) 22%, transparent), transparent 70%),
+    radial-gradient(60% 40% at 85% 85%, color-mix(in srgb, var(--p3) 16%, transparent), transparent 70%);
 }
 
 /* ===== Light ===== */
@@ -104,34 +92,20 @@
 
   --bg: #f2f0ed;
   --ink: #16181f;
-  --muted: rgba(22, 24, 31, 0.58);
+  --muted: rgba(22, 24, 31, 0.62);
   --glass: rgba(255, 255, 255, 0.74);
+  --glass-solid: #fbfaf7;
   --glass-border: rgba(255, 255, 255, 0.95);
   --glass-hi: #ffffff;
+  --row-glass: rgba(255, 255, 255, 0.88);
   --nav: rgba(255, 255, 255, 0.7);
   --shadow: rgba(70, 80, 120, 0.2);
   --kick: color-mix(in srgb, var(--p1) 70%, #000);
+  --handle: rgba(22, 24, 31, 0.18);
+  --urgent: #c2410c;
+  --success: #15803d;
   --orb-backdrop-opacity: 0.3;
-
-  --screen-bg: var(--bg);
-  --screen-ink: var(--ink);
-  --screen-ink-muted: var(--muted);
-  --screen-ink-faint: rgba(22, 24, 31, 0.42);
-  --screen-accent: var(--kick);
-  --screen-chip-bg: rgba(20, 22, 27, 0.06);
-  --screen-chip-border: rgba(20, 22, 27, 0.14);
-
-  --sheet-bg: #fbfaf7;
-  --sheet-ink: #14161b;
-  --sheet-ink-muted: #6a675f;
-  --sheet-ink-faint: #6e6a62;
-  --sheet-handle: rgba(20, 22, 27, 0.18);
-  --row-bg: #f1eee7;
-  --row-border: rgba(20, 22, 27, 0.08);
-
-  --nav-bg: var(--nav);
-  --nav-border: rgba(20, 22, 27, 0.1);
-  --nav-ink: var(--muted);
-  --nav-active-bg: #14161b;
-  --nav-active-ink: #f4f2ee;
+  --wash:
+    radial-gradient(70% 45% at 22% 22%, color-mix(in srgb, var(--p1) 22%, #fff), transparent 72%),
+    radial-gradient(70% 50% at 90% 90%, color-mix(in srgb, var(--p3) 18%, #fff), transparent 72%);
 }

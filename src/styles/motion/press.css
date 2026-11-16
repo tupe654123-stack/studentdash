@@ -1,28 +1,26 @@
 /*
-  PRESS: how a card reacts to a touch or hover.
-  The card grows a little, its border takes the course color and a soft glow appears.
+  PRESS: how a card reacts to a touch or hover. It grows a little (a scale).
 
-  How to use: add class="press" to an element and give it the course color:
-      <div class="press" style="--c: #F5C842">
+  How to use: add class="press" to a TAPPABLE element (a link or button). Do not put it on things
+  that cannot be pressed: it would promise something that does not happen.
   Want it bigger or smaller? Set --press-scale on the element (default 1.03; course cards use 1.04).
-  Only transform is animated (cheap for the phone); the border and glow just switch color.
+
+  Only transform is animated (cheap for the phone). Hover only applies on devices that really hover
+  (a mouse), because on a phone a tap would leave the card "stuck" enlarged.
 */
 .press {
-  transition:
-    transform var(--dur-press) var(--ease-ui),
-    border-color 0.3s,
-    box-shadow var(--dur-press);
-  will-change: transform;
+  transition: transform var(--dur-press) var(--ease-ui);
 }
 
-.press:hover,
 .press:active,
 .press:focus-visible {
   transform: scale(var(--press-scale, 1.03));
-  border-color: var(--c, currentColor);
-  box-shadow:
-    0 0 0 1px var(--c, transparent),
-    0 14px 30px -10px var(--c, transparent);
+}
+
+@media (hover: hover) {
+  .press:hover {
+    transform: scale(var(--press-scale, 1.03));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

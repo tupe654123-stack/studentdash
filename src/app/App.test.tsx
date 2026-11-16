@@ -26,6 +26,13 @@ describe('App shell', () => {
     expect(container.querySelectorAll('canvas[data-variant="backdrop"]')).toHaveLength(1)
   })
 
+  it('draws a real gear for the settings link (not a sun)', () => {
+    render(<App />)
+    const icon = screen.getByRole('link', { name: 'הגדרות' }).querySelector('svg')
+    expect(icon?.querySelector('circle')).not.toBeNull()
+    expect(icon?.querySelector('path')?.getAttribute('d')).toMatch(/^M19\.4 15/)
+  })
+
   it('navigates when a tab is clicked', async () => {
     render(<App />)
     await userEvent.click(screen.getByRole('link', { name: 'קורסים' }))

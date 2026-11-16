@@ -5,8 +5,8 @@
   padding: 14px;
   list-style: none;
   border-radius: var(--radius-row);
-  background: var(--row-bg);
-  border: 1px solid var(--row-border);
+  background: var(--row-glass);
+  border: 1px solid var(--glass-border);
 }
 
 .bar {
