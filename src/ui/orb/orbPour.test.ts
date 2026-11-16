@@ -61,16 +61,29 @@ describe('pourPosition', () => {
     expect(landed.fade).toBeLessThan(0.05)
   })
 
-  it('brings the orb back by growing every dot again from the orb centre, not from the icon', () => {
+  it('brings the orb back by condensing: each dot starts in a wide cloud around its place and gathers into it', () => {
     const { departStagger, travel, hold, returnStagger } = POUR_TIMING
     for (const h of [0.1, 0.5, 0.9]) {
       const returnStart = departStagger + travel + hold + (1 - h) * returnStagger
       const justStarted = at(returnStart + 0.02, h)
-      expect(Math.hypot(justStarted.x, justStarted.y)).toBeLessThan(15)
-      expect(justStarted.fade).toBeLessThan(0.3)
-      const grown = at(returnStart + 0.4, h)
-      expect(grown.fade).toBe(1)
+      const farFromHome = distance(justStarted, START)
+      expect(farFromHome).toBeGreaterThan(15) // in the cloud, not yet in its place
+      expect(farFromHome).toBeLessThan(60)
+      expect(justStarted.fade).toBeLessThan(0.3) // and still faint
+      const halfway = at(returnStart + POUR_TIMING.returnTravel / 2, h)
+      expect(distance(halfway, START)).toBeLessThan(farFromHome) // gathering in
+      const done = at(returnStart + POUR_TIMING.returnTravel + 0.01, h)
+      expect(distance(done, START)).toBeLessThan(0.001)
+      expect(done.fade).toBe(1)
     }
+  })
+
+  it('makes the cloud twice as wide on a screen with twice the pixels (the unit)', () => {
+    const { departStagger, travel, hold, returnStagger } = POUR_TIMING
+    const returnStart = departStagger + travel + hold + 0.5 * returnStagger
+    const one = pourPosition({ ...START, ...TARGET, h: 0.5, elapsed: returnStart + 0.02, unit: 1 })
+    const two = pourPosition({ ...START, ...TARGET, h: 0.5, elapsed: returnStart + 0.02, unit: 2 })
+    expect(distance(two, START)).toBeGreaterThan(distance(one, START) * 1.8)
   })
 
   it('always gives finite numbers and keeps every dot inside a 340x210 canvas around the orb', () => {

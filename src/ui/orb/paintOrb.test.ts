@@ -56,7 +56,7 @@ describe('paintOrb', () => {
       const { context, dots } = recordingContext()
       paintOrb(context, {
         size, view, points, t: 1, activity: 0.4, rotation: 0.8, ramp, theme: 'dark', dotScale: 3, radiusFactor: 0.3,
-        ...(elapsed === null ? {} : { pour: { ...target, elapsed } }),
+        ...(elapsed === null ? {} : { pour: { ...target, elapsed, unit: 2 } }),
       })
       return dots
     }

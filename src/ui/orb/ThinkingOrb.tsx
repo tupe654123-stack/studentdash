@@ -81,7 +81,7 @@ export function ThinkingOrb({ variant, reactive }: ThinkingOrbProps) {
       if (active) {
         const sincePour = seconds - active.startedAt
         if (sincePour >= POUR_TOTAL_SECONDS) pourRef.current = null
-        else pour = { targetX: active.x * pixelRatio, targetY: active.y * pixelRatio, elapsed: sincePour }
+        else pour = { targetX: active.x * pixelRatio, targetY: active.y * pixelRatio, elapsed: sincePour, unit: pixelRatio }
       }
       activity = easeActivity(activity, busyRef.current ? 1 : 0, elapsed)
       rotation += elapsed * (ORB_TIMING.idleSpin + (ORB_TIMING.workSpin - ORB_TIMING.idleSpin) * activity)

@@ -1,8 +1,8 @@
 // "The orb pours into the tapped icon": the maths of one dot's journey. Pure functions.
 // Every dot leaves the sphere (the leaving is spread over a fraction of a second, so it looks like a stream),
 // curves down to the icon, shrinks and fades as it reaches it (the icon absorbs it: nothing stays behind as a blob),
-// and later the orb is born again: each dot grows from the orb's centre out to its place on the sphere, with a little
-// overshoot and swirl (the dots that left last are the first to come back). Positions are in pixels, 0,0 = orb centre.
+// and later the orb condenses again: each dot appears faintly in a wide cloud around its place and gathers into it
+// (the dots that left last are the first to come back). Positions are in pixels, 0,0 = orb centre.
 
 export const POUR_TIMING = {
   /** Dots do not all leave at once: departures are spread over this many seconds. */
@@ -13,8 +13,8 @@ export const POUR_TIMING = {
   hold: 0.18,
   /** Return starts are spread over this many seconds too (the last to leave is the first to come back). */
   returnStagger: 0.25,
-  /** Seconds one dot takes to fly back to its place. */
-  returnTravel: 0.75,
+  /** Seconds one dot takes to gather back into its place. */
+  returnTravel: 0.95,
 } as const
 
 /** The whole pour, from the tap until the last dot is back. */
@@ -35,6 +35,8 @@ export interface PourInput {
   h: number
   /** Seconds since the tap. */
   elapsed: number
+  /** Canvas pixels per CSS pixel (the screen's pixel ratio), so the cloud has the same size on every screen. Default 1. */
+  unit?: number
 }
 
 export interface PourOutput {
@@ -50,9 +52,9 @@ export interface PourOutput {
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value))
 const easeInOutCubic = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
-const BACK = 1.2
-/** Goes a little past 1 and settles: the dots overshoot their place and fall back into it. */
-const easeOutBack = (t: number): number => 1 + (BACK + 1) * Math.pow(t - 1, 3) + BACK * Math.pow(t - 1, 2)
+const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3)
+/** How wide the cloud is (CSS pixels) that the dots condense from. */
+const CLOUD_RADIUS = 54
 
 const smooth = (t: number): number => t * t * (3 - 2 * t)
 
@@ -63,7 +65,7 @@ function landingPoint(targetX: number, targetY: number, h: number): { x: number;
   return { x: targetX + Math.cos(angle) * radius, y: targetY + Math.sin(angle) * radius * 0.7 }
 }
 
-export function pourPosition({ x, y, targetX, targetY, h, elapsed }: PourInput): PourOutput {
+export function pourPosition({ x, y, targetX, targetY, h, elapsed, unit = 1 }: PourInput): PourOutput {
   const { departStagger, travel, hold, returnStagger, returnTravel } = POUR_TIMING
   const outProgress = clamp01((elapsed - h * departStagger) / travel)
   const returnStart = departStagger + travel + hold + (1 - h) * returnStagger
@@ -72,15 +74,15 @@ export function pourPosition({ x, y, targetX, targetY, h, elapsed }: PourInput):
   if (backProgress >= 1 - 1e-9) return { x, y, scale: 1, fade: 1, glow: 0 }
 
   if (backProgress > 0) {
-    // Born again: from the orb's centre out to the dot's place (eased with an overshoot), bent sideways in the middle.
-    const eased = easeOutBack(backProgress)
-    const length = Math.hypot(x, y) || 1
-    const swirl = Math.sin(Math.PI * backProgress) * (h - 0.5) * 40
+    // Condensing: the dot starts faint in a cloud around its place (its own direction and distance) and gathers in.
+    const gather = 1 - easeOutCubic(backProgress)
+    const angle = ((h * 91.7) % 1) * Math.PI * 2
+    const reach = CLOUD_RADIUS * unit * (0.4 + 0.6 * h) * gather
     return {
-      x: x * eased + (-y / length) * swirl,
-      y: y * eased + (x / length) * swirl,
-      scale: smooth(clamp01(backProgress / 0.6)),
-      fade: smooth(clamp01(backProgress / 0.35)),
+      x: x + Math.cos(angle) * reach,
+      y: y + Math.sin(angle) * reach,
+      scale: smooth(clamp01(backProgress / 0.5)),
+      fade: smooth(clamp01(backProgress / 0.5)),
       glow: 0,
     }
   }

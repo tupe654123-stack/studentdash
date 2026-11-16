@@ -49,7 +49,7 @@ export interface PaintArgs {
   /** The canvas size when it is not a square of `size` (the dock canvas is wide, so the orb can pour to the nav icons). */
   view?: { width: number; height: number }
   /** While the orb pours towards a nav icon: the icon's place relative to the orb centre, in canvas pixels. */
-  pour?: { targetX: number; targetY: number; elapsed: number }
+  pour?: { targetX: number; targetY: number; elapsed: number; unit?: number }
 }
 
 export function paintOrb(ctx: CanvasRenderingContext2D, args: PaintArgs): void {
@@ -78,7 +78,7 @@ export function paintOrb(ctx: CanvasRenderingContext2D, args: PaintArgs): void {
     let fade = 1
     let glow = 0
     if (pour) {
-      const moved = pourPosition({ x, y, targetX: pour.targetX, targetY: pour.targetY, h: point.seed, elapsed: pour.elapsed })
+      const moved = pourPosition({ x, y, targetX: pour.targetX, targetY: pour.targetY, h: point.seed, elapsed: pour.elapsed, unit: pour.unit })
       ;({ x, y, scale: sizeScale, fade, glow } = moved)
       if (fade < 0.01) continue // absorbed by the icon: not drawn at all
     }
