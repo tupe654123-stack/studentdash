@@ -1,0 +1,215 @@
+// The single gate for data entering the app (seed file, backup file, localStorage).
+// Hand-written on purpose: no schema library to learn. Every parser builds a NEW
+// object from known fields only, so unknown keys (and "__proto__") are dropped.
+import type { AppData, Assignment, ClassMeeting, Course, Exam, Semester } from '../domain/types'
+import { isRecord } from './guards'
+import { CURRENT_SCHEMA_VERSION, migrate } from './migrate'
+
+export type ParseResult = { ok: true; data: AppData } | { ok: false; errors: string[] }
+
+const MAX_TEXT = 200
+const MAX_URL = 2000
+const MAX_ITEMS = 500
+const COLOR = /^#[0-9A-Fa-f]{6}$/
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const DATETIME = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/
+const BUILDINGS = ['A', 'B', 'C'] as const
+const MOEDS = ['A', 'B'] as const
+const SOURCES = ['manual', 'ical'] as const
+
+type Source = Record<string, unknown>
+
+function readText(src: Source, key: string, path: string, errors: string[], max = MAX_TEXT): string | undefined {
+  const value = src[key]
+  if (typeof value !== 'string' || value.trim() === '') {
+    errors.push(`${path}.${key}: expected non-empty text`)
+    return undefined
+  }
+  if (value.length > max) {
+    errors.push(`${path}.${key}: longer than ${max} characters`)
+    return undefined
+  }
+  return value
+}
+
+function readMatching(src: Source, key: string, path: string, errors: string[], pattern: RegExp, hint: string): string | undefined {
+  const value = readText(src, key, path, errors)
+  if (value !== undefined && !pattern.test(value)) {
+    errors.push(`${path}.${key}: expected ${hint}`)
+    return undefined
+  }
+  return value
+}
+
+function isRealDate(iso: string): boolean {
+  const [year, month, day] = iso.split('-').map(Number)
+  const date = new Date(year, month - 1, day)
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
+}
+
+function readDate(src: Source, key: string, path: string, errors: string[]): string | undefined {
+  const value = readMatching(src, key, path, errors, DATE, 'a date like 2026-11-16')
+  if (value !== undefined && !isRealDate(value)) {
+    errors.push(`${path}.${key}: not a real calendar date`)
+    return undefined
+  }
+  return value
+}
+
+function readChoice<T extends string>(src: Source, key: string, path: string, errors: string[], choices: readonly T[]): T | undefined {
+  const value = src[key]
+  const match = choices.find((choice) => choice === value)
+  if (match === undefined) errors.push(`${path}.${key}: expected one of ${choices.join(', ')}`)
+  return match
+}
+
+function readUrl(src: Source, key: string, path: string, errors: string[]): string | undefined {
+  const value = readText(src, key, path, errors, MAX_URL)
+  if (value !== undefined && !/^https?:\/\//i.test(value)) {
+    errors.push(`${path}.${key}: only http(s) links are allowed`)
+    return undefined
+  }
+  return value
+}
+
+/** Runs `read` only when the optional field is present. */
+function optional<T>(src: Source, key: string, read: () => T | undefined): T | undefined {
+  return src[key] === undefined ? undefined : read()
+}
+
+function readList(src: Source, key: string, errors: string[]): unknown[] {
+  const value = src[key]
+  if (!Array.isArray(value)) {
+    errors.push(`${key}: expected a list`)
+    return []
+  }
+  if (value.length > MAX_ITEMS) {
+    errors.push(`${key}: more than ${MAX_ITEMS} items`)
+    return []
+  }
+  return value
+}
+
+function parseCourse(raw: unknown, path: string, errors: string[]): Course | undefined {
+  if (!isRecord(raw)) return void errors.push(`${path}: expected an object`)
+  const id = readText(raw, 'id', path, errors)
+  const code = readText(raw, 'code', path, errors)
+  const name = readText(raw, 'name', path, errors)
+  const color = readMatching(raw, 'color', path, errors, COLOR, 'a color like #F5C842')
+  return id && code && name && color ? { id, code, name, color } : undefined
+}
+
+function parseMeeting(raw: unknown, path: string, courseIds: Set<string>, errors: string[]): ClassMeeting | undefined {
+  if (!isRecord(raw)) return void errors.push(`${path}: expected an object`)
+  const courseId = readText(raw, 'courseId', path, errors)
+  if (courseId !== undefined && !courseIds.has(courseId)) errors.push(`${path}.courseId: unknown course "${courseId}"`)
+  const weekday = raw.weekday
+  const weekdayOk = typeof weekday === 'number' && Number.isInteger(weekday) && weekday >= 0 && weekday <= 6
+  if (!weekdayOk) errors.push(`${path}.weekday: expected a whole number 0-6 (0 = Sunday)`)
+  const start = readMatching(raw, 'start', path, errors, TIME, 'a time like 09:00')
+  const end = readMatching(raw, 'end', path, errors, TIME, 'a time like 11:00')
+  if (start && end && start >= end) errors.push(`${path}.start: must be earlier than end`)
+  const room = readText(raw, 'room', path, errors)
+  const building = readChoice(raw, 'building', path, errors, BUILDINGS)
+  if (!courseId || !courseIds.has(courseId) || !weekdayOk || !start || !end || start >= end || !room || !building) return undefined
+  return { courseId, weekday: weekday as ClassMeeting['weekday'], start, end, room, building }
+}
+
+function parseExam(raw: unknown, path: string, courseIds: Set<string>, errors: string[]): Exam | undefined {
+  if (!isRecord(raw)) return void errors.push(`${path}: expected an object`)
+  const id = readText(raw, 'id', path, errors)
+  const courseId = readText(raw, 'courseId', path, errors)
+  if (courseId !== undefined && !courseIds.has(courseId)) errors.push(`${path}.courseId: unknown course "${courseId}"`)
+  const date = readDate(raw, 'date', path, errors)
+  const start = optional(raw, 'start', () => readMatching(raw, 'start', path, errors, TIME, 'a time like 09:00'))
+  const room = optional(raw, 'room', () => readText(raw, 'room', path, errors))
+  const building = optional(raw, 'building', () => readChoice(raw, 'building', path, errors, BUILDINGS))
+  const moed = optional(raw, 'moed', () => readChoice(raw, 'moed', path, errors, MOEDS))
+  if (!id || !courseId || !courseIds.has(courseId) || !date) return undefined
+  return {
+    id,
+    courseId,
+    date,
+    ...(start !== undefined && { start }),
+    ...(room !== undefined && { room }),
+    ...(building !== undefined && { building }),
+    ...(moed !== undefined && { moed }),
+  }
+}
+
+function parseAssignment(raw: unknown, path: string, courseIds: Set<string>, errors: string[]): Assignment | undefined {
+  if (!isRecord(raw)) return void errors.push(`${path}: expected an object`)
+  const id = readText(raw, 'id', path, errors)
+  const courseId = readText(raw, 'courseId', path, errors)
+  if (courseId !== undefined && !courseIds.has(courseId)) errors.push(`${path}.courseId: unknown course "${courseId}"`)
+  const title = readText(raw, 'title', path, errors)
+  const due = readMatching(raw, 'due', path, errors, DATETIME, 'a date and time like 2026-11-23T23:59:00')
+  if (due !== undefined && !isRealDate(due.slice(0, 10))) errors.push(`${path}.due: not a real calendar date`)
+  if (typeof raw.done !== 'boolean') errors.push(`${path}.done: expected true or false`)
+  const source = readChoice(raw, 'source', path, errors, SOURCES)
+  const url = optional(raw, 'url', () => readUrl(raw, 'url', path, errors))
+  const pdfUrl = optional(raw, 'pdfUrl', () => readUrl(raw, 'pdfUrl', path, errors))
+  const ready = id && courseId && courseIds.has(courseId) && title && due && isRealDate(due.slice(0, 10)) && source
+  if (!ready || typeof raw.done !== 'boolean') return undefined
+  return {
+    id,
+    courseId,
+    title,
+    due,
+    done: raw.done,
+    source,
+    ...(url !== undefined && { url }),
+    ...(pdfUrl !== undefined && { pdfUrl }),
+  }
+}
+
+function parseSemester(raw: unknown, errors: string[]): Semester | undefined {
+  if (!isRecord(raw)) return void errors.push('semester: expected an object')
+  const start = readDate(raw, 'start', 'semester', errors)
+  const end = readDate(raw, 'end', 'semester', errors)
+  if (start && end && start > end) errors.push('semester: start must not be after end')
+  return start && end && start <= end ? { start, end } : undefined
+}
+
+function parseAll<T>(items: unknown[], parse: (raw: unknown, path: string) => T | undefined, name: string): T[] {
+  return items.flatMap((raw, index) => parse(raw, `${name}[${index}]`) ?? [])
+}
+
+function checkUniqueIds(items: Array<{ id: string }>, name: string, errors: string[]): void {
+  const seen = new Set<string>()
+  items.forEach((item, index) => {
+    if (seen.has(item.id)) errors.push(`${name}[${index}].id: duplicate id "${item.id}"`)
+    seen.add(item.id)
+  })
+}
+
+/**
+ * Checks anything that wants to become app data. Accepts the hand-written seed
+ * shape and the stored/backup blob shape. Never throws.
+ */
+export function parseAppData(input: unknown): ParseResult {
+  const raw = migrate(input)
+  if (!isRecord(raw)) return { ok: false, errors: ['input: expected an object'] }
+  if (raw.schemaVersion !== CURRENT_SCHEMA_VERSION) {
+    return { ok: false, errors: [`schemaVersion: unsupported version ${String(raw.schemaVersion)}`] }
+  }
+
+  const errors: string[] = []
+  const isSample = raw.isSample === undefined ? false : raw.isSample
+  if (typeof isSample !== 'boolean') errors.push('isSample: expected true or false')
+  const semester = parseSemester(raw.semester, errors)
+  const courses = parseAll(readList(raw, 'courses', errors), (r, p) => parseCourse(r, p, errors), 'courses')
+  const courseIds = new Set(courses.map((course) => course.id))
+  const meetings = parseAll(readList(raw, 'meetings', errors), (r, p) => parseMeeting(r, p, courseIds, errors), 'meetings')
+  const exams = parseAll(readList(raw, 'exams', errors), (r, p) => parseExam(r, p, courseIds, errors), 'exams')
+  const assignments = parseAll(readList(raw, 'assignments', errors), (r, p) => parseAssignment(r, p, courseIds, errors), 'assignments')
+  checkUniqueIds(courses, 'courses', errors)
+  checkUniqueIds(exams, 'exams', errors)
+  checkUniqueIds(assignments, 'assignments', errors)
+
+  if (errors.length > 0 || !semester || typeof isSample !== 'boolean') {
+    return { ok: false, errors: errors.length > 0 ? errors : ['input: invalid data'] }
+  }
+  return { ok: true, data: { schemaVersion: 1, isSample, semester, courses, meetings, exams, assignments } }
+}
