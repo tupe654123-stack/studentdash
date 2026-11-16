@@ -90,7 +90,7 @@ interface Preferences {
 - `orbClock.ts`: **one** `requestAnimationFrame` loop for all orbs; stops when `document.hidden`, when `motion === 'off'`, and when no orb is mounted. `calm` = half speed and 30 fps; `off` = a single still frame. Canvas pixel ratio capped at 2.
 - Particle counts: 560 (backdrop), 150 (dock). `activity` (0..1) eases toward 1 while working (faster rotation, stronger displacement).
 - **Only the dock orb reacts to the working state.** The backdrop orb keeps its calm idle motion at all times (the user's feedback on the demo).
-- **The backdrop orb never sits under text.** It is smaller (about 190px canvas) and placed in the top-left corner area, clear of the clock digits (which are right-aligned in RTL and start about 130px from the left edge). Text is always painted above it. In the light theme its opacity is lower (about 0.55) and dots are lighter, so even a partial overlap cannot hide letters. Verified by screenshots on Today in both themes at 390×844 and 375×667.
+- **The backdrop orb never sits under text.** It is smaller (about 190px canvas) and placed in the top-left corner area, clear of the clock digits (which are right-aligned in RTL and start about 130px from the left edge). Text is always painted above it. It is **faint and translucent**: opacity about 0.38 in the dark theme, 0.30 in the light theme, and about 0.22 on screens other than Today (the user: "weaker transparency behind"). These values are tokens (`--orb-backdrop-opacity`, `--orb-backdrop-opacity-away`). It never reacts to menu actions or the working state, so even a partial overlap cannot hide letters. Verified by screenshots on Today in both themes at 390×844 and 375×667.
 
 ### 5.4 Activity ("working") state
 

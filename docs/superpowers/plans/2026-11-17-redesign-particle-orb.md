@@ -18,7 +18,7 @@
 - UI Hebrew RTL, logical CSS properties only; times, rooms, building letters in `<bdi>`; touch targets ≥ 44px.
 - **No new runtime dependency**; canvas 2D + CSS only. No icon font: **navigation icons stay exactly as they are in `PillNav`** (hand-drawn SVG).
 - CSS animations only `transform`/`opacity` (the canvas bitmap is the one exception); honour `prefers-reduced-motion`; all colours, radii, durations come from `src/styles/tokens.css` (no literal hex in component CSS).
-- **Only the dock orb reacts to the working state.** The backdrop orb is always calm, smaller (~190px canvas), clear of text; lower opacity in light theme.
+- **Only the dock orb reacts to the working state or to menu actions.** The backdrop orb is always calm, smaller (~190px canvas), clear of text, and **faint**: opacity tokens `--orb-backdrop-opacity` = 0.38 (dark) / 0.30 (light) and `--orb-backdrop-opacity-away` = 0.22 for screens other than Today.
 - Working state lasts ~450ms on route change; the status chip shows only for activities longer than ~600ms; timing constants live in `src/ui/orb/orbTiming.ts`.
 - Light theme: no text overlaps other text; AA contrast on glass; every screen checked by screenshot at 390×844 and 375×667 in both themes.
 - Real data (`data/seed.json`) never committed; no push to GitHub without the user's explicit yes; no merge of branches without his answer.
@@ -118,7 +118,7 @@ data/          seed.example.json (cool course colours)
 **Interfaces — Produces:**
 - `useActivity.tsx`: `ActivityProvider({children})`; `useActivity(): { working: boolean; label: string; begin: (label: string, minMs?: number) => () => void }` (`begin` returns an `end` function; overlapping activities are counted, `working` stays true until all ended and at least `minMs` passed, default `ORB_TIMING.routeWorkMs`); `useRouteActivity(): void` (calls `begin` on every location change with labels `בונה את היום` / `טוען קורסים` / `מסדר מטלות` / `בונה את לוח המבחנים` / `טוען הגדרות`).
 - `OrbDock({})`: small orb centred exactly over the nav centre (a flex row whose only child is the orb; the status chip is positioned absolutely above it), a glow beam under it, status chip with `role="status"` shown only when `working` has lasted longer than `ORB_TIMING.statusAfterMs`.
-- `OrbBackdrop({})`: the big orb, `reactive={false}` always; moves slightly away and fades to ~0.5 on routes other than `/` (CSS transform/opacity transition); placed top-left, ~190px, `pointer-events: none`, below all content in z-order; opacity lower in light theme via tokens.
+- `OrbBackdrop({})`: the big orb, `reactive={false}` always; moves slightly away on routes other than `/` (CSS transform/opacity transition); placed top-left, ~190px, `pointer-events: none`, below all content in z-order; opacity from the tokens `--orb-backdrop-opacity` (0.38 dark / 0.30 light) and `--orb-backdrop-opacity-away` (0.22) defined in `tokens.css`.
 - `PillNav`: root element gets `data-working="true|false"`; CSS `@property --ang` conic-gradient border sweep (`ORB_TIMING.sweepSeconds` per turn) visible while working; if unsupported it is simply absent.
 
 - [ ] **Step 1: Explain (Hebrew):** what a React Context is ("a notice board any component can read") and why the working state lives there.
