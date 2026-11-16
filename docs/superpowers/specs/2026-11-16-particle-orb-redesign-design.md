@@ -89,10 +89,13 @@ interface Preferences {
 - `ThinkingOrb.tsx`: `<ThinkingOrb size="backdrop" | "dock" />` renders a `<canvas aria-hidden="true">`, registers with the shared clock.
 - `orbClock.ts`: **one** `requestAnimationFrame` loop for all orbs; stops when `document.hidden`, when `motion === 'off'`, and when no orb is mounted. `calm` = half speed and 30 fps; `off` = a single still frame. Canvas pixel ratio capped at 2.
 - Particle counts: 560 (backdrop), 150 (dock). `activity` (0..1) eases toward 1 while working (faster rotation, stronger displacement).
+- **Only the dock orb reacts to the working state.** The backdrop orb keeps its calm idle motion at all times (the user's feedback on the demo).
+- **The backdrop orb never sits under text.** It is smaller (about 190px canvas) and placed in the top-left corner area, clear of the clock digits (which are right-aligned in RTL and start about 130px from the left edge). Text is always painted above it. In the light theme its opacity is lower (about 0.55) and dots are lighter, so even a partial overlap cannot hide letters. Verified by screenshots on Today in both themes at 390×844 and 375×667.
 
 ### 5.4 Activity ("working") state
 
-- `hooks/useActivity.tsx`: context with `begin(label)` / `end()` and the current `{ working: boolean, label: string }`. Screens and actions call it: a route change calls `begin('בונה את …')` for about 900 ms; Settings import/export call it too (labels in Hebrew).
+- `hooks/useActivity.tsx`: context with `begin(label)` / `end()` and the current `{ working: boolean, label: string }`. Screens and actions call it: a route change calls `begin(...)` for about **450 ms** (the demo's 900-1000 ms felt too long and too continuous); Settings import/export call it too (labels in Hebrew). The status chip is shown only when an activity lasts longer than about 600 ms, so quick tab changes just pulse the orb without text.
+- Working-state speed: the dock orb's `activity` eases in fast (about 0.12 per frame), the border sweep around the pill takes about 1.2 s per turn (demo: 2.2 s), and the orb scale-up is quicker. Constants live in one named place (`ui/orb/orbTiming.ts`) so the user can tune them.
 - `ui/OrbDock/`: the small orb centred exactly above the nav (flex centre, same centre as the pill), a glass status chip above it (`role="status"`, `aria-live="polite"`) and a soft glow under it.
 - `ui/PillNav`: while `working`, a light sweep runs around the pill border (`conic-gradient` with `@property --ang`; if `@property` is unsupported the sweep is simply skipped).
 - `ui/OrbBackdrop/`: the big orb behind the content. On Today it sits behind the hero; on other routes it moves slightly away and fades to about 50 % (CSS transform/opacity transition).
@@ -111,6 +114,8 @@ interface Preferences {
 - Background: two soft radial washes from `--p1`/`--p3` plus a static grain overlay (SVG data URI, 7 % overlay).
 - Today: the rising bright sheet becomes a glass sheet. Courses cards: tinted glass gradient from the course colour. Rows: glass rows. Text colours via tokens; checked for AA contrast on glass over the orb in both themes.
 - Gear icon: a real gear (replaces the sun-like icon the review flagged).
+- **Navigation icons stay exactly as built in phase 1** (the hand-drawn outline SVG icons in `PillNav`). The inline demo used a different icon set and the user preferred the original, so no icon font is introduced anywhere.
+- **Light-theme legibility rule:** no text may overlap other text or sit on a busy area. Text colours use tokens with AA contrast against the glass fill; glass rows get a more opaque fill in light mode; clock digits, titles and chips are always above every orb layer; the backdrop orb is clear of text (see 5.3). A screenshot check of every screen in the light theme at 390×844 and 375×667 is part of "done".
 
 ### 5.7 Settings
 
