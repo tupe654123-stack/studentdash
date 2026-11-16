@@ -1,14 +1,60 @@
+/*
+  A course card is a piece of liquid glass tinted with the course's own colour (--c): a translucent colour wash that
+  is strongest at the top corner, a bright rim, a soft sheen, and a coloured glow underneath. Text is the theme's own
+  ink (--ink), which stays readable because the tint is kept light, whatever colour the course has.
+*/
 .card {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex: none;
   flex-direction: column;
   justify-content: space-between;
   height: 132px;
   padding: 18px;
+  color: var(--ink);
   text-decoration: none;
-  border: 1px solid transparent;
+  background:
+    radial-gradient(120% 95% at 0% 0%, color-mix(in srgb, var(--c) 52%, transparent), transparent 64%),
+    linear-gradient(135deg, color-mix(in srgb, var(--c) 36%, rgba(255, 255, 255, 0.1)), color-mix(in srgb, var(--c) 15%, rgba(255, 255, 255, 0.04)));
+  border: 1px solid color-mix(in srgb, var(--c) 40%, var(--card-edge));
   border-radius: var(--radius-card);
-  box-shadow: 0 22px 40px -16px color-mix(in srgb, var(--c) 67%, transparent);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 var(--card-hi),
+    inset 0 -16px 24px -18px color-mix(in srgb, var(--c) 70%, transparent),
+    0 20px 34px -18px color-mix(in srgb, var(--c) 75%, transparent);
+}
+
+/* The sheen: a bright curve of light at the top, like light bending through thick glass. */
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 34%),
+    radial-gradient(55% 45% at 88% 0%, rgba(255, 255, 255, 0.2), transparent 72%);
+  pointer-events: none;
+}
+
+.card > * {
+  position: relative;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .card {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--c) 45%, var(--glass-solid)), color-mix(in srgb, var(--c) 22%, var(--glass-solid)));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: color-mix(in srgb, var(--c) 30%, var(--glass-solid));
+  }
 }
 
 .top {
@@ -27,7 +73,8 @@
   font-size: 12px;
   font-weight: 700;
   border-radius: var(--radius-chip);
-  background: color-mix(in srgb, currentColor 14%, transparent);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
 .bottom {
@@ -44,4 +91,5 @@
 .subtitle {
   font-size: 14px;
   font-weight: 500;
+  color: color-mix(in srgb, var(--ink) 78%, transparent);
 }

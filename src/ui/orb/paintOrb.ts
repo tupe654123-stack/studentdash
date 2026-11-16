@@ -75,12 +75,14 @@ export function paintOrb(ctx: CanvasRenderingContext2D, args: PaintArgs): void {
     let x = q.x * radius
     let y = q.y * radius
     let sizeScale = 1
+    let fade = 1
     let glow = 0
     if (pour) {
       const moved = pourPosition({ x, y, targetX: pour.targetX, targetY: pour.targetY, h: point.seed, elapsed: pour.elapsed })
-      ;({ x, y, scale: sizeScale, glow } = moved)
+      ;({ x, y, scale: sizeScale, fade, glow } = moved)
+      if (fade < 0.01) continue // absorbed by the icon: not drawn at all
     }
-    const alpha = Math.min(1, (light ? 0.3 : 0.25) + (light ? 0.6 : 0.75) * q.depth + 0.3 * glow)
+    const alpha = Math.min(1, ((light ? 0.3 : 0.25) + (light ? 0.6 : 0.75) * q.depth + 0.3 * glow) * fade)
     ctx.fillStyle = `rgba(${color},${alpha})`
     ctx.beginPath()
     ctx.arc(centreX + x, centreY + y, (0.7 + 1.7 * q.depth) * dotScale * q.scale * sizeScale, 0, Math.PI * 2)

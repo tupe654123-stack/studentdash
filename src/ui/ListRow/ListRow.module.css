@@ -1,12 +1,29 @@
 .row {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 14px;
   list-style: none;
   border-radius: var(--radius-row);
-  background: var(--row-glass);
-  border: 1px solid var(--glass-border);
+  background: var(--card-bg);
+  border: 1px solid var(--card-edge);
+  box-shadow: var(--card-shadow);
+}
+
+/* The glass sheen: a soft diagonal light across the card, under the content. */
+.row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--card-sheen);
+  pointer-events: none;
+}
+
+.row > * {
+  position: relative;
 }
 
 .bar {

@@ -71,13 +71,17 @@ describe('paintOrb', () => {
       })
     })
 
-    it('moves the dots to the icon in the middle of a pour and back again at the end', () => {
-      const landed = paint(0.9)
-      const near = landed.filter((dot) => Math.hypot(dot.x - (view.width / 2 + target.targetX), dot.y - (view.height / 2 + target.targetY)) < 70)
-      expect(near.length).toBeGreaterThan(landed.length * 0.8)
+    it('streams the dots towards the icon, then draws none of them while they are absorbed', () => {
+      const streaming = paint(0.5)
+      const nearIcon = streaming.filter((dot) => dot.x > view.width / 2 && dot.y > view.height / 2 + 20)
+      expect(nearIcon.length).toBeGreaterThan(0)
+      expect(paint(0.95)).toHaveLength(0)
+    })
 
+    it('draws the same dots as a normal frame once the pour is over', () => {
       const normal = paint(null)
       const finished = paint(99)
+      expect(finished).toHaveLength(normal.length)
       finished.forEach((dot, index) => {
         expect(dot.x).toBeCloseTo(normal[index].x, 6)
         expect(dot.y).toBeCloseTo(normal[index].y, 6)

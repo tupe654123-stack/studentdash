@@ -21,14 +21,16 @@ describe('pourPosition', () => {
       expect(p.x).toBe(START.x)
       expect(p.y).toBe(START.y)
       expect(p.scale).toBe(1)
+      expect(p.fade).toBe(1)
       expect(p.glow).toBe(0)
     }
   })
 
-  it('gathers every dot around the icon after the pour, within a small splash radius', () => {
-    const arrived = POUR_TIMING.departStagger + POUR_TIMING.travel + 0.05 // everyone has landed, nobody is back yet
+  it('lets every dot vanish into the icon: nothing stays visible there as a concentrated point', () => {
+    const landed = POUR_TIMING.departStagger + POUR_TIMING.travel + 0.05 // everyone has landed, nobody is back yet
     for (let h = 0; h <= 1; h += 0.1) {
-      expect(distance(at(arrived, h), { x: TARGET.targetX, y: TARGET.targetY })).toBeLessThan(32)
+      expect(at(landed, h).fade).toBeLessThan(0.05)
+      expect(at(landed + 0.04, h).fade).toBeLessThan(0.05)
     }
   })
 
@@ -38,10 +40,24 @@ describe('pourPosition', () => {
     expect(distance(early, START)).toBeGreaterThan(distance(late, START))
   })
 
-  it('shrinks and brightens the dots on the way to the icon, and restores them on the way back', () => {
+  it('shrinks and fades the dots as they reach the icon, so they are absorbed by it', () => {
+    const approaching = at(POUR_ARRIVE_SECONDS - 0.25, 0.5)
     const landed = at(POUR_ARRIVE_SECONDS + 0.3, 0.5)
-    expect(landed.scale).toBeLessThan(0.8)
-    expect(landed.glow).toBeGreaterThan(0.5)
+    expect(approaching.fade).toBeGreaterThan(landed.fade)
+    expect(landed.scale).toBeLessThan(0.2)
+    expect(landed.fade).toBeLessThan(0.05)
+  })
+
+  it('brings the orb back by growing every dot again from the orb centre, not from the icon', () => {
+    const { departStagger, travel, hold, returnStagger } = POUR_TIMING
+    for (const h of [0.1, 0.5, 0.9]) {
+      const returnStart = departStagger + travel + hold + (1 - h) * returnStagger
+      const justStarted = at(returnStart + 0.02, h)
+      expect(Math.hypot(justStarted.x, justStarted.y)).toBeLessThan(15)
+      expect(justStarted.fade).toBeLessThan(0.3)
+      const grown = at(returnStart + 0.4, h)
+      expect(grown.fade).toBe(1)
+    }
   })
 
   it('always gives finite numbers and keeps every dot inside a 340x210 canvas around the orb', () => {

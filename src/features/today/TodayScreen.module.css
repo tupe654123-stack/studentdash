@@ -148,8 +148,9 @@
   color: inherit;
   text-decoration: none;
   border-radius: var(--radius-row);
-  background: var(--row-glass);
-  border: 1px solid var(--glass-border);
+  background: var(--card-bg);
+  border: 1px solid var(--card-edge);
+  box-shadow: var(--card-shadow);
 }
 
 .stripBar {

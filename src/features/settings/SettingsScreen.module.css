@@ -8,9 +8,10 @@
   flex-direction: column;
   gap: 10px;
   padding: 16px;
-  background: var(--row-glass);
-  border: 1px solid var(--glass-border);
+  background: var(--card-bg);
+  border: 1px solid var(--card-edge);
   border-radius: var(--radius-row);
+  box-shadow: var(--card-shadow);
 }
 
 .heading {

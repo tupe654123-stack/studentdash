@@ -76,6 +76,12 @@
   --glass-border: rgba(255, 255, 255, 0.16);
   --glass-hi: rgba(255, 255, 255, 0.28);
   --row-glass: rgba(255, 255, 255, 0.06);
+  /* Liquid-glass cards (rows, strips, course cards): a light gradient, a bright rim, a sheen and a soft depth shadow. */
+  --card-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.19) 0%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0.12) 100%);
+  --card-edge: rgba(255, 255, 255, 0.26);
+  --card-hi: rgba(255, 255, 255, 0.6);
+  --card-sheen: linear-gradient(118deg, rgba(255, 255, 255, 0) 8%, rgba(255, 255, 255, 0.16) 26%, rgba(255, 255, 255, 0) 46%);
+  --card-shadow: inset 0 1px 0 var(--card-hi), inset 0 -12px 18px -14px rgba(255, 255, 255, 0.22), 0 12px 26px -14px rgba(0, 0, 0, 0.7);
   --nav: rgba(24, 26, 34, 0.55);
   --shadow: rgba(0, 0, 0, 0.35);
   --kick: color-mix(in srgb, var(--p1) 55%, #fff);
@@ -100,6 +106,11 @@
   --glass-border: rgba(255, 255, 255, 0.95);
   --glass-hi: #ffffff;
   --row-glass: rgba(255, 255, 255, 0.88);
+  --card-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(244, 246, 255, 0.58) 52%, rgba(255, 255, 255, 0.82) 100%);
+  --card-edge: rgba(255, 255, 255, 0.95);
+  --card-hi: #ffffff;
+  --card-sheen: linear-gradient(118deg, rgba(120, 130, 190, 0) 10%, rgba(120, 130, 190, 0.07) 30%, rgba(120, 130, 190, 0) 50%);
+  --card-shadow: inset 0 1px 0 var(--card-hi), inset 0 -10px 16px -12px rgba(110, 120, 190, 0.28), 0 0 0 1px rgba(90, 100, 160, 0.1), 0 14px 26px -14px rgba(70, 80, 130, 0.5);
   --nav: rgba(255, 255, 255, 0.7);
   --shadow: rgba(70, 80, 120, 0.2);
   --kick: color-mix(in srgb, var(--p1) 70%, #000);
