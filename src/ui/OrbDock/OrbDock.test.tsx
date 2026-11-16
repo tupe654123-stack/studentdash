@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { d } from '../../domain/fixtures'
 import { useActivity } from '../../hooks/useActivity'
 import { renderScreen } from '../../testing/renderScreen'
+import { ORB_TIMING } from '../orb/orbTiming'
 import { OrbDock } from './OrbDock'
 
 /** A button that starts an activity of the given length. */
@@ -45,15 +46,20 @@ describe('OrbDock', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
-  it('shows the label only when the activity lasts longer than 600 ms, and hides it afterwards', () => {
-    renderDock(1500)
+  it('shows the label only when the activity outlasts ORB_TIMING.statusAfterMs, and hides it afterwards', () => {
+    const after = ORB_TIMING.statusAfterMs
+    renderDock(after + 1000)
     fireEvent.click(screen.getByRole('button', { name: 'start' }))
-    act(() => vi.advanceTimersByTime(500))
+    act(() => vi.advanceTimersByTime(after - 100))
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
     act(() => vi.advanceTimersByTime(200))
     expect(screen.getByRole('status')).toHaveTextContent('בונה את היום')
-    act(() => vi.advanceTimersByTime(1000))
+    act(() => vi.advanceTimersByTime(1000 + 100))
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  })
+
+  it('a normal screen change (ORB_TIMING.routeWorkMs) never shows the status text', () => {
+    expect(ORB_TIMING.routeWorkMs).toBeLessThan(ORB_TIMING.statusAfterMs)
   })
 
   it('marks itself busy while an activity runs', () => {

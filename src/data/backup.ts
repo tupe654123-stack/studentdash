@@ -19,6 +19,16 @@ export function backupFilename(now: Date): string {
   return datedFilename('backup', now)
 }
 
+/** "studentdash-calendar-2026-11-16.ics": the schedule, exams and assignments for a calendar app. */
+export function calendarFilename(now: Date): string {
+  return datedFilename('calendar', now).replace(/\.json$/, '.ics')
+}
+
+/** The file type for a file name: calendar files are text/calendar, everything else here is JSON. */
+function mimeType(filename: string): string {
+  return filename.endsWith('.ics') ? 'text/calendar' : 'application/json'
+}
+
 /** "studentdash-unreadable-2026-11-16.json": the rescue copy of data the app could not read. */
 export function unreadableFilename(now: Date): string {
   return datedFilename('unreadable', now)
@@ -29,7 +39,7 @@ const REVOKE_AFTER_MS = 30_000
 
 /** Offers `text` to the user as a downloaded file. */
 export function triggerDownload(filename: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+  const url = URL.createObjectURL(new Blob([text], { type: mimeType(filename) }))
   const link = document.createElement('a')
   link.href = url
   link.download = filename
@@ -44,7 +54,7 @@ export function triggerDownload(filename: string, text: string): void {
  * when it can share files, otherwise a normal download. Closing the share sheet is not an error.
  */
 export async function shareOrDownload(filename: string, text: string): Promise<void> {
-  const file = new File([text], filename, { type: 'application/json' })
+  const file = new File([text], filename, { type: mimeType(filename) })
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] })

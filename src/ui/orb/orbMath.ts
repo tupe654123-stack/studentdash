@@ -20,6 +20,8 @@ export interface ProjectedPoint {
   scale: number
 }
 
+import { ORB_TIMING } from './orbTiming'
+
 const GOLDEN_ANGLE = 2.399963
 /** The sphere is tilted a little so we see its top. */
 const TILT = 0.45
@@ -37,15 +39,27 @@ export function fibonacciSphere(count: number): SpherePoint[] {
   return points
 }
 
+/** How much bigger the whole sphere gets when it is fully "open" (working). */
+const BLOOM = 0.12
+
 /**
  * How far from the centre a point sits: 1 is the plain sphere. At rest the surface ripples
- * gently; the busier the orb (activity 0..1) the stronger and faster the ripples.
- * Always between about 0.73 and 1.27.
+ * gently; the busier the orb (activity 0..1) the bigger it blooms and the stronger and a little
+ * faster the ripples. Always between about 0.73 and 1.4.
  */
 export function displacement(point: SpherePoint, t: number, activity: number): number {
-  const ripple = (0.05 + 0.16 * activity) * Math.sin(3 * point.theta + 5 * point.phi + t * (1.1 + 3.2 * activity))
-  const shake = activity * 0.06 * Math.sin(9 * point.phi - t * 5)
-  return 1 + ripple + shake
+  const ripple = (0.05 + 0.16 * activity) * Math.sin(3 * point.theta + 5 * point.phi + t * (1.1 + 1.4 * activity))
+  const shake = activity * 0.06 * Math.sin(9 * point.phi - t * 2.2)
+  return 1 + BLOOM * activity + ripple + shake
+}
+
+/**
+ * One animation step of the orb's "open/closed" amount (0..1) towards its target, after `seconds`.
+ * It opens quickly and closes slowly, and takes the same real time at any frame rate (60 or 120 Hz).
+ */
+export function easeActivity(current: number, target: number, seconds: number): number {
+  const timeConstant = target > current ? ORB_TIMING.openSeconds : ORB_TIMING.closeSeconds
+  return current + (target - current) * (1 - Math.exp(-seconds / timeConstant))
 }
 
 /** Turns a 3D point (scaled by `radial`) into a flat screen position after rotating the sphere by `rotation` radians. */

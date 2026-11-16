@@ -25,31 +25,79 @@
 }
 
 /*
-  Border light: while the app is working a bright arc runs once around the pill every --sweep-seconds
-  (keep that token equal to ORB_TIMING.sweepSeconds). It is a conic gradient masked down to the 1.6px
-  border; the angle (--ang, declared in tokens.css) is what animates. Browsers without @property just
-  show no light. This is the one animation that is not transform/opacity, so it runs only while working.
+  BORDER BEAM (inspired by libraries.dev/beam): a coloured light that rides the border of the pill.
+    - beamLine: the sharp 1.6px bright line on the border.
+    - beamGlow: the same light, wider and blurred, bleeding a little to both sides of the border.
+  Both read the angle --ang (declared in tokens.css, inherited) which the .pill animates ONCE. Idle: a faint
+  slow lap (--idle-sweep-seconds). While the app works: brighter and faster (--sweep-seconds).
+  "Calm" motion keeps the idle beam still; "off" stops it (styles/motion/off.css). Browsers without
+  @property just show a still beam. This is the one animation that is not transform/opacity.
 */
-.pill::before {
-  content: '';
+.pill {
+  --beam: conic-gradient(
+    from var(--ang),
+    transparent 0 48%,
+    var(--p3) 62%,
+    var(--p1) 77%,
+    color-mix(in srgb, var(--p2) 55%, #fff) 94%,
+    transparent 100%
+  );
+  animation: sweep var(--idle-sweep-seconds) linear infinite;
+}
+
+.nav[data-working='true'] .pill {
+  animation-duration: var(--sweep-seconds);
+}
+
+:root[data-motion='calm'] .nav:not([data-working='true']) .pill {
+  animation: none;
+}
+
+.beamLine,
+.beamGlow {
   position: absolute;
   inset: -1px;
-  padding: 1.6px;
   border-radius: inherit;
-  background: conic-gradient(from var(--ang), transparent 0 62%, var(--p1), var(--p3), transparent 100%);
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+
+.beamLine {
+  padding: 1.6px;
+  background: var(--beam);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s;
+  opacity: 0.6;
 }
 
-.nav[data-working='true'] .pill::before {
+/* The glow is a blurred wrapper around a masked ring (blur happens on the wrapper, so its edges are soft). */
+.beamGlow {
+  filter: blur(7px);
+  opacity: 0.35;
+}
+
+.beamGlowRing {
+  position: absolute;
+  inset: 0;
+  padding: 7px;
+  border-radius: inherit;
+  background: var(--beam);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.nav[data-working='true'] .beamLine {
   opacity: 1;
-  animation: sweep var(--sweep-seconds) linear infinite;
+}
+
+.nav[data-working='true'] .beamGlow {
+  opacity: 0.9;
 }
 
 @keyframes sweep {
@@ -97,7 +145,8 @@
     transition: none;
   }
 
-  .nav[data-working='true'] .pill::before {
+  .pill,
+  .nav[data-working='true'] .pill {
     animation: none;
   }
 }

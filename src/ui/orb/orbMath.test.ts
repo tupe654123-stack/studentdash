@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { displacement, fibonacciSphere, projectPoint } from './orbMath'
+import { displacement, easeActivity, fibonacciSphere, projectPoint } from './orbMath'
 
 describe('fibonacciSphere', () => {
   const points = fibonacciSphere(560)
@@ -30,16 +30,22 @@ describe('displacement', () => {
     }
   })
 
-  it('stays within [0.7, 1.35] for any time and any activity', () => {
+  it('stays within [0.7, 1.5] for any time and any activity', () => {
     for (const activity of [0, 0.25, 0.5, 1]) {
       for (let t = 0; t < 60; t += 0.37) {
         for (const p of sample) {
           const d = displacement(p, t, activity)
           expect(d).toBeGreaterThanOrEqual(0.7)
-          expect(d).toBeLessThanOrEqual(1.35)
+          expect(d).toBeLessThanOrEqual(1.5)
         }
       }
     }
+  })
+
+  it('opens up: a working orb is clearly bigger on average than a resting one (the "bloom")', () => {
+    const mean = (activity: number) =>
+      sample.reduce((sum, p) => sum + displacement(p, 3, activity), 0) / sample.length
+    expect(mean(1) - mean(0)).toBeGreaterThan(0.08)
   })
 
   it('moves more when the orb is working', () => {
@@ -79,5 +85,42 @@ describe('projectPoint', () => {
     const b = projectPoint(p, 1.1, 0.8 + Math.PI * 2)
     expect(b.x).toBeCloseTo(a.x, 9)
     expect(b.y).toBeCloseTo(a.y, 9)
+  })
+})
+
+describe('easeActivity', () => {
+  it('moves towards the target without overshooting', () => {
+    let value = 0
+    for (let i = 0; i < 200; i++) {
+      value = easeActivity(value, 1, 1 / 60)
+      expect(value).toBeGreaterThanOrEqual(0)
+      expect(value).toBeLessThanOrEqual(1)
+    }
+    expect(value).toBeGreaterThan(0.99)
+  })
+
+  it('takes the same time at 60 Hz and 120 Hz (frame-rate independent)', () => {
+    let at60 = 0
+    for (let i = 0; i < 30; i++) at60 = easeActivity(at60, 1, 1 / 60)
+    let at120 = 0
+    for (let i = 0; i < 60; i++) at120 = easeActivity(at120, 1, 1 / 120)
+    expect(at120).toBeCloseTo(at60, 6)
+  })
+
+  it('opens faster than it closes, so the opening is quick and the settling is slow', () => {
+    const opened = easeActivity(0, 1, 0.3)
+    const closed = 1 - easeActivity(1, 0, 0.3)
+    expect(opened).toBeGreaterThan(closed)
+  })
+
+  it('does not move when no time has passed', () => {
+    expect(easeActivity(0.4, 1, 0)).toBe(0.4)
+  })
+
+  it('takes visible time: after a quarter second a busy orb is not yet fully open, and it needs about a second to settle shut', () => {
+    expect(easeActivity(0, 1, 0.25)).toBeLessThan(0.7)
+    let value = 1
+    for (let i = 0; i < 60; i++) value = easeActivity(value, 0, 1 / 60)
+    expect(value).toBeGreaterThan(0.05)
   })
 })

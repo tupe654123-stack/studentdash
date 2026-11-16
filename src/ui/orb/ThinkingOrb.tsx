@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useActivity } from '../../hooks/useActivity'
 import { useAppearance } from '../../hooks/useAppearance'
-import { fibonacciSphere } from './orbMath'
+import { easeActivity, fibonacciSphere } from './orbMath'
 import { subscribeOrbClock, setClockMotion } from './orbClock'
 import { paintOrb, buildRamp } from './paintOrb'
 import { ORB_TIMING } from './orbTiming'
@@ -9,8 +9,9 @@ import styles from './ThinkingOrb.module.css'
 
 /** Size on screen (CSS pixels), number of dots and dot size for each place the orb is used. */
 const VARIANTS = {
-  backdrop: { cssSize: 190, dots: fibonacciSphere(560), dotScale: 1.9 },
-  dock: { cssSize: 92, dots: fibonacciSphere(150), dotScale: 1.5 },
+  backdrop: { cssSize: 190, dots: fibonacciSphere(560), dotScale: 1.9, radiusFactor: 0.36 },
+  // The dock orb opens up (grows) while working, so its sphere is smaller inside a bigger canvas: nothing gets cut off.
+  dock: { cssSize: 108, dots: fibonacciSphere(150), dotScale: 1.5, radiusFactor: 0.3 },
 } as const
 
 interface ThinkingOrbProps {
@@ -43,7 +44,7 @@ export function ThinkingOrb({ variant, reactive }: ThinkingOrbProps) {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const { cssSize, dots, dotScale } = VARIANTS[variant]
+    const { cssSize, dots, dotScale, radiusFactor } = VARIANTS[variant]
     const pixelRatio = Math.min(2, window.devicePixelRatio || 1)
     const size = Math.round(cssSize * pixelRatio)
     canvas.width = size
@@ -57,10 +58,10 @@ export function ThinkingOrb({ variant, reactive }: ThinkingOrbProps) {
     return subscribeOrbClock((seconds) => {
       const elapsed = lastSeconds === null ? 0 : Math.max(0, seconds - lastSeconds)
       lastSeconds = seconds
-      activity += ((busyRef.current ? 1 : 0) - activity) * ORB_TIMING.workEase
+      activity = easeActivity(activity, busyRef.current ? 1 : 0, elapsed)
       rotation += elapsed * (ORB_TIMING.idleSpin + (ORB_TIMING.workSpin - ORB_TIMING.idleSpin) * activity)
       if (context) {
-        paintOrb(context, { size, points: dots, t: seconds, activity, rotation, ramp, theme, dotScale: dotScale * pixelRatio })
+        paintOrb(context, { size, points: dots, t: seconds, activity, rotation, ramp, theme, dotScale: dotScale * pixelRatio, radiusFactor })
       }
     })
   }, [variant, theme, colors])

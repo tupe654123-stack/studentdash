@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest'
+import { buildCalendarIcs, foldLine } from './calendar'
+import { d } from './fixtures'
+import type { AppData } from './types'
+
+const NOW = d(2026, 11, 16, 8, 18)
+
+const BASE: AppData = {
+  schemaVersion: 2,
+  preferences: { mode: 'auto', palette: 'ocean', motion: 'full' },
+  isSample: false,
+  semester: { start: '2026-10-25', end: '2027-01-29' }, // a Sunday .. a Friday
+  courses: [
+    { id: 'c1', code: 'DS', name: 'מבני נתונים', color: '#6EA8FF' },
+    { id: 'c2', code: 'LA', name: 'אלגברה, ליניארית; א', color: '#34D3A8' },
+  ],
+  meetings: [
+    { courseId: 'c1', weekday: 1, start: '09:00', end: '10:30', room: '204', building: 'B' }, // Monday
+    { courseId: 'c2', weekday: 0, start: '12:00', end: '13:30', room: '110', building: 'A' }, // Sunday
+  ],
+  exams: [
+    { id: 'e1', courseId: 'c1', date: '2027-02-08', start: '09:00', room: 'TBD', building: 'C', moed: 'A' },
+    { id: 'e2', courseId: 'c2', date: '2027-02-15' },
+  ],
+  assignments: [
+    { id: 'a1', courseId: 'c1', title: 'תרגיל 1', due: '2026-11-23T23:59:00', done: false, source: 'manual', url: 'https://moodle.example/a1' },
+    { id: 'a2', courseId: 'c1', title: 'תרגיל 0', due: '2026-11-09T23:59:00', done: true, source: 'manual' },
+  ],
+}
+
+const ics = (data: AppData = BASE) => buildCalendarIcs(data, NOW)
+/** The logical lines of the file (continuation lines joined back), without the line endings. */
+const lines = (text: string) => text.replace(/\r\n[ \t]/g, '').split('\r\n')
+const events = (text: string) => text.split('BEGIN:VEVENT\r\n').slice(1).map((block) => lines(block.split('END:VEVENT')[0]))
+
+describe('buildCalendarIcs: file shape', () => {
+  it('is a calendar with CRLF line endings, a name and the Israel time zone', () => {
+    const text = ics()
+    expect(text.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n')).toBe(true)
+    expect(text.endsWith('END:VCALENDAR\r\n')).toBe(true)
+    expect(text).not.toMatch(/[^\r]\n/)
+    expect(lines(text)).toEqual(expect.arrayContaining(['PRODID:-//StudentDash//HE', 'X-WR-CALNAME:StudentDash', 'X-WR-TIMEZONE:Asia/Jerusalem']))
+  })
+
+  it('never has a line longer than 75 bytes, even with Hebrew text', () => {
+    const long = { ...BASE, courses: [{ ...BASE.courses[0], name: 'קורס עם שם ארוך מאוד מאוד מאוד מאוד מאוד מאוד מאוד מאוד מאוד מאוד' }] }
+    const encoder = new TextEncoder()
+    for (const line of ics(long).split('\r\n')) expect(encoder.encode(line).length).toBeLessThanOrEqual(75)
+  })
+
+  it('has the same number of BEGIN and END for events and alarms', () => {
+    const text = ics()
+    for (const name of ['VEVENT', 'VALARM']) {
+      expect(text.split(`BEGIN:${name}`).length).toBe(text.split(`END:${name}`).length)
+    }
+  })
+})
+
+describe('buildCalendarIcs: classes', () => {
+  it('repeats each class weekly until the end of the semester, starting on the first matching weekday', () => {
+    const monday = events(ics()).find((event) => event.includes('SUMMARY:מבני נתונים'))!
+    expect(monday).toContain('DTSTART:20261026T090000') // the Monday after Sunday 2026-10-25
+    expect(monday).toContain('DTEND:20261026T103000')
+    expect(monday).toContain('RRULE:FREQ=WEEKLY;UNTIL=20270129T235959')
+    expect(monday).toContain('LOCATION:כיתה 204\\, בניין B')
+  })
+
+  it('starts on the semester start itself when it already is the right weekday', () => {
+    const sunday = events(ics()).find((event) => event.some((line) => line.startsWith('SUMMARY:אלגברה')))!
+    expect(sunday).toContain('DTSTART:20261025T120000')
+  })
+
+  it('escapes commas and semicolons in text', () => {
+    const sunday = events(ics()).find((event) => event.some((line) => line.startsWith('SUMMARY:אלגברה')))!
+    expect(sunday).toContain('SUMMARY:אלגברה\\, ליניארית\\; א')
+  })
+
+  it('skips a class whose first lesson would fall after the semester ends', () => {
+    const tiny: AppData = { ...BASE, semester: { start: '2026-10-25', end: '2026-10-25' } } // only a Sunday
+    const summaries = events(ics(tiny)).flatMap((event) => event.filter((line) => line.startsWith('SUMMARY:')))
+    expect(summaries.some((line) => line.includes('מבני נתונים') && !line.includes('מבחן') && !line.includes('הגשה'))).toBe(false)
+  })
+
+  it('gives a class a stable id, so importing the file again updates instead of duplicating', () => {
+    const first = events(ics()).flat().filter((line) => line.startsWith('UID:'))
+    const second = events(buildCalendarIcs(BASE, d(2026, 12, 1))).flat().filter((line) => line.startsWith('UID:'))
+    expect(first.length).toBeGreaterThan(0)
+    expect(second).toEqual(first)
+    expect(new Set(first).size).toBe(first.length)
+  })
+})
+
+describe('buildCalendarIcs: exams', () => {
+  it('puts a timed exam at its start time, with the moed, and a reminder the day before', () => {
+    const exam = events(ics()).find((event) => event.some((line) => line.startsWith('SUMMARY:מבחן')))!
+    expect(exam).toContain('DTSTART:20270208T090000')
+    expect(exam.some((line) => line.includes('מועד א'))).toBe(true)
+    expect(exam).toContain('TRIGGER:-P1D')
+    expect(exam.some((line) => line.startsWith('DTEND'))).toBe(false) // the length of the exam is unknown: not invented
+  })
+
+  it('makes an exam without a time an all-day event', () => {
+    const exam = events(ics()).find((event) => event.includes('DTSTART;VALUE=DATE:20270215'))!
+    expect(exam).toContain('DTEND;VALUE=DATE:20270216')
+  })
+})
+
+describe('buildCalendarIcs: assignments', () => {
+  it('adds open assignments at their due time with the link, and skips done ones', () => {
+    const text = ics()
+    const open = events(text).find((event) => event.some((line) => line.startsWith('SUMMARY:הגשה: תרגיל 1')))!
+    expect(open).toContain('DTSTART:20261123T235900')
+    expect(open).toContain('URL:https://moodle.example/a1')
+    expect(open).toContain('TRIGGER:-P1D')
+    expect(text).not.toContain('תרגיל 0')
+  })
+})
+
+describe('buildCalendarIcs: stamps', () => {
+  it('stamps every event with the time of export in UTC', () => {
+    const stamps = events(ics()).flat().filter((line) => line.startsWith('DTSTAMP:'))
+    expect(stamps.length).toBe(events(ics()).length)
+    for (const stamp of stamps) expect(stamp).toMatch(/^DTSTAMP:\d{8}T\d{6}Z$/)
+  })
+
+  it('exports an empty calendar (no events) when there is nothing to add', () => {
+    const empty = { ...BASE, meetings: [], exams: [], assignments: [] }
+    expect(events(ics(empty))).toHaveLength(0)
+    expect(ics(empty)).toContain('BEGIN:VCALENDAR')
+  })
+})
+
+describe('foldLine', () => {
+  it('leaves a short line alone', () => {
+    expect(foldLine('SUMMARY:hi')).toBe('SUMMARY:hi')
+  })
+
+  it('folds a long ASCII line at 75 bytes with a leading space on the continuation', () => {
+    const folded = foldLine('X'.repeat(160)).split('\r\n')
+    expect(folded[0]).toHaveLength(75)
+    expect(folded[1].startsWith(' ')).toBe(true)
+    expect(folded.join('').replace(/ /g, '')).toBe('X'.repeat(160))
+  })
+
+  it('never cuts a Hebrew letter in the middle', () => {
+    const text = 'SUMMARY:' + 'א'.repeat(80)
+    const rejoined = foldLine(text).split('\r\n').map((part, index) => (index === 0 ? part : part.slice(1))).join('')
+    expect(rejoined).toBe(text)
+  })
+})

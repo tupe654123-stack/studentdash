@@ -74,6 +74,10 @@ export function PillNav() {
   return (
     <nav className={styles.nav} aria-label="ניווט ראשי" data-working={working}>
       <div className={styles.pill}>
+        <span data-beam="glow" className={styles.beamGlow} aria-hidden="true">
+          <span className={styles.beamGlowRing} />
+        </span>
+        <span data-beam="line" className={styles.beamLine} aria-hidden="true" />
         {ITEMS.map((item) => (
           <NavLink key={item.to} to={item.to} end={item.end} className={styles.item}>
             {item.icon}

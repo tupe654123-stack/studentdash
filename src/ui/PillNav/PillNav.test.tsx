@@ -65,4 +65,11 @@ describe('PillNav', () => {
     expect(nav).toHaveAttribute('data-working', 'false')
     vi.useRealTimers()
   })
+
+  it('draws the beam as two decorative layers (a sharp line and a soft glow) that screen readers skip', () => {
+    const { container } = renderAt("/")
+    const layers = container.querySelectorAll('[data-beam]')
+    expect(layers).toHaveLength(2)
+    layers.forEach((layer) => expect(layer).toHaveAttribute('aria-hidden', 'true'))
+  })
 })

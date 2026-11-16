@@ -43,13 +43,15 @@ export interface PaintArgs {
   theme: Theme
   /** Base dot size in canvas pixels. */
   dotScale: number
+  /** The resting sphere's radius as a fraction of the canvas (default 0.36). Leave room for it to open up. */
+  radiusFactor?: number
 }
 
 export function paintOrb(ctx: CanvasRenderingContext2D, args: PaintArgs): void {
-  const { size, points, t, activity, rotation, ramp, theme, dotScale } = args
+  const { size, points, t, activity, rotation, ramp, theme, dotScale, radiusFactor = 0.36 } = args
   const light = theme === 'light'
   const centre = size / 2
-  const radius = size * 0.36
+  const radius = size * radiusFactor
 
   ctx.clearRect(0, 0, size, size)
   ctx.globalCompositeOperation = light ? 'source-over' : 'lighter'

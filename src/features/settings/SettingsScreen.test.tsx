@@ -142,6 +142,34 @@ describe('SettingsScreen: import', () => {
 
 const savedPreferences = (storage: Storage) => JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}').preferences
 
+describe('SettingsScreen: calendar export', () => {
+  it('exports the schedule, exams and assignments as a .ics file', async () => {
+    const { download } = setup()
+    await userEvent.click(screen.getByRole('button', { name: 'ייצוא ליומן' }))
+    expect(download).toHaveBeenCalledTimes(1)
+    const [filename, text] = download.mock.calls[0]
+    expect(filename).toBe('studentdash-calendar-2026-11-16.ics')
+    expect(text).toContain('BEGIN:VCALENDAR')
+    expect(text).toContain('RRULE:FREQ=WEEKLY')
+  })
+
+  it('says the iPhone Calendar app opens the file and lets you choose iCloud or Google', () => {
+    setup()
+    expect(screen.getByText(/היומן של האייפון/)).toBeInTheDocument()
+    expect(screen.getByText(/Google/)).toBeInTheDocument()
+  })
+
+  it('warns that sample data is what would be exported', () => {
+    setup()
+    expect(screen.getByText(/נתוני דוגמה/, { selector: 'p[data-sample-note]' })).toBeInTheDocument()
+  })
+
+  it('shows no sample warning for real data', () => {
+    setup(storageWith((data) => data))
+    expect(document.querySelector('[data-sample-note]')).toBeNull()
+  })
+})
+
 describe('SettingsScreen: appearance', () => {
   it('"כהה" sets the dark theme on the page and saves the choice', async () => {
     const { storage } = setup()

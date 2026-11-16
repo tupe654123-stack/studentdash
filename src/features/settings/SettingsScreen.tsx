@@ -6,6 +6,7 @@ import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader'
 import { Sheet } from '../../ui/Sheet/Sheet'
 import { AppearanceCards } from './AppearanceCards'
 import { BackupCard } from './BackupCard'
+import { CalendarCard } from './CalendarCard'
 import { ImportCard } from './ImportCard'
 import styles from './SettingsScreen.module.css'
 import { StorageHealthNotice } from './StorageHealthNotice'
@@ -35,8 +36,9 @@ export function SettingsScreen({ download = shareOrDownload, persist = requestPe
           <h2 className={styles.heading}>מצב הנתונים</h2>
           <p className={styles.text}>מצב הנתונים: {data.isSample ? 'נתוני דוגמה' : 'נתונים אישיים'}</p>
         </Reveal>
-        <BackupCard download={download} revealIndex={8} />
-        <ImportCard revealIndex={9} />
+        <CalendarCard download={download} revealIndex={8} />
+        <BackupCard download={download} revealIndex={9} />
+        <ImportCard revealIndex={10} />
       </Sheet>
     </div>
   )

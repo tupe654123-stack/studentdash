@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { backupFilename, exportJson, requestPersistence, shareOrDownload, triggerDownload, unreadableFilename } from './backup'
+import { backupFilename, exportJson, requestPersistence, shareOrDownload, triggerDownload, unreadableFilename, calendarFilename } from './backup'
 import { SAMPLE_DATA } from './sampleData'
 import { parseAppData } from './validate'
 
@@ -24,6 +24,38 @@ describe('backupFilename', () => {
 describe('unreadableFilename', () => {
   it('names the rescue copy with the local date', () => {
     expect(unreadableFilename(new Date(2026, 10, 16))).toBe('studentdash-unreadable-2026-11-16.json')
+  })
+})
+
+describe('calendarFilename', () => {
+  it('names the calendar file with the local date', () => {
+    expect(calendarFilename(new Date(2026, 10, 16))).toBe('studentdash-calendar-2026-11-16.ics')
+  })
+})
+
+describe('file types', () => {
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:test')
+    URL.revokeObjectURL = vi.fn()
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  })
+  afterEach(() => vi.restoreAllMocks())
+
+  it('downloads a .ics file as text/calendar and a .json file as application/json', () => {
+    triggerDownload('a.ics', 'BEGIN:VCALENDAR')
+    triggerDownload('a.json', '{}')
+    const types = vi.mocked(URL.createObjectURL).mock.calls.map(([blob]) => (blob as Blob).type)
+    expect(types).toEqual(['text/calendar', 'application/json'])
+  })
+
+  it('shares a .ics file as text/calendar', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true })
+    await shareOrDownload('a.ics', 'BEGIN:VCALENDAR')
+    expect((share.mock.calls[0][0].files as File[])[0].type).toBe('text/calendar')
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
+    Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true })
   })
 })
 

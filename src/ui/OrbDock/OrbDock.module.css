@@ -13,14 +13,18 @@
   position: relative;
   width: 46px;
   height: 46px;
-  transition: transform 0.35s var(--ease-ui);
+  transition: transform 0.35s var(--ease-ui); /* opens quickly... */
+}
+
+.dock[data-working='false'] .orb {
+  transition-duration: 0.9s; /* ...and settles slowly */
 }
 
 .dock[data-working='true'] .orb {
-  transform: scale(1.15);
+  transform: scale(1.12);
 }
 
-/* The 92px canvas is bigger than the 46px orb (room for the glow), centred on it. */
+/* The 108px canvas is bigger than the 46px orb (room for the glow), centred on it. */
 .orb canvas {
   position: absolute;
   left: 50%;
@@ -40,7 +44,11 @@
   background: radial-gradient(ellipse, color-mix(in srgb, var(--p1) 70%, transparent), transparent 70%);
   filter: blur(10px);
   opacity: 0.5;
-  transition: opacity 0.3s;
+  transition: opacity 0.35s;
+}
+
+.dock[data-working='false'] .beam {
+  transition-duration: 0.9s;
 }
 
 .dock[data-working='true'] .beam {
