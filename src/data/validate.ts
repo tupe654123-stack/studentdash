@@ -1,6 +1,7 @@
 // The single gate for data entering the app (seed file, backup file, localStorage).
 // Hand-written on purpose: no schema library to learn. Every parser builds a NEW
 // object from known fields only, so unknown keys (and "__proto__") are dropped.
+import { sanitizePreferences } from '../domain/preferences'
 import type { AppData, Assignment, ClassMeeting, Course, Exam, Semester } from '../domain/types'
 import { isRecord } from './guards'
 import { CURRENT_SCHEMA_VERSION, migrate } from './migrate'
@@ -211,5 +212,7 @@ export function parseAppData(input: unknown): ParseResult {
   if (errors.length > 0 || !semester || typeof isSample !== 'boolean') {
     return { ok: false, errors: errors.length > 0 ? errors : ['input: invalid data'] }
   }
-  return { ok: true, data: { schemaVersion: 1, isSample, semester, courses, meetings, exams, assignments } }
+  // Preferences never reject a file: each bad value just falls back to its default.
+  const preferences = sanitizePreferences(raw.preferences)
+  return { ok: true, data: { schemaVersion: 2, preferences, isSample, semester, courses, meetings, exams, assignments } }
 }

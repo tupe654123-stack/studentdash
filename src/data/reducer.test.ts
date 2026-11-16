@@ -28,6 +28,26 @@ describe('appReducer', () => {
     expect(appReducer(SAMPLE_DATA, { type: 'toggleAssignment', id: 'nope' })).toBe(SAMPLE_DATA)
   })
 
+  it('setPreferences changes only the given preferences and does not mutate the old state', () => {
+    const state = deepFreeze(structuredClone(SAMPLE_DATA))
+    const next = appReducer(state, { type: 'setPreferences', preferences: { mode: 'dark' } })
+    expect(next.preferences).toEqual({ ...SAMPLE_DATA.preferences, mode: 'dark' })
+    expect(next.courses).toBe(state.courses)
+    expect(state.preferences.mode).toBe('auto')
+  })
+
+  it('setPreferences sanitises invalid values and drops a stale custom colour', () => {
+    const custom = appReducer(SAMPLE_DATA, {
+      type: 'setPreferences',
+      preferences: { palette: 'custom', customColor: '#ff00aa' },
+    })
+    expect(custom.preferences).toMatchObject({ palette: 'custom', customColor: '#ff00aa' })
+    const back = appReducer(custom, { type: 'setPreferences', preferences: { palette: 'mint' } })
+    expect(back.preferences).not.toHaveProperty('customColor')
+    const bad = appReducer(SAMPLE_DATA, { type: 'setPreferences', preferences: { mode: 'neon' as never } })
+    expect(bad.preferences.mode).toBe('auto')
+  })
+
   it('replaceAll swaps in the new data, including isSample', () => {
     const imported = { ...SAMPLE_DATA, isSample: false }
     expect(appReducer(SAMPLE_DATA, { type: 'replaceAll', data: imported })).toEqual(imported)

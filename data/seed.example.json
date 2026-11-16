@@ -2,9 +2,9 @@
   "_note": "נתוני דוגמה — SAMPLE DATA ONLY. Replace with the user's real timetable and exams.",
   "semester": { "start": "2026-10-25", "end": "2027-01-29" },
   "courses": [
-    { "id": "ds", "code": "DS", "name": "מבני נתונים (דוגמה)", "color": "#F5C842" },
-    { "id": "la", "code": "LA", "name": "אלגברה לינארית (דוגמה)", "color": "#35D6B7" },
-    { "id": "os", "code": "OS", "name": "מערכות הפעלה (דוגמה)", "color": "#4AA3FF" }
+    { "id": "ds", "code": "DS", "name": "מבני נתונים (דוגמה)", "color": "#6EA8FF" },
+    { "id": "la", "code": "LA", "name": "אלגברה לינארית (דוגמה)", "color": "#34D3A8" },
+    { "id": "os", "code": "OS", "name": "מערכות הפעלה (דוגמה)", "color": "#C084FC" }
   ],
   "meetings": [
     { "courseId": "ds", "weekday": 1, "start": "09:00", "end": "11:00", "room": "204", "building": "B" },

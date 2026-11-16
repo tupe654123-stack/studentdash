@@ -1,10 +1,12 @@
 // The one place where app data changes. Pure: it returns a NEW state, never edits the old one.
 // To add a new kind of change (say "add assignment"), add a case to Action and to appReducer.
-import type { AppData } from '../domain/types'
+import { sanitizePreferences } from '../domain/preferences'
+import type { AppData, Preferences } from '../domain/types'
 
 export type Action =
   | { type: 'toggleAssignment'; id: string }
   | { type: 'replaceAll'; data: AppData }
+  | { type: 'setPreferences'; preferences: Partial<Preferences> }
 
 export function appReducer(state: AppData, action: Action): AppData {
   switch (action.type) {
@@ -17,6 +19,9 @@ export function appReducer(state: AppData, action: Action): AppData {
         ),
       }
     }
+    case 'setPreferences':
+      // Merge, then sanitise: invalid values are replaced and a stale custom colour is dropped.
+      return { ...state, preferences: sanitizePreferences({ ...state.preferences, ...action.preferences }) }
     case 'replaceAll':
       return action.data
   }

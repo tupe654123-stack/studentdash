@@ -18,19 +18,43 @@ function expectInvalid(input: unknown, fragment: string): void {
 }
 
 describe('parseAppData: accepting good data', () => {
-  it('accepts the sample seed and adds schemaVersion 1 with isSample false', () => {
+  it('accepts the sample seed and adds schemaVersion 2, isSample false and default preferences', () => {
     const result = parseAppData(seed)
     expect(result.ok).toBe(true)
     if (result.ok) {
-      expect(result.data.schemaVersion).toBe(1)
+      expect(result.data.schemaVersion).toBe(2)
       expect(result.data.isSample).toBe(false)
+      expect(result.data.preferences).toEqual({ mode: 'auto', palette: 'ocean', motion: 'full' })
       expect(result.data.courses).toHaveLength(3)
     }
   })
 
   it('keeps isSample true when the blob says so', () => {
-    const result = parseAppData({ ...seed, schemaVersion: 1, isSample: true })
+    const result = parseAppData({ ...seed, schemaVersion: 2, isSample: true })
     expect(result.ok && result.data.isSample).toBe(true)
+  })
+
+  it('loads an old version-1 backup with default preferences and no data loss', () => {
+    const result = parseAppData({ ...seed, schemaVersion: 1, isSample: false })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.data.schemaVersion).toBe(2)
+      expect(result.data.preferences.mode).toBe('auto')
+      expect(result.data.courses).toHaveLength(3)
+      expect(result.data.assignments).toHaveLength(1)
+    }
+  })
+
+  it('keeps valid stored preferences', () => {
+    const preferences = { mode: 'dark', palette: 'custom', customColor: '#5b8cff', motion: 'calm' }
+    const result = parseAppData({ ...seed, schemaVersion: 2, preferences })
+    expect(result.ok && result.data.preferences).toEqual(preferences)
+  })
+
+  it('falls back to defaults for garbage preferences instead of rejecting the file', () => {
+    const result = parseAppData({ ...seed, schemaVersion: 2, preferences: { mode: 'neon', palette: 7, motion: null } })
+    expect(result.ok).toBe(true)
+    expect(result.ok && result.data.preferences).toEqual({ mode: 'auto', palette: 'ocean', motion: 'full' })
   })
 })
 

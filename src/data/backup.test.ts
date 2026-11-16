@@ -10,7 +10,7 @@ describe('exportJson', () => {
   })
 
   it('is pretty-printed so a person can read it', () => {
-    expect(exportJson(SAMPLE_DATA)).toContain('\n  "schemaVersion": 1')
+    expect(exportJson(SAMPLE_DATA)).toContain('\n  "schemaVersion": 2')
   })
 })
 

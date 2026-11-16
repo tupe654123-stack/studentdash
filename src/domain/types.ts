@@ -52,9 +52,24 @@ export interface Assignment {
   source: 'manual' | 'ical'
 }
 
+/** Light, dark, or "auto" (follow the phone's setting). */
+export type Mode = 'light' | 'dark' | 'auto'
+export type PaletteId = 'ocean' | 'sunset' | 'mint' | 'violet' | 'graphite' | 'custom'
+/** How much the app moves: all animations, calmer and slower, or none (saves battery). */
+export type Motion = 'full' | 'calm' | 'off'
+
+export interface Preferences {
+  mode: Mode
+  palette: PaletteId
+  /** "#RRGGBB", present only when palette is "custom". */
+  customColor?: string
+  motion: Motion
+}
+
 /** Everything the app stores on the phone, as one versioned blob. */
 export interface AppData {
-  schemaVersion: 1
+  schemaVersion: 2
+  preferences: Preferences
   /** True while showing built-in sample data ("נתוני דוגמה"). */
   isSample: boolean
   semester: Semester
