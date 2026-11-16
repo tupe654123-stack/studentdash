@@ -4,23 +4,35 @@ import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router'
 import { AppDataProvider } from '../data/store'
+import type { Preferences } from '../domain/types'
+import { AppearanceProvider } from '../hooks/useAppearance'
 import { NowProvider } from '../hooks/useNow'
 import { memoryStorage } from './memoryStorage'
+import { storageWith } from './storageWith'
 
 interface RenderScreenOptions {
   /** The frozen "current time" for the screen. */
   now: Date
   /** Defaults to empty storage, which means the built-in sample data. */
   storage?: Storage
+  /** Look and motion settings for the test (ignored when `storage` is given). */
+  preferences?: Partial<Preferences>
   /** Starting route, defaults to "/". */
   path?: string
 }
 
-export function renderScreen(ui: ReactElement, { now, storage, path = '/' }: RenderScreenOptions) {
+export function renderScreen(ui: ReactElement, { now, storage, preferences, path = '/' }: RenderScreenOptions) {
+  const store =
+    storage ??
+    (preferences
+      ? storageWith((data) => ({ ...data, preferences: { ...data.preferences, ...preferences } }))
+      : memoryStorage())
   return render(
     <NowProvider value={now}>
-      <AppDataProvider storage={storage ?? memoryStorage()}>
-        <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
+      <AppDataProvider storage={store}>
+        <AppearanceProvider>
+          <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
+        </AppearanceProvider>
       </AppDataProvider>
     </NowProvider>,
   )

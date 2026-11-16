@@ -1,0 +1,54 @@
+import { screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { d } from '../../domain/fixtures'
+import { renderScreen } from '../../testing/renderScreen'
+import { ThinkingOrb } from './ThinkingOrb'
+
+function installFakeFrames() {
+  let id = 0
+  const queue = new Map<number, FrameRequestCallback>()
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    queue.set(++id, cb)
+    return id
+  })
+  vi.stubGlobal('cancelAnimationFrame', (handle: number) => queue.delete(handle))
+  return { pending: () => queue.size }
+}
+
+describe('ThinkingOrb', () => {
+  let frames: ReturnType<typeof installFakeFrames>
+  beforeEach(() => {
+    frames = installFakeFrames()
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('draws on one canvas that screen readers ignore', () => {
+    const { container } = renderScreen(<ThinkingOrb variant="dock" reactive />, { now: d(2026, 11, 16, 8, 0) })
+    const canvases = container.querySelectorAll('canvas')
+    expect(canvases).toHaveLength(1)
+    expect(canvases[0]).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
+  it('runs the shared clock while mounted and stops it when unmounted (no leaked loop)', () => {
+    const { unmount } = renderScreen(<ThinkingOrb variant="backdrop" reactive={false} />, { now: d(2026, 11, 16, 8, 0) })
+    expect(frames.pending()).toBe(1)
+    unmount()
+    expect(frames.pending()).toBe(0)
+  })
+
+  it('does not run any frame when the saved motion is off', () => {
+    renderScreen(<ThinkingOrb variant="dock" reactive />, {
+      now: d(2026, 11, 16, 8, 0),
+      preferences: { motion: 'off' },
+    })
+    expect(frames.pending()).toBe(0)
+  })
+
+  it('marks the variant so CSS can size it', () => {
+    const { container } = renderScreen(<ThinkingOrb variant="backdrop" reactive={false} />, { now: d(2026, 11, 16, 8, 0) })
+    expect(container.querySelector('canvas')).toHaveAttribute('data-variant', 'backdrop')
+  })
+})

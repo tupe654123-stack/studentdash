@@ -1,0 +1,12 @@
+/* The canvas is drawn at screen resolution by ThinkingOrb.tsx; here we only set its size on screen. */
+.backdrop {
+  display: block;
+  width: 190px;
+  height: 190px;
+}
+
+.dock {
+  display: block;
+  width: 92px;
+  height: 92px;
+}
