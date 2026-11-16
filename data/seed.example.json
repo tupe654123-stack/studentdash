@@ -1,0 +1,20 @@
+{
+  "_note": "נתוני דוגמה — SAMPLE DATA ONLY. Replace with the user's real timetable and exams.",
+  "semester": { "start": "2026-10-25", "end": "2027-01-29" },
+  "courses": [
+    { "id": "ds", "code": "DS", "name": "מבני נתונים (דוגמה)", "color": "#F5C842" },
+    { "id": "la", "code": "LA", "name": "אלגברה לינארית (דוגמה)", "color": "#35D6B7" },
+    { "id": "os", "code": "OS", "name": "מערכות הפעלה (דוגמה)", "color": "#4AA3FF" }
+  ],
+  "meetings": [
+    { "courseId": "ds", "weekday": 1, "start": "09:00", "end": "11:00", "room": "204", "building": "B" },
+    { "courseId": "la", "weekday": 1, "start": "12:00", "end": "14:00", "room": "110", "building": "A" },
+    { "courseId": "os", "weekday": 3, "start": "10:00", "end": "12:00", "room": "301", "building": "C" }
+  ],
+  "exams": [
+    { "id": "e1", "courseId": "ds", "date": "2027-02-08", "start": "09:00", "room": "TBD", "moed": "A" }
+  ],
+  "assignments": [
+    { "id": "a1", "courseId": "ds", "title": "תרגיל 1 (דוגמה)", "due": "2026-11-23T23:59:00", "done": false, "source": "manual" }
+  ]
+}

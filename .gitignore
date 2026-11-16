@@ -1,0 +1,9 @@
+node_modules
+dist
+dev-dist
+data/seed.json
+graphify-out
+.superpowers
+*.local
+.DS_Store
+coverage

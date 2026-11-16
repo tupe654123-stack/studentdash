@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="he">
+<head>
+<meta charset="utf-8">
+<title>האקוסיסטם</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Heebo',system-ui,sans-serif}
+button{font-family:inherit}
+a{color:inherit;text-decoration:none}
+.orb{position:relative;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF4D2 0%,#F5C842 50%,#A8780A 100%);box-shadow:0 0 26px rgba(245,200,66,.35);animation:br 4.2s ease-in-out infinite}
+.orb-live{animation:br 1.4s ease-in-out infinite}
+.ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid #F5C842;animation:rg 1.8s ease-out infinite}
+.ring2{animation-delay:.9s}
+.mono{font-family:'IBM Plex Mono',monospace}
+.rise{animation:rise .55s cubic-bezier(.2,.9,.25,1) both}
+.row{display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;background:#FFFFFF;border:1px solid rgba(20,22,27,.07);transition:transform .38s cubic-bezier(.2,.9,.25,1),border-color .3s,box-shadow .38s;will-change:transform}
+.row:hover,.row:active{transform:scale(1.03);border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 14px 30px -10px var(--c)}
+.cc{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;height:148px;padding:18px;border-radius:26px;cursor:pointer;color:#0D0E11;transition:transform .4s cubic-bezier(.2,.9,.25,1),box-shadow .4s;will-change:transform}
+.cc:hover,.cc:active,.cc:focus-visible{transform:scale(1.04);box-shadow:0 0 0 2px #F4F2EE,0 26px 50px -12px var(--c)}
+.chip{font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;background:rgba(13,14,17,.14)}
+@keyframes br{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+@keyframes rg{0%{transform:scale(1);opacity:.55}100%{transform:scale(2.1);opacity:0}}
+@keyframes rise{0%{transform:translateY(46px);opacity:0}100%{transform:translateY(0);opacity:1}}
+@media (prefers-reduced-motion:reduce){.orb,.orb-live,.ring,.rise{animation:none}.row,.cc{transition:none}}
+</style>
+</helmet>
+<div dir="rtl" style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#0D0E11;color:#F4F2EE;font-family:'Heebo',system-ui,sans-serif">
+
+<div style="position:absolute;top:56px;left:22px;right:22px;display:flex;align-items:flex-start;justify-content:space-between;z-index:3">
+<div style="display:flex;flex-direction:column;gap:3px">
+<div style="font-size:14px;color:#A7A39A">יום שני, 16 בנובמבר</div>
+<div style="font-size:12px;color:#7C786F">{{ statusLine }}</div>
+</div>
+<button type="button" onClick="{{ sync }}" aria-label="סנכרן עכשיו" style="width:48px;height:48px;margin:-7px -7px 0 -7px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><span class="orb"></span></button>
+</div>
+
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;top:116px;left:22px;right:22px;display:flex;flex-direction:column;gap:6px">
+<div style="font-size:13px;font-weight:600;color:#F5C842">השיעור הבא, בעוד 42 דקות</div>
+<div class="mono" style="font-size:68px;font-weight:600;letter-spacing:-.03em;line-height:1">10:00</div>
+<div style="font-size:24px;font-weight:700;margin-top:4px">מבני נתונים</div>
+<div style="display:flex;gap:8px;margin-top:6px">
+<div style="font-size:14px;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)">כיתה 204</div>
+<div class="mono" style="font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)">בניין B</div>
+</div>
+</div>
+<div class="rise" style="position:absolute;left:0;right:0;top:376px;bottom:0;background:#F4F2EE;color:#14161B;border-radius:32px 32px 0 0;padding:12px 18px 120px;box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;gap:10px">
+<div style="width:38px;height:4px;border-radius:2px;background:rgba(20,22,27,.18);align-self:center;flex:none"></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;padding:6px 4px 2px"><div style="font-size:19px;font-weight:700">היום</div><div style="font-size:13px;color:#6A675F">3 שיעורים</div></div>
+<sc-for list="{{ classes }}" as="c" hint-placeholder-count="3">
+<div class="row" style="--c:{{ c.color }}">
+<div style="width:5px;align-self:stretch;border-radius:3px;background:{{ c.color }}"></div>
+<div class="mono" style="display:flex;flex-direction:column;min-width:46px;font-variant-numeric:tabular-nums"><span style="font-size:15px;font-weight:600">{{ c.start }}</span><span style="font-size:12px;color:#6A675F">{{ c.end }}</span></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:600">{{ c.course }}</span><span style="font-size:13px;color:#6A675F">{{ c.room }}</span></div>
+<div class="mono" style="width:30px;height:30px;box-sizing:border-box;border:1px solid rgba(20,22,27,.22);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600" aria-label="{{ c.bldLabel }}">{{ c.bld }}</div>
+</div>
+</sc-for>
+<div style="font-size:12px;color:#8A867D;padding:10px 4px 0">נתוני דוגמה להמחשה</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isTasks }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:116px;left:22px;right:22px;display:flex;flex-direction:column;gap:6px">
+<div style="font-size:13px;font-weight:600;color:#F5C842">להגשה</div>
+<div style="font-size:44px;font-weight:800;line-height:1.05">מטלות</div>
+<div style="font-size:15px;color:#A7A39A;margin-top:2px">{{ tasksSub }}</div>
+</div>
+<div class="rise" style="position:absolute;left:0;right:0;top:300px;bottom:0;background:#F4F2EE;color:#14161B;border-radius:32px 32px 0 0;padding:12px 18px 120px;box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;gap:10px">
+<div style="width:38px;height:4px;border-radius:2px;background:rgba(20,22,27,.18);align-self:center;flex:none;margin-bottom:8px"></div>
+<sc-for list="{{ tasks }}" as="t" hint-placeholder-count="3">
+<div class="row" style="--c:{{ t.color }};align-items:flex-start">
+<button type="button" aria-label="{{ t.toggleLabel }}" onClick="{{ t.toggle }}" style="flex:none;width:44px;height:44px;margin:-9px -9px -9px 0;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><span style="{{ t.boxStyle }}"></span></button>
+<div style="flex:1;display:flex;flex-direction:column;gap:5px">
+<div style="display:flex;align-items:baseline;gap:8px"><span class="mono" style="font-size:12px;font-weight:600;color:#6A675F">{{ t.code }}</span><span style="{{ t.titleStyle }}">{{ t.title }}</span></div>
+<div style="{{ t.dueStyle }}">{{ t.due }}</div>
+<div style="display:inline-flex;align-items:center;gap:6px;min-height:32px;font-size:13px;font-weight:600">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6A675F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>{{ t.file }}</div>
+</div>
+</div>
+</sc-for>
+<div style="font-size:12px;color:#8A867D;padding:10px 4px 0">נתוני דוגמה להמחשה</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isCourses }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:116px;left:22px;right:22px;display:flex;flex-direction:column;gap:6px">
+<div style="font-size:13px;font-weight:600;color:#F5C842">סמסטר א׳</div>
+<div style="font-size:44px;font-weight:800;line-height:1.05">קורסים</div>
+</div>
+<div class="rise" style="position:absolute;top:232px;left:22px;right:22px;bottom:0;display:flex;flex-direction:column;gap:18px;padding-bottom:120px;overflow-y:auto;overflow-x:hidden;padding-top:6px">
+<sc-for list="{{ courses }}" as="k" hint-placeholder-count="3">
+<button type="button" class="cc" style="{{ k.style }}">
+<span style="display:flex;justify-content:space-between;align-items:center"><span class="mono" style="font-size:13px;font-weight:600">{{ k.code }}</span><span class="chip">{{ k.chip }}</span></span>
+<span style="display:flex;flex-direction:column;gap:4px"><span style="font-size:24px;font-weight:800">{{ k.name }}</span><span style="font-size:14px;font-weight:500">{{ k.when }}</span></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<div style="position:absolute;bottom:28px;left:0;right:0;display:flex;justify-content:center;z-index:4">
+<div style="display:flex;gap:4px;padding:6px;border-radius:34px;background:rgba(30,32,37,.88);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 18px 40px rgba(0,0,0,.5)">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="3">
+<button type="button" aria-label="{{ n.label }}" onClick="{{ n.go }}" style="{{ n.style }}">
+<sc-if value="{{ n.isHome }}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg></sc-if>
+<sc-if value="{{ n.isCourses }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M3 11h18"/></svg></sc-if>
+<sc-if value="{{ n.isTasks }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1.2 1.2L7 5.4M4 12l1.2 1.2L7 11.4M4 18l1.2 1.2L7 17.4"/></svg></sc-if>
+<span style="{{ n.labelStyle }}">{{ n.label }}</span>
+</button>
+</sc-for>
+</div>
+</div>
+
+<sc-if value="{{ syncing }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;z-index:10;background:rgba(13,14,17,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px">
+<div style="position:relative;width:128px;height:128px">
+<div class="ring"></div><div class="ring ring2"></div>
+<div class="orb orb-live" style="width:128px;height:128px;box-shadow:0 0 70px rgba(245,200,66,.4)" role="img" aria-label="מסנכרן"></div>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="font-size:19px;font-weight:600">{{ stepText }}</div>
+<div class="mono" style="font-size:13px;color:#A7A39A">{{ stepCount }}</div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'home', done: {}, syncing: false, step: 0, fresh: false };
+  }
+  componentWillUnmount() {
+    (this.timers || []).forEach((t) => clearTimeout(t));
+  }
+  startSync() {
+    if (this.state.syncing) return;
+    this.setState({ syncing: true, step: 0 });
+    this.timers = [
+      setTimeout(() => this.setState({ step: 1 }), 1100),
+      setTimeout(() => this.setState({ step: 2 }), 2200),
+      setTimeout(() => this.setState({ syncing: false, step: 0, fresh: true }), 3300)
+    ];
+  }
+  renderVals() {
+    const tab = this.state.tab;
+    const steps = ['מתחבר לידיעון', 'קורא מטלות ממודל', 'מעדכן את הלוח'];
+    const C = { DS: '#F5C842', LA: '#35D6B7', OS: '#4AA3FF' };
+    const classes = [
+      { start: '10:00', end: '11:30', course: 'מבני נתונים', room: 'כיתה 204', bld: 'B', bldLabel: 'בניין B', color: C.DS },
+      { start: '12:30', end: '14:00', course: 'אלגברה לינארית', room: 'אולם 1', bld: 'A', bldLabel: 'בניין A', color: C.LA },
+      { start: '16:00', end: '17:30', course: 'מערכות הפעלה', room: 'מעבדה 3', bld: 'C', bldLabel: 'בניין C', color: C.OS }
+    ];
+    const rawTasks = [
+      { id: 't1', code: 'DS', title: 'תרגיל בית 4', due: 'מחר, 23:59', soon: true, file: 'targil4.pdf' },
+      { id: 't2', code: 'OS', title: 'פרויקט מסכם', due: 'בעוד 4 ימים', soon: false, file: 'project.pdf' },
+      { id: 't3', code: 'LA', title: 'תרגיל 6', due: 'בעוד 6 ימים', soon: false, file: 'targil6.pdf' }
+    ];
+    const open = rawTasks.filter((t) => !this.state.done[t.id]).length;
+    const tasks = rawTasks.map((t) => {
+      const d = !!this.state.done[t.id];
+      return {
+        code: t.code, title: t.title, file: t.file, color: C[t.code],
+        due: d ? 'הוגש' : t.due,
+        toggleLabel: d ? 'סמן כלא הוגש' : 'סמן כהוגש',
+        toggle: () => this.setState({ done: { ...this.state.done, [t.id]: !d } }),
+        boxStyle: 'width:22px;height:22px;box-sizing:border-box;border-radius:7px;display:block;border:1.5px solid ' + (d ? '#14161B' : 'rgba(20,22,27,.4)') + ';background:' + (d ? '#14161B' : 'transparent'),
+        titleStyle: 'font-size:16px;font-weight:600;' + (d ? 'color:#8A867D;text-decoration:line-through' : ''),
+        dueStyle: 'font-size:13px;font-weight:700;color:' + (d ? '#8A867D' : (t.soon ? '#C2410C' : '#6A675F'))
+      };
+    });
+    const courses = [
+      { code: 'DS', name: 'מבני נתונים', chip: 'מטלה אחת', when: 'שני 10:00, כיתה 204, בניין B' },
+      { code: 'LA', name: 'אלגברה לינארית', chip: 'מבחן בעוד 64 ימים', when: 'שני 12:30, אולם 1, בניין A' },
+      { code: 'OS', name: 'מערכות הפעלה', chip: 'פרויקט בעוד 4 ימים', when: 'שני 16:00, מעבדה 3, בניין C' }
+    ].map((k) => ({ ...k, style: '--c:' + C[k.code] + ';background:' + C[k.code] + ';box-shadow:0 22px 40px -16px ' + C[k.code] + 'AA' }));
+    const mk = (id, label) => {
+      const on = tab === id;
+      return {
+        label, isHome: id === 'home', isCourses: id === 'courses', isTasks: id === 'tasks',
+        go: () => this.setState({ tab: id }),
+        style: 'height:50px;border:0;border-radius:25px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:all .4s cubic-bezier(.2,.9,.25,1);' + (on ? 'padding:0 20px;background:#F4F2EE;color:#0D0E11' : 'width:54px;padding:0;background:transparent;color:#A7A39A'),
+        labelStyle: 'font-size:14px;font-weight:700;' + (on ? 'display:inline' : 'display:none')
+      };
+    };
+    return {
+      isHome: tab === 'home', isTasks: tab === 'tasks', isCourses: tab === 'courses',
+      nav: [mk('home', 'בית'), mk('courses', 'קורסים'), mk('tasks', 'מטלות')],
+      sync: () => this.startSync(),
+      syncing: this.state.syncing,
+      stepText: steps[this.state.step],
+      stepCount: (this.state.step + 1) + ' / 3',
+      statusLine: this.state.fresh ? 'עודכן עכשיו, נמצאו 2 מטלות חדשות' : 'עודכן לפני 12 דקות',
+      tasksSub: open === 0 ? 'הכול הוגש' : (open + ' מטלות פתוחות, אחת דחופה'),
+      classes, tasks, courses
+    };
+  }
+}
+</script>
+</body>
+</html>
