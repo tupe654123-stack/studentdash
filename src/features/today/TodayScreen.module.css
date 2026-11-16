@@ -1,0 +1,180 @@
+/* Today screen. Layout numbers follow the mockup (docs/DESIGN.md §5, §7). */
+.screen {
+  position: relative;
+  min-height: 100dvh;
+}
+
+.header {
+  position: absolute;
+  top: var(--header-top);
+  inset-inline: var(--space-screen);
+}
+
+.date {
+  margin: 0;
+  font-size: 14px;
+  color: var(--screen-ink-muted);
+}
+
+/* ---- Hero: the next class ---- */
+.hero {
+  position: absolute;
+  top: calc(var(--header-top) + 60px);
+  inset-inline: var(--space-screen);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kicker {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--screen-accent);
+}
+
+.time {
+  margin: 0;
+  font-size: 68px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-align: start;
+}
+
+.course {
+  margin: 4px 0 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.chip {
+  padding: 7px 14px;
+  font-size: 14px;
+  border-radius: var(--radius-chip);
+  background: var(--screen-chip-bg);
+  border: 1px solid var(--screen-chip-border);
+}
+
+/* ---- Sheet content ---- */
+.sheetHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 6px 4px 2px;
+}
+
+.sheetTitle {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.count {
+  font-size: 13px;
+  color: var(--sheet-ink-muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.empty {
+  margin: 0;
+  padding: 14px 4px;
+  color: var(--sheet-ink-muted);
+}
+
+.times {
+  display: flex;
+  flex-direction: column;
+  min-width: 46px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.endTime {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sheet-ink-muted);
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rowName {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.rowRoom {
+  font-size: 13px;
+  color: var(--sheet-ink-muted);
+}
+
+.building {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid rgba(20, 22, 27, 0.22);
+  border-radius: 9px;
+}
+
+/* ---- Nearest deadline / exam strip ---- */
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 14px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-row);
+  background: var(--row-bg);
+  border: 1px solid var(--row-border);
+}
+
+.stripBar {
+  flex: none;
+  align-self: stretch;
+  width: 5px;
+  border-radius: 3px;
+  background: var(--c);
+}
+
+.stripText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stripKicker {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sheet-ink-muted);
+}
+
+.stripDays {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-urgent-on-sheet);
+}

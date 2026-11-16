@@ -1,0 +1,23 @@
+.countdown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 56px;
+  line-height: 1.1;
+  color: var(--sheet-ink);
+}
+
+.value {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.unit {
+  font-size: 12px;
+  color: var(--sheet-ink-muted);
+}
+
+/* Close deadlines turn warm so they catch the eye (color is meaning, not decoration). */
+.countdown[data-urgent='true'] .value {
+  color: var(--color-urgent-on-sheet);
+}
