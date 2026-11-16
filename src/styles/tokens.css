@@ -1,17 +1,19 @@
 /*
-  DESIGN TOKENS: the one place for colors, sizes and timings (values from docs/DESIGN.md).
-  Want a different yellow? Change --color-accent here and the whole app follows.
+  DESIGN TOKENS: the one place for colors, sizes and timings (see docs/DESIGN.md).
 
-  Two themes:
-  - dark is the default: dark screen, light rising sheet (the look of the mockup).
-  - light is used when the phone is set to light mode (prefers-color-scheme).
-  "screen" = the top area behind the sheet. "sheet" = the light rising surface with the lists.
+  How the look is chosen:
+  - The app sets data-theme="dark" or data-theme="light" on <html> (src/hooks/useAppearance.tsx).
+    "Auto" in Settings simply follows the phone. Each theme has its own block below.
+  - --p1, --p2, --p3 are the three palette colors (the orb, the light around the nav, the washes).
+    The app overwrites them from the palette the user picked, so never hardcode a blue or purple.
+  "screen" = the area behind the content. "sheet" = the surface that holds lists.
 */
 :root {
-  color-scheme: dark light;
-
-  /* ---- Brand colors (same in both themes) ---- */
-  --color-accent: #f5c842;
+  /* ---- Palette (default: ocean). Overwritten by the app from Settings. ---- */
+  --p1: #5b8cff;
+  --p2: #7a5cff;
+  --p3: #22d3ee;
+  --color-accent: var(--p1);
   --color-urgent: #ff6a3d; /* urgent text on the dark screen */
   --color-urgent-on-sheet: #c2410c; /* urgent text on the light sheet */
 
@@ -42,14 +44,34 @@
   --dur-rise: 550ms;
   --dur-nav: 400ms;
 
-  /* ---- Theme: dark (default) ---- */
-  --screen-bg: #0d0e11;
-  --screen-ink: #f4f2ee;
-  --screen-ink-muted: #a7a39a;
-  --screen-ink-faint: #7c786f;
-  --screen-accent: var(--color-accent);
-  --screen-chip-bg: rgba(255, 255, 255, 0.08);
-  --screen-chip-border: rgba(255, 255, 255, 0.14);
+  /* ---- The big orb behind the content: faint on purpose ---- */
+  --orb-backdrop-opacity-away: 0.22; /* on every screen except Today */
+}
+
+/* ===== Dark (also the default before the app has chosen) ===== */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #05060a;
+  --ink: #f4f5f8;
+  --muted: rgba(244, 245, 248, 0.62);
+  --glass: rgba(255, 255, 255, 0.07);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-hi: rgba(255, 255, 255, 0.28);
+  --nav: rgba(24, 26, 34, 0.55);
+  --shadow: rgba(0, 0, 0, 0.35);
+  --kick: color-mix(in srgb, var(--p1) 55%, #fff);
+  --orb-backdrop-opacity: 0.38;
+
+  /* Aliases used by components until the glass restyle replaces them (task 6). */
+  --screen-bg: var(--bg);
+  --screen-ink: var(--ink);
+  --screen-ink-muted: var(--muted);
+  --screen-ink-faint: rgba(244, 245, 248, 0.45);
+  --screen-accent: var(--kick);
+  --screen-chip-bg: var(--glass);
+  --screen-chip-border: var(--glass-border);
 
   --sheet-bg: #f4f2ee;
   --sheet-ink: #14161b;
@@ -59,31 +81,47 @@
   --row-bg: #ffffff;
   --row-border: rgba(20, 22, 27, 0.07);
 
-  --nav-bg: rgba(30, 32, 37, 0.88);
-  --nav-border: rgba(255, 255, 255, 0.12);
-  --nav-ink: #a7a39a;
+  --nav-bg: var(--nav);
+  --nav-border: var(--glass-border);
+  --nav-ink: var(--muted);
   --nav-active-bg: #f4f2ee;
   --nav-active-ink: #0d0e11;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --screen-bg: #ebe7dd;
-    --screen-ink: #14161b;
-    --screen-ink-muted: #5e5a52;
-    --screen-ink-faint: #7a766d;
-    --screen-accent: #8a6400; /* darker gold: the bright yellow is unreadable on a light background */
-    --screen-chip-bg: rgba(20, 22, 27, 0.06);
-    --screen-chip-border: rgba(20, 22, 27, 0.14);
+/* ===== Light ===== */
+[data-theme='light'] {
+  color-scheme: light;
 
-    --sheet-bg: #fbfaf7;
-    --row-bg: #f1eee7;
-    --row-border: rgba(20, 22, 27, 0.08);
+  --bg: #f2f0ed;
+  --ink: #16181f;
+  --muted: rgba(22, 24, 31, 0.58);
+  --glass: rgba(255, 255, 255, 0.74);
+  --glass-border: rgba(255, 255, 255, 0.95);
+  --glass-hi: #ffffff;
+  --nav: rgba(255, 255, 255, 0.7);
+  --shadow: rgba(70, 80, 120, 0.2);
+  --kick: color-mix(in srgb, var(--p1) 70%, #000);
+  --orb-backdrop-opacity: 0.3;
 
-    --nav-bg: rgba(255, 255, 255, 0.86);
-    --nav-border: rgba(20, 22, 27, 0.1);
-    --nav-ink: #5e5a52;
-    --nav-active-bg: #14161b;
-    --nav-active-ink: #f4f2ee;
-  }
+  --screen-bg: var(--bg);
+  --screen-ink: var(--ink);
+  --screen-ink-muted: var(--muted);
+  --screen-ink-faint: rgba(22, 24, 31, 0.42);
+  --screen-accent: var(--kick);
+  --screen-chip-bg: rgba(20, 22, 27, 0.06);
+  --screen-chip-border: rgba(20, 22, 27, 0.14);
+
+  --sheet-bg: #fbfaf7;
+  --sheet-ink: #14161b;
+  --sheet-ink-muted: #6a675f;
+  --sheet-ink-faint: #6e6a62;
+  --sheet-handle: rgba(20, 22, 27, 0.18);
+  --row-bg: #f1eee7;
+  --row-border: rgba(20, 22, 27, 0.08);
+
+  --nav-bg: var(--nav);
+  --nav-border: rgba(20, 22, 27, 0.1);
+  --nav-ink: var(--muted);
+  --nav-active-bg: #14161b;
+  --nav-active-ink: #f4f2ee;
 }
