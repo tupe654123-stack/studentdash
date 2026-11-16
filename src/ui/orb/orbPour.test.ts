@@ -40,6 +40,19 @@ describe('pourPosition', () => {
     expect(distance(early, START)).toBeGreaterThan(distance(late, START))
   })
 
+  it('leaves no sparkle behind: from the end of its flight until the orb is reborn a dot is completely invisible', () => {
+    const { departStagger, travel, hold, returnStagger } = POUR_TIMING
+    for (let h = 0; h <= 1; h += 0.05) {
+      const goneFrom = h * departStagger + 0.9 * travel
+      const returnStart = departStagger + travel + hold + (1 - h) * returnStagger
+      for (let e = goneFrom; e < returnStart; e += 0.01) {
+        const p = at(e, h)
+        expect(p.fade).toBe(0)
+        expect(p.scale).toBeCloseTo(0.1, 9)
+      }
+    }
+  })
+
   it('shrinks and fades the dots as they reach the icon, so they are absorbed by it', () => {
     const approaching = at(POUR_ARRIVE_SECONDS - 0.25, 0.5)
     const landed = at(POUR_ARRIVE_SECONDS + 0.3, 0.5)

@@ -96,7 +96,7 @@ export function pourPosition({ x, y, targetX, targetY, h, elapsed }: PourInput):
   const controlX = x + dx * 0.15 + (-dy / length) * bend
   const controlY = y + dy * 0.55 + (dx / length) * bend
   const inverse = 1 - eased
-  const absorbed = smooth(clamp01((outProgress - 0.55) / 0.45))
+  const absorbed = smooth(clamp01((outProgress - 0.5) / 0.4)) // fully gone a little BEFORE landing: no sparkle is left at the icon
   return {
     x: inverse * inverse * x + 2 * inverse * eased * controlX + eased * eased * landing.x,
     y: inverse * inverse * y + 2 * inverse * eased * controlY + eased * eased * landing.y,
