@@ -1,6 +1,6 @@
 # StudentDash — Architecture Design
 
-Status: DRAFT, waiting for the user's approval. Nothing is scaffolded until this is approved.
+Status: APPROVED by the user (2026-11-16) and implemented in phase 1. Where the build differs (oxlint instead of eslint for the layer rule, extra shared files such as `ui/format.ts`), the ledger rulings in the final report are authoritative, and `docs/ARCHITECTURE.md` describes the code as built.
 Date: 2026-11-16
 
 ## 1. Intent and why
@@ -58,7 +58,7 @@ styles/     tokens, global, motion/*.css
 
 **Rule: a layer may import only from layers below it.** `domain` imports nothing from the app.
 `data` imports `domain`. `ui` and `features` import `data` and `domain`. `features` may use `ui`; `ui` never imports `features`.
-A lint rule (eslint `no-restricted-imports`) enforces this so the structure cannot silently rot.
+A lint rule (`no-restricted-imports`, configured in `.oxlintrc.json`) enforces this so the structure cannot silently rot.
 
 ### 4.2 Folder layout
 
