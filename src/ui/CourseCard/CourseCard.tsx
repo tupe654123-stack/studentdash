@@ -20,6 +20,7 @@ export function CourseCard({ course, subtitle, chip }: CourseCardProps) {
 
   return (
     <Link to={`/courses/${course.id}`} className={`${styles.card} press`} style={style}>
+      <span data-accent className={styles.accent} aria-hidden="true" />
       <span className={styles.top}>
         <span className={`${styles.code} mono`}>{course.code}</span>
         {chip !== '' && <span className={styles.chip}>{chip}</span>}

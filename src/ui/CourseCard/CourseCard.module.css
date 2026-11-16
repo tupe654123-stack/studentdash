@@ -1,7 +1,10 @@
 /*
-  A course card is a piece of liquid glass tinted with the course's own colour (--c): a translucent colour wash that
-  is strongest at the top corner, a bright rim, a soft sheen, and a coloured glow underneath. Text is the theme's own
-  ink (--ink), which stays readable because the tint is kept light, whatever colour the course has.
+  A course card is the same glass as every other card in the app (--card-bg, --card-edge, --card-shadow, --card-sheen),
+  so the screens feel like one family. The course's own colour (--c) is only a quiet accent:
+    - a thin glowing bar on the edge (the same idea as the colour bar on the list rows),
+    - a dot before the course code,
+    - a very faint wash of the colour in one corner.
+  Text is the theme's ink, so it is readable whatever colour the course has.
 */
 .card {
   position: relative;
@@ -12,30 +15,26 @@
   justify-content: space-between;
   height: 132px;
   padding: 18px;
+  padding-inline-start: 28px;
   color: var(--ink);
   text-decoration: none;
   background:
-    radial-gradient(120% 95% at 0% 0%, color-mix(in srgb, var(--c) 52%, transparent), transparent 64%),
-    linear-gradient(135deg, color-mix(in srgb, var(--c) 36%, rgba(255, 255, 255, 0.1)), color-mix(in srgb, var(--c) 15%, rgba(255, 255, 255, 0.04)));
-  border: 1px solid color-mix(in srgb, var(--c) 40%, var(--card-edge));
+    radial-gradient(90% 85% at 100% 0%, color-mix(in srgb, var(--c) 13%, transparent), transparent 68%),
+    var(--card-bg);
+  border: 1px solid var(--card-edge);
   border-radius: var(--radius-card);
-  backdrop-filter: blur(22px) saturate(170%);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  box-shadow:
-    inset 0 1px 0 var(--card-hi),
-    inset 0 -16px 24px -18px color-mix(in srgb, var(--c) 70%, transparent),
-    0 20px 34px -18px color-mix(in srgb, var(--c) 75%, transparent);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: var(--card-shadow);
 }
 
-/* The sheen: a bright curve of light at the top, like light bending through thick glass. */
+/* The sheen: the same soft diagonal light the list rows have. */
 .card::before {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 34%),
-    radial-gradient(55% 45% at 88% 0%, rgba(255, 255, 255, 0.2), transparent 72%);
+  background: var(--card-sheen);
   pointer-events: none;
 }
 
@@ -43,9 +42,20 @@
   position: relative;
 }
 
+/* The course colour bar, set in a little from the edge, with a soft glow. */
+.accent {
+  position: absolute;
+  inset-block: 18px;
+  inset-inline-start: 10px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--c);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--c) 70%, transparent);
+}
+
 @supports not (backdrop-filter: blur(1px)) {
   .card {
-    background: linear-gradient(135deg, color-mix(in srgb, var(--c) 45%, var(--glass-solid)), color-mix(in srgb, var(--c) 22%, var(--glass-solid)));
+    background: var(--glass-solid);
   }
 }
 
@@ -53,7 +63,7 @@
   .card {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    background: color-mix(in srgb, var(--c) 30%, var(--glass-solid));
+    background: var(--glass-solid);
   }
 }
 
@@ -64,8 +74,21 @@
 }
 
 .code {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-size: 13px;
   font-weight: 600;
+}
+
+/* A small dot in the course colour before the code. */
+.code::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--c) 80%, transparent);
 }
 
 .chip {
