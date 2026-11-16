@@ -6,7 +6,10 @@ import '@fontsource/ibm-plex-mono/500.css'
 import '@fontsource/ibm-plex-mono/600.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '../styles/tokens.css'
 import '../styles/global.css'
+import '../styles/motion/press.css'
+import '../styles/motion/rise.css'
 import { App } from './App'
 
 const rootElement = document.getElementById('root')

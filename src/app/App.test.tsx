@@ -1,0 +1,29 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { App } from './App'
+
+describe('App shell', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    window.location.hash = '#/exams'
+  })
+
+  it('opens on the route in the URL hash and shows the navigation', () => {
+    render(<App />)
+    expect(screen.getByRole('heading', { name: 'מבחנים' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /היום|קורסים|מטלות|מבחנים/ })).toHaveLength(4)
+  })
+
+  it('has a settings link in the header', () => {
+    render(<App />)
+    expect(screen.getByRole('link', { name: 'הגדרות' })).toHaveAttribute('href', '#/settings')
+  })
+
+  it('navigates when a tab is clicked', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('link', { name: 'קורסים' }))
+    expect(screen.getByRole('heading', { name: 'קורסים' })).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/courses')
+  })
+})

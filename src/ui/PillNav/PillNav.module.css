@@ -1,0 +1,64 @@
+/* The floating navigation pill. Colors come from the --nav-* tokens in tokens.css. */
+.nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  padding-bottom: calc(28px + var(--safe-bottom));
+  pointer-events: none; /* only the pill itself is clickable, not the empty strip around it */
+}
+
+.pill {
+  pointer-events: auto;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--nav-bg);
+  border: 1px solid var(--nav-border);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 68px;
+  min-height: 56px;
+  padding: 6px 10px;
+  border-radius: 28px;
+  color: var(--nav-ink);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-nav) var(--ease-ui),
+    color var(--dur-nav) var(--ease-ui);
+}
+
+/* react-router sets aria-current="page" on the link of the current screen. */
+.item[aria-current='page'] {
+  background: var(--nav-active-bg);
+  color: var(--nav-active-ink);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    transition: none;
+  }
+}

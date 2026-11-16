@@ -1,0 +1,89 @@
+/*
+  DESIGN TOKENS: the one place for colors, sizes and timings (values from docs/DESIGN.md).
+  Want a different yellow? Change --color-accent here and the whole app follows.
+
+  Two themes:
+  - dark is the default: dark screen, light rising sheet (the look of the mockup).
+  - light is used when the phone is set to light mode (prefers-color-scheme).
+  "screen" = the top area behind the sheet. "sheet" = the light rising surface with the lists.
+*/
+:root {
+  color-scheme: dark light;
+
+  /* ---- Brand colors (same in both themes) ---- */
+  --color-accent: #f5c842;
+  --color-urgent: #ff6a3d; /* urgent text on the dark screen */
+  --color-urgent-on-sheet: #c2410c; /* urgent text on the light sheet */
+
+  /* ---- Typography ---- */
+  --font-ui: 'Heebo', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* ---- Shapes ---- */
+  --radius-sheet: 32px;
+  --radius-card: 26px;
+  --radius-row: 20px;
+  --radius-pill: 34px;
+  --radius-chip: 999px;
+
+  /* ---- Layout ---- */
+  --space-screen: 22px;
+  --space-sheet: 18px;
+  --tap-min: 44px; /* smallest comfortable touch target */
+  --nav-clearance: 120px; /* room left at the bottom of scrolling content for the floating nav */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --header-top: max(56px, calc(var(--safe-top) + 8px)); /* where headers start below the status bar */
+
+  /* ---- Motion ---- */
+  --ease-ui: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --dur-press: 380ms;
+  --dur-card: 400ms;
+  --dur-rise: 550ms;
+  --dur-nav: 400ms;
+
+  /* ---- Theme: dark (default) ---- */
+  --screen-bg: #0d0e11;
+  --screen-ink: #f4f2ee;
+  --screen-ink-muted: #a7a39a;
+  --screen-ink-faint: #7c786f;
+  --screen-accent: var(--color-accent);
+  --screen-chip-bg: rgba(255, 255, 255, 0.08);
+  --screen-chip-border: rgba(255, 255, 255, 0.14);
+
+  --sheet-bg: #f4f2ee;
+  --sheet-ink: #14161b;
+  --sheet-ink-muted: #6a675f;
+  --sheet-ink-faint: #8a867d;
+  --sheet-handle: rgba(20, 22, 27, 0.18);
+  --row-bg: #ffffff;
+  --row-border: rgba(20, 22, 27, 0.07);
+
+  --nav-bg: rgba(30, 32, 37, 0.88);
+  --nav-border: rgba(255, 255, 255, 0.12);
+  --nav-ink: #a7a39a;
+  --nav-active-bg: #f4f2ee;
+  --nav-active-ink: #0d0e11;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --screen-bg: #ebe7dd;
+    --screen-ink: #14161b;
+    --screen-ink-muted: #5e5a52;
+    --screen-ink-faint: #7a766d;
+    --screen-accent: #8a6400; /* darker gold: the bright yellow is unreadable on a light background */
+    --screen-chip-bg: rgba(20, 22, 27, 0.06);
+    --screen-chip-border: rgba(20, 22, 27, 0.14);
+
+    --sheet-bg: #fbfaf7;
+    --row-bg: #f1eee7;
+    --row-border: rgba(20, 22, 27, 0.08);
+
+    --nav-bg: rgba(255, 255, 255, 0.86);
+    --nav-border: rgba(20, 22, 27, 0.1);
+    --nav-ink: #5e5a52;
+    --nav-active-bg: #14161b;
+    --nav-active-ink: #f4f2ee;
+  }
+}

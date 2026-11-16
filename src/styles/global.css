@@ -1,4 +1,4 @@
-/* Global reset and base text. Colors and sizes move to tokens.css in Task 7. */
+/* Global reset and base text. Colors and sizes come from tokens.css. */
 *,
 *::before,
 *::after {
@@ -13,11 +13,22 @@ body,
 }
 
 body {
-  font-family: 'Heebo', system-ui, sans-serif;
-  background: #0d0e11;
-  color: #f4f2ee;
+  font-family: var(--font-ui);
+  background: var(--screen-bg);
+  color: var(--screen-ink);
+  -webkit-text-size-adjust: 100%;
 }
 
 button {
   font-family: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+/* Times, room codes and building letters: monospace so digits line up. */
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }

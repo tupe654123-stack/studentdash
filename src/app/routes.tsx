@@ -1,0 +1,22 @@
+// All screens of the app and their addresses. Addresses use "#" (HashRouter) so a refresh
+// works on GitHub Pages. To add a screen: create a folder in src/features/ and add a Route here.
+import { Navigate, Route, Routes } from 'react-router'
+
+// Temporary: replaced by the real screens in the next tasks.
+function Placeholder({ title }: { title: string }) {
+  return <h1 style={{ margin: 0, padding: 'var(--header-top) var(--space-screen) 0' }}>{title}</h1>
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/" element={<Placeholder title="היום" />} />
+      <Route path="/courses" element={<Placeholder title="קורסים" />} />
+      <Route path="/courses/:id" element={<Placeholder title="פרטי קורס" />} />
+      <Route path="/tasks" element={<Placeholder title="מטלות" />} />
+      <Route path="/exams" element={<Placeholder title="מבחנים" />} />
+      <Route path="/settings" element={<Placeholder title="הגדרות" />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}
