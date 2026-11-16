@@ -37,6 +37,7 @@
   --space-sheet: 18px;
   --tap-min: 44px; /* smallest comfortable touch target */
   --orb-zone: calc(170px + var(--safe-bottom)); /* the space at the bottom held by the dock orb and the nav: content panels end above it */
+  --focus: var(--ink); /* focus rings: the text colour, so they stay visible on every palette */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --header-top: max(56px, calc(var(--safe-top) + 8px)); /* where headers start below the status bar */

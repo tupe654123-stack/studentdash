@@ -61,7 +61,7 @@ describe('useCountUp', () => {
     expect(result.current).toBe(50)
   })
 
-  it('counts again when the target changes', () => {
+  it('moves from the value it shows to a new target, never back through zero', () => {
     const { result, rerender } = renderHook(({ target }) => useCountUp(target), {
       wrapper: wrapperFor('full'),
       initialProps: { target: 10 },
@@ -69,8 +69,23 @@ describe('useCountUp', () => {
     act(() => vi.advanceTimersByTime(1200))
     expect(result.current).toBe(10)
     rerender({ target: 90 })
+    act(() => vi.advanceTimersByTime(20))
+    expect(result.current).toBeGreaterThanOrEqual(10)
     act(() => vi.advanceTimersByTime(1200))
     expect(result.current).toBe(90)
+  })
+
+  it('a one-minute tick (target 24 -> 23) never drops the shown value to zero', () => {
+    const { result, rerender } = renderHook(({ target }) => useCountUp(target), {
+      wrapper: wrapperFor('full'),
+      initialProps: { target: 24 },
+    })
+    act(() => vi.advanceTimersByTime(1200))
+    rerender({ target: 23 })
+    for (let i = 0; i < 20; i++) {
+      act(() => vi.advanceTimersByTime(16))
+      expect(result.current).toBeGreaterThanOrEqual(23)
+    }
   })
 
   it('does not animate when used outside the providers (treated as motion off)', () => {

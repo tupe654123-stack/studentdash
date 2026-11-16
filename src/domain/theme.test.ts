@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES } from './preferences'
-import { PALETTES, THEME_COLOR, paletteColors, resolveTheme } from './theme'
+import { PALETTES, THEME_COLOR, contrastRatio, paletteColors, readableAccent, resolveTheme } from './theme'
 
 describe('resolveTheme', () => {
   it.each([
@@ -49,5 +49,24 @@ describe('paletteColors', () => {
 describe('THEME_COLOR', () => {
   it('has a browser bar colour for each theme', () => {
     expect(THEME_COLOR).toEqual({ light: '#f2f0ed', dark: '#05060a' })
+  })
+})
+
+describe('readableAccent', () => {
+  const colours = [...Object.values(PALETTES).map((palette) => palette[0]), '#ffe600', '#101060', '#000000', '#ffffff']
+
+  it.each(['light', 'dark'] as const)('is readable (4.5:1) on the %s background for every palette and extreme custom colours', (theme) => {
+    for (const colour of colours) {
+      expect(contrastRatio(readableAccent(colour, theme), THEME_COLOR[theme])).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('keeps a colour that is already readable', () => {
+    expect(readableAccent('#16181f', 'light')).toBe('#16181f')
+  })
+
+  it('computes known contrast ratios', () => {
+    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 0)
+    expect(contrastRatio('#777777', '#777777')).toBeCloseTo(1, 5)
   })
 })

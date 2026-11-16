@@ -11,7 +11,7 @@ const MAX_ERRORS_SHOWN = 5
 
 /** Import from a file or pasted text. Nothing changes unless the whole input is valid. */
 export function ImportCard({ revealIndex }: { revealIndex: number }) {
-  const { dispatch, saveFailed } = useAppData()
+  const { data, dispatch, saveFailed } = useAppData()
   const { begin } = useActivity()
   const [pasted, setPasted] = useState('')
   const [errors, setErrors] = useState<string[]>([])
@@ -44,7 +44,9 @@ export function ImportCard({ revealIndex }: { revealIndex: number }) {
       setErrors(result.errors)
       return
     }
-    dispatch({ type: 'replaceAll', data: result.data })
+    // A seed or an old backup has no look settings: keep the ones the user chose. A new backup restores its own.
+    const hasPreferences = typeof json === 'object' && json !== null && 'preferences' in json
+    dispatch({ type: 'replaceAll', data: hasPreferences ? result.data : { ...result.data, preferences: data.preferences } })
     setErrors([])
     setPasted('')
     setLoaded(true)

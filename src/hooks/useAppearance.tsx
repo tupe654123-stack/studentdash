@@ -2,7 +2,7 @@
 // the palette colours, and the browser bar colour. Other components read the result with useAppearance().
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { useAppData } from '../data/store'
-import { THEME_COLOR, paletteColors, resolveTheme, type Palette, type Theme } from '../domain/theme'
+import { THEME_COLOR, paletteColors, readableAccent, resolveTheme, type Palette, type Theme } from '../domain/theme'
 import type { Motion } from '../domain/types'
 
 export interface AppearanceValue {
@@ -34,10 +34,12 @@ function useMedia(query: string): boolean {
   )
 }
 
-/** Puts the theme, palette colours and browser bar colour on the page. */
-function applyAppearance(root: HTMLElement, theme: Theme, colors: Palette): void {
+/** Puts the theme, motion level, palette colours and browser bar colour on the page. */
+function applyAppearance(root: HTMLElement, theme: Theme, colors: Palette, motion: Motion): void {
   root.dataset.theme = theme
+  root.dataset.motion = motion // CSS (styles/motion/off.css) stops every animation when this is "off"
   colors.forEach((color, index) => root.style.setProperty(`--p${index + 1}`, color))
+  root.style.setProperty('--kick', readableAccent(colors[0], theme)) // small accent text must stay readable
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme])
 }
 
@@ -51,7 +53,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const colors = useMemo(() => paletteColors({ mode, palette, customColor, motion: chosenMotion }), [mode, palette, customColor, chosenMotion])
   const motion: Motion = chosenMotion === 'full' && systemReduced ? 'off' : chosenMotion
 
-  useEffect(() => applyAppearance(document.documentElement, theme, colors), [theme, colors])
+  useEffect(() => applyAppearance(document.documentElement, theme, colors, motion), [theme, colors, motion])
 
   const value = useMemo(() => ({ theme, colors, motion, reducedMotion: motion === 'off' }), [theme, colors, motion])
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>

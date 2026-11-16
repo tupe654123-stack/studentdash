@@ -1,6 +1,12 @@
+/* Sticks to the bottom of the scrolling panel, so the "sample data" label is always visible. */
 .badge {
-  margin: 0;
-  padding: 10px 4px 0;
+  position: sticky;
+  bottom: 0;
+  align-self: flex-start;
+  margin: auto 0 0;
+  padding: 4px 10px;
   font-size: 12px;
   color: var(--muted);
+  background: var(--glass-solid);
+  border-radius: var(--radius-chip);
 }

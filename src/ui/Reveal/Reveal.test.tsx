@@ -25,6 +25,14 @@ describe('Reveal', () => {
     expect(el.style.getPropertyValue('--reveal-distance')).toBe('28px')
   })
 
+  it('caps the stagger so a long list never leaves rows blank for seconds', () => {
+    withMotion('full', <Reveal index={40}>late</Reveal>)
+    withMotion('full', <Reveal index={8}>eighth</Reveal>)
+    expect(screen.getByText('late').style.getPropertyValue('--reveal-delay')).toBe(
+      screen.getByText('eighth').style.getPropertyValue('--reveal-delay'),
+    )
+  })
+
   it('starts the first item after 0.08 s', () => {
     withMotion('full', <Reveal>first</Reveal>)
     expect(screen.getByText('first').style.getPropertyValue('--reveal-delay')).toBe('0.08s')

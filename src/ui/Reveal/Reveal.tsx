@@ -1,6 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useMotion } from '../../hooks/useAppearance'
 
+/** Items after this one all appear together with it, so a long list never stays blank for seconds. */
+const MAX_STAGGER_INDEX = 8
+
 interface RevealProps {
   /** Position in the screen, top to bottom: later items appear a little later. */
   index?: number
@@ -26,7 +29,7 @@ export function Reveal({ index = 0, as: Tag = 'div', className, style, children 
   }
 
   const calm = motion === 'calm'
-  const delay = (0.08 + index * (calm ? 0.066 : 0.11)).toFixed(2)
+  const delay = (0.08 + Math.min(index, MAX_STAGGER_INDEX) * (calm ? 0.066 : 0.11)).toFixed(2)
   const revealStyle = {
     ...style,
     '--reveal-delay': `${delay}s`,

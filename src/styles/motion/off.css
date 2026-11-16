@@ -1,0 +1,17 @@
+/*
+  MOTION "OFF" (Settings > תנועה > כבויה, or the phone's Reduce Motion): the app puts data-motion="off" on <html>
+  (src/hooks/useAppearance.tsx) and this one rule stops every CSS animation and transition: the pop-in, the nav
+  border light, the orb scale, the press effects. The orb's own canvas animation stops in the orb clock.
+*/
+:root[data-motion='off'] *,
+:root[data-motion='off'] *::before,
+:root[data-motion='off'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+:root[data-motion='off'] .press:hover,
+:root[data-motion='off'] .press:active,
+:root[data-motion='off'] .press:focus-visible {
+  transform: none;
+}

@@ -6,6 +6,7 @@ import { exportJson } from '../../data/backup'
 import { SAMPLE_DATA } from '../../data/sampleData'
 import { CORRUPT_KEY, STORAGE_KEY } from '../../data/storage'
 import { d } from '../../domain/fixtures'
+import type { AppData } from '../../domain/types'
 import { useActivity } from '../../hooks/useActivity'
 import { memoryStorage } from '../../testing/memoryStorage'
 import { renderScreen } from '../../testing/renderScreen'
@@ -53,6 +54,25 @@ describe('SettingsScreen: status and backup', () => {
     const { download } = setup()
     await userEvent.click(screen.getByRole('button', { name: 'ייצוא גיבוי' }))
     expect(download).toHaveBeenCalledWith('studentdash-backup-2026-11-16.json', exportJson(SAMPLE_DATA))
+  })
+})
+
+describe('SettingsScreen: import keeps the look', () => {
+  const darkSunset = (data: AppData) => ({ ...data, preferences: { ...data.preferences, mode: 'dark' as const, palette: 'sunset' as const } })
+
+  it('importing a file without preferences (seed, old backup) keeps the chosen look', async () => {
+    const storage = storageWith(darkSunset)
+    setup(storage)
+    await pasteImport(realData)
+    expect(savedPreferences(storage)).toMatchObject({ mode: 'dark', palette: 'sunset' })
+  })
+
+  it('importing a backup that has preferences restores them', async () => {
+    const storage = storageWith(darkSunset)
+    setup(storage)
+    const backup = JSON.parse(exportJson({ ...SAMPLE_DATA, isSample: false, preferences: { ...SAMPLE_DATA.preferences, mode: 'light' } }))
+    await pasteImport(JSON.stringify(backup))
+    expect(savedPreferences(storage).mode).toBe('light')
   })
 })
 
@@ -209,15 +229,31 @@ describe('SettingsScreen: storage health', () => {
     expect(screen.queryByText('הנתונים נטענו')).not.toBeInTheDocument()
   })
 
-  it('offers the unreadable data as a download, and lets the user dismiss it', async () => {
+  it('offers the unreadable data as a download', async () => {
     const storage = memoryStorage({ [STORAGE_KEY]: 'garbage{' })
     const { download } = setup(storage)
     await userEvent.click(screen.getByRole('button', { name: 'הורד את הנתונים שלא נקראו' }))
     expect(download).toHaveBeenCalledWith(expect.stringMatching(/^studentdash-unreadable-.*\.json$/), 'garbage{')
+  })
 
+  it('"הסתר" only hides the notice: the rescue copy stays in the phone', async () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: 'garbage{' })
+    setup(storage)
     await userEvent.click(screen.getByRole('button', { name: 'הסתר' }))
     expect(screen.queryByRole('button', { name: 'הורד את הנתונים שלא נקראו' })).not.toBeInTheDocument()
+    expect(storage.getItem(CORRUPT_KEY)).toBe('garbage{')
+  })
+
+  it('deletes the rescue copy only after the user confirms', async () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: 'garbage{' })
+    setup(storage)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    await userEvent.click(screen.getByRole('button', { name: 'מחק את העותק' }))
+    expect(storage.getItem(CORRUPT_KEY)).toBe('garbage{')
+    await userEvent.click(screen.getByRole('button', { name: 'מחק את העותק' }))
     expect(storage.getItem(CORRUPT_KEY)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'מחק את העותק' })).not.toBeInTheDocument()
+    confirm.mockRestore()
   })
 
   it('shows no rescue notice when nothing was unreadable', () => {

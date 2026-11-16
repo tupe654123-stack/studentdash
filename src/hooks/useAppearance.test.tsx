@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppDataProvider } from '../data/store'
+import { THEME_COLOR, contrastRatio } from '../domain/theme'
 import type { Preferences } from '../domain/types'
 import { memoryStorage } from '../testing/memoryStorage'
 import { storageWith } from '../testing/storageWith'
@@ -91,12 +92,30 @@ describe('AppearanceProvider', () => {
     expect(document.documentElement.style.getPropertyValue('--p1')).toBe('#12ab34')
   })
 
+  it('sets a readable accent (--kick) for small text, whatever palette is chosen', () => {
+    mockMedia({ dark: false })
+    renderAppearance({ mode: 'light', palette: 'graphite' })
+    const kick = document.documentElement.style.getPropertyValue('--kick')
+    expect(contrastRatio(kick, THEME_COLOR.light)).toBeGreaterThanOrEqual(4.5)
+  })
+
   it('updates the browser bar colour meta tag to match the theme', () => {
     mockMedia({ dark: false })
     renderAppearance({ mode: 'auto' })
     expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', '#f2f0ed')
     renderAppearance({ mode: 'dark' })
     expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', '#05060a')
+  })
+
+  it.each([
+    ['full', false, 'full'],
+    ['calm', false, 'calm'],
+    ['off', false, 'off'],
+    ['full', true, 'off'],
+  ] as const)('puts the motion level on the page (chosen %s, system reduced=%s -> %s) so CSS can stop animations', (chosen, reduced, expected) => {
+    mockMedia({ dark: true, reduced })
+    renderAppearance({ motion: chosen })
+    expect(document.documentElement.dataset.motion).toBe(expected)
   })
 
   it('turns motion off when the system asks for reduced motion and the user kept the default', () => {
