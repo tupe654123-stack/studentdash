@@ -1,0 +1,47 @@
+.card {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 148px;
+  padding: 18px;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  box-shadow: 0 22px 40px -16px color-mix(in srgb, var(--c) 67%, transparent);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.code {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chip {
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: var(--radius-chip);
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.name {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.subtitle {
+  font-size: 14px;
+  font-weight: 500;
+}

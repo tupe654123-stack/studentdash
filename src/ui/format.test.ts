@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { d } from '../domain/fixtures'
-import { formatDateHeading, formatDaysLeft, formatMinutes, weekdayName } from './format'
+import {
+  formatDateHeading,
+  formatDaysLeft,
+  formatMinutes,
+  weekdayName,
+  weekdayNameByIndex,
+  weekdayShort,
+} from './format'
 
 describe('formatMinutes', () => {
   it.each([
@@ -34,6 +41,16 @@ describe('formatDaysLeft', () => {
 describe('weekdayName and formatDateHeading', () => {
   it('names Monday 2026-11-16', () => {
     expect(weekdayName(d(2026, 11, 16))).toBe('יום שני')
+  })
+
+  it('gives the short weekday without the word "יום"', () => {
+    expect(weekdayShort(d(2026, 11, 16))).toBe('שני')
+  })
+
+  it('names weekdays by index, 0 = Sunday', () => {
+    expect(weekdayNameByIndex(0)).toBe('יום ראשון')
+    expect(weekdayNameByIndex(1)).toBe('יום שני')
+    expect(weekdayNameByIndex(6)).toBe('יום שבת')
   })
 
   it('formats the date heading like the mockup', () => {

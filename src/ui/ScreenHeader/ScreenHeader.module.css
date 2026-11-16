@@ -1,0 +1,28 @@
+.header {
+  position: absolute;
+  top: calc(var(--header-top) + 60px);
+  inset-inline: var(--space-screen);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kicker {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--screen-accent);
+}
+
+.title {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 15px;
+  color: var(--screen-ink-muted);
+}

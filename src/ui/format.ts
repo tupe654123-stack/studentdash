@@ -27,6 +27,17 @@ export function weekdayName(date: Date): string {
   return WEEKDAY.format(date)
 }
 
+/** "שני": the weekday without the word "יום", for tight spaces. */
+export function weekdayShort(date: Date): string {
+  return weekdayName(date).replace(/^יום /, '')
+}
+
+/** 0 = Sunday ... 6 = Saturday, as stored in ClassMeeting.weekday. -> "יום ראשון" */
+export function weekdayNameByIndex(weekday: number): string {
+  // 7 Jan 2024 is a Sunday, so adding the index gives the right weekday.
+  return WEEKDAY.format(new Date(2024, 0, 7 + weekday))
+}
+
 /** "יום שני, 16 בנובמבר" */
 export function formatDateHeading(date: Date): string {
   return DATE_HEADING.format(date)
