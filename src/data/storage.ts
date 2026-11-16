@@ -4,7 +4,7 @@ import type { AppData } from '../domain/types'
 import { parseAppData } from './validate'
 
 export const STORAGE_KEY = 'studentdash.data'
-/** Unreadable data is copied here (once) so it is never lost, even if we fall back to sample data. */
+/** The newest unreadable data is copied here so it is never lost, even if we fall back to sample data. */
 export const CORRUPT_KEY = 'studentdash.data.corrupt'
 
 function backingStore(storage?: Storage): Storage {
@@ -28,7 +28,7 @@ export function loadAppData(storage?: Storage): AppData | null {
     if (raw === null) return null
 
     const data = parseStored(raw)
-    if (data === null && store.getItem(CORRUPT_KEY) === null) store.setItem(CORRUPT_KEY, raw)
+    if (data === null) store.setItem(CORRUPT_KEY, raw)
     return data
   } catch {
     return null
@@ -42,5 +42,23 @@ export function saveAppData(data: AppData, storage?: Storage): boolean {
     return true
   } catch {
     return false
+  }
+}
+
+/** The unreadable data kept by loadAppData, or null when there is none (or the storage is blocked). */
+export function readCorruptBlob(storage?: Storage): string | null {
+  try {
+    return backingStore(storage).getItem(CORRUPT_KEY)
+  } catch {
+    return null
+  }
+}
+
+/** Forgets the kept unreadable data (the user downloaded it or does not need it). Never throws. */
+export function clearCorruptBlob(storage?: Storage): void {
+  try {
+    backingStore(storage).removeItem(CORRUPT_KEY)
+  } catch {
+    // Nothing to clear when the storage is blocked.
   }
 }

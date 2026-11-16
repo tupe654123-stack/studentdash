@@ -3,6 +3,7 @@ import { useRouteActivity } from '../hooks/useActivity'
 import { OrbBackdrop } from '../ui/OrbBackdrop/OrbBackdrop'
 import { OrbDock } from '../ui/OrbDock/OrbDock'
 import { PillNav } from '../ui/PillNav/PillNav'
+import { SaveFailedBanner } from '../ui/SaveFailedBanner/SaveFailedBanner'
 import { AppRoutes } from './routes'
 import styles from './Shell.module.css'
 
@@ -12,6 +13,7 @@ export function Shell() {
   return (
     <div className={styles.shell}>
       <OrbBackdrop />
+      <SaveFailedBanner />
       <NavLink to="/settings" className={styles.gear} aria-label="הגדרות">
         <svg
           width="22"

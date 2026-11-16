@@ -1,0 +1,27 @@
+/* Sits under the status bar, above every screen and the orbs. */
+.banner {
+  position: fixed;
+  z-index: 10;
+  top: calc(var(--safe-top) + 6px);
+  inset-inline: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--urgent);
+  background: var(--glass-solid);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-small);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+
+.link {
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  color: var(--ink);
+  text-decoration: underline;
+}

@@ -111,3 +111,108 @@
   margin: 0;
   padding-inline-start: 18px;
 }
+
+/* ---- Appearance: segmented choices, colour swatches ---- */
+.segmented {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-control);
+}
+
+.segment {
+  flex: 1;
+  min-height: var(--tap-min);
+  padding: 0 8px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+
+.segment[aria-checked='true'] {
+  color: var(--bg);
+  background: var(--ink);
+}
+
+.segment:focus-visible,
+.swatch:focus-visible,
+.customColor:focus-within {
+  outline: 2px solid var(--p1);
+  outline-offset: 2px;
+}
+
+.swatches {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.swatch {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: 2px solid var(--glass-border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.swatch[aria-checked='true'] {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--glass-solid);
+}
+
+.customColor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap-min);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.customColor input {
+  width: 56px;
+  height: 36px;
+  padding: 0;
+  background: none;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+
+/* ---- Storage notice buttons ---- */
+.secondaryButton {
+  min-height: var(--tap-min);
+  padding: 0 18px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.linkButton {
+  min-height: var(--tap-min);
+  font: inherit;
+  font-size: 14px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.secondaryButton:focus-visible,
+.linkButton:focus-visible {
+  outline: 2px solid var(--p1);
+  outline-offset: 2px;
+}

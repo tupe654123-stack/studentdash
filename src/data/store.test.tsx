@@ -20,10 +20,10 @@ function memoryStorage(initial: Record<string, string> = {}): Storage {
 }
 
 function Probe() {
-  const { data, dispatch } = useAppData()
+  const { data, dispatch, saveFailed } = useAppData()
   return (
     <>
-      <output>{`sample=${data.isSample} done=${data.assignments[0].done}`}</output>
+      <output>{`sample=${data.isSample} done=${data.assignments[0].done} saveFailed=${saveFailed}`}</output>
       <button onClick={() => dispatch({ type: 'toggleAssignment', id: 'a1' })}>toggle</button>
     </>
   )
@@ -58,6 +58,25 @@ describe('AppDataProvider', () => {
     await userEvent.click(screen.getByRole('button', { name: 'toggle' }))
     expect(screen.getByRole('status')).toHaveTextContent('done=true')
     expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}').assignments[0].done).toBe(true)
+  })
+
+  it('reports saveFailed when the storage refuses the write, and clears it on the next good save', async () => {
+    const storage = memoryStorage()
+    const realSetItem = storage.setItem.bind(storage)
+    let full = true
+    storage.setItem = (key, value) => {
+      if (full) throw new Error('quota')
+      realSetItem(key, value)
+    }
+    renderWith(storage)
+    expect(screen.getByRole('status')).toHaveTextContent('saveFailed=false')
+
+    await userEvent.click(screen.getByRole('button', { name: 'toggle' }))
+    expect(screen.getByRole('status')).toHaveTextContent('done=true saveFailed=true')
+
+    full = false
+    await userEvent.click(screen.getByRole('button', { name: 'toggle' }))
+    expect(screen.getByRole('status')).toHaveTextContent('saveFailed=false')
   })
 
   it('throws a clear error when useAppData is used outside the provider', () => {

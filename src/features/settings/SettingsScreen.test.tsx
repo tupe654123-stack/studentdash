@@ -1,13 +1,15 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import seed from '../../../data/seed.example.json'
 import { exportJson } from '../../data/backup'
 import { SAMPLE_DATA } from '../../data/sampleData'
-import { STORAGE_KEY } from '../../data/storage'
+import { CORRUPT_KEY, STORAGE_KEY } from '../../data/storage'
 import { d } from '../../domain/fixtures'
+import { useActivity } from '../../hooks/useActivity'
 import { memoryStorage } from '../../testing/memoryStorage'
 import { renderScreen } from '../../testing/renderScreen'
+import { ThinkingOrb } from '../../ui/orb/ThinkingOrb'
 import { storageWith } from '../../testing/storageWith'
 import { SettingsScreen } from './SettingsScreen'
 
@@ -115,5 +117,130 @@ describe('SettingsScreen: import', () => {
     await pasteImport('{"courses":"nope"}')
     expect(screen.getByRole('alert')).toBeInTheDocument()
     expect(storage.getItem(STORAGE_KEY)).toBe(before)
+  })
+})
+
+const savedPreferences = (storage: Storage) => JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}').preferences
+
+describe('SettingsScreen: appearance', () => {
+  it('"כהה" sets the dark theme on the page and saves the choice', async () => {
+    const { storage } = setup()
+    await userEvent.click(screen.getByRole('radio', { name: 'כהה' }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(screen.getByRole('radio', { name: 'כהה' })).toBeChecked()
+    expect(savedPreferences(storage).mode).toBe('dark')
+  })
+
+  it('"בהיר" sets the light theme', async () => {
+    setup()
+    await userEvent.click(screen.getByRole('radio', { name: 'בהיר' }))
+    expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  it('choosing a colour swatch changes the main palette colour at once', async () => {
+    const { storage } = setup()
+    await userEvent.click(screen.getByRole('radio', { name: 'שקיעה' }))
+    expect(document.documentElement.style.getPropertyValue('--p1')).toBe('#ff6b8b')
+    expect(savedPreferences(storage).palette).toBe('sunset')
+  })
+
+  it('a custom colour makes the palette "custom" and is saved', () => {
+    const { storage } = setup()
+    fireEvent.change(screen.getByLabelText('צבע מותאם אישית'), { target: { value: '#ff00aa' } })
+    expect(savedPreferences(storage)).toMatchObject({ palette: 'custom', customColor: '#ff00aa' })
+    expect(document.documentElement.style.getPropertyValue('--p1')).toBe('#ff00aa')
+  })
+
+  it('offers three motion levels and saves the choice', async () => {
+    const { storage } = setup()
+    await userEvent.click(screen.getByRole('radio', { name: 'רגועה' }))
+    expect(savedPreferences(storage).motion).toBe('calm')
+  })
+})
+
+describe('SettingsScreen: motion off stops the orb', () => {
+  let queue: Map<number, FrameRequestCallback>
+  beforeEach(() => {
+    let id = 0
+    queue = new Map()
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      queue.set(++id, cb)
+      return id
+    })
+    vi.stubGlobal('cancelAnimationFrame', (handle: number) => queue.delete(handle))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('"כבויה" requests no more frames', async () => {
+    renderScreen(
+      <>
+        <SettingsScreen download={vi.fn()} persist={vi.fn().mockResolvedValue(true)} />
+        <ThinkingOrb variant="backdrop" reactive={false} />
+      </>,
+      { now, preferences: { motion: 'full' } },
+    )
+    expect(queue.size).toBe(1)
+    await userEvent.click(screen.getByRole('radio', { name: 'כבויה' }))
+    expect(queue.size).toBe(0)
+  })
+})
+
+describe('SettingsScreen: storage health', () => {
+  /** A storage that reads fine but refuses every write, like a full or blocked phone storage. */
+  function fullStorage(): Storage {
+    const storage = memoryStorage()
+    storage.setItem = () => {
+      throw new Error('quota')
+    }
+    return storage
+  }
+
+  it('shows a failed-save alert when a change cannot be saved', async () => {
+    setup(fullStorage())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: 'כהה' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('השמירה נכשלה. ייצא גיבוי עכשיו')
+  })
+
+  it('does not claim the import succeeded when it could not be saved', async () => {
+    setup(fullStorage())
+    await pasteImport(realData)
+    expect(await screen.findByRole('alert')).toHaveTextContent('השמירה נכשלה')
+    expect(screen.queryByText('הנתונים נטענו')).not.toBeInTheDocument()
+  })
+
+  it('offers the unreadable data as a download, and lets the user dismiss it', async () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: 'garbage{' })
+    const { download } = setup(storage)
+    await userEvent.click(screen.getByRole('button', { name: 'הורד את הנתונים שלא נקראו' }))
+    expect(download).toHaveBeenCalledWith(expect.stringMatching(/^studentdash-unreadable-.*\.json$/), 'garbage{')
+
+    await userEvent.click(screen.getByRole('button', { name: 'הסתר' }))
+    expect(screen.queryByRole('button', { name: 'הורד את הנתונים שלא נקראו' })).not.toBeInTheDocument()
+    expect(storage.getItem(CORRUPT_KEY)).toBeNull()
+  })
+
+  it('shows no rescue notice when nothing was unreadable', () => {
+    setup()
+    expect(screen.queryByRole('button', { name: 'הורד את הנתונים שלא נקראו' })).not.toBeInTheDocument()
+  })
+
+  it('marks the app as working while a backup is being prepared, so the small orb reacts', async () => {
+    let finish: () => void = () => {}
+    const slowDownload = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
+    function WorkingProbe() {
+      return <output aria-label="working">{String(useActivity().working)}</output>
+    }
+    renderScreen(
+      <>
+        <SettingsScreen download={slowDownload} persist={vi.fn().mockResolvedValue(true)} />
+        <WorkingProbe />
+      </>,
+      { now },
+    )
+    expect(screen.getByLabelText('working')).toHaveTextContent('false')
+    await userEvent.click(screen.getByRole('button', { name: 'ייצוא גיבוי' }))
+    expect(screen.getByLabelText('working')).toHaveTextContent('true')
+    finish()
   })
 })

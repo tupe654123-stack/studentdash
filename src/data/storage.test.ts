@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SAMPLE_DATA } from './sampleData'
-import { CORRUPT_KEY, loadAppData, saveAppData, STORAGE_KEY } from './storage'
+import { clearCorruptBlob, CORRUPT_KEY, loadAppData, readCorruptBlob, saveAppData, STORAGE_KEY } from './storage'
 
 /** A tiny in-memory Storage. `broken` makes every call throw, like a blocked or full storage. */
 function fakeStorage(initial: Record<string, string> = {}, broken = false): Storage {
@@ -50,10 +50,10 @@ describe('saveAppData and loadAppData', () => {
     expect(storage.getItem(CORRUPT_KEY)).toBe('{"x":1}')
   })
 
-  it('does not overwrite an earlier corrupt copy', () => {
-    const storage = fakeStorage({ [STORAGE_KEY]: 'second', [CORRUPT_KEY]: 'first' })
+  it('keeps the NEWEST unreadable blob: it replaces an older corrupt copy', () => {
+    const storage = fakeStorage({ [STORAGE_KEY]: 'second{', [CORRUPT_KEY]: 'first{' })
     loadAppData(storage)
-    expect(storage.getItem(CORRUPT_KEY)).toBe('first')
+    expect(storage.getItem(CORRUPT_KEY)).toBe('second{')
   })
 
   it('returns false instead of throwing when the storage cannot be written', () => {
@@ -62,5 +62,24 @@ describe('saveAppData and loadAppData', () => {
 
   it('returns null instead of throwing when the storage cannot be read', () => {
     expect(loadAppData(fakeStorage({}, true))).toBeNull()
+  })
+})
+
+describe('readCorruptBlob and clearCorruptBlob', () => {
+  it('returns the stored unreadable blob, or null when there is none', () => {
+    expect(readCorruptBlob(fakeStorage())).toBeNull()
+    expect(readCorruptBlob(fakeStorage({ [CORRUPT_KEY]: 'garbage{' }))).toBe('garbage{')
+  })
+
+  it('clears the blob', () => {
+    const storage = fakeStorage({ [CORRUPT_KEY]: 'garbage{' })
+    clearCorruptBlob(storage)
+    expect(storage.getItem(CORRUPT_KEY)).toBeNull()
+  })
+
+  it('never throws on a blocked storage', () => {
+    const blocked = fakeStorage({}, true)
+    expect(readCorruptBlob(blocked)).toBeNull()
+    expect(() => clearCorruptBlob(blocked)).not.toThrow()
   })
 })
