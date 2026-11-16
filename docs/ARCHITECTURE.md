@@ -21,16 +21,31 @@ styles/     צבעים, גדלים ותנועות (לצד כולם)
 
 ```
 src/
-  domain/      types.ts  schedule.ts  exams.ts  assignments.ts  time.ts   (+ בדיקות לצד כל קובץ)
-  data/        storage.ts  migrate.ts  validate.ts  backup.ts  store.tsx  seed.ts
-  features/    today/  courses/  tasks/  exams/  settings/
-  ui/          PillNav/  Sheet/  Countdown/  CourseCard/
-  hooks/       useNow.ts
-  styles/      tokens.css  global.css  motion/*.css
-  app/         App.tsx  routes.tsx  main.tsx
-docs/          PRD.md  DESIGN.md  ARCHITECTURE.md  SPEC.md
+  domain/      types.ts  time.ts  schedule.ts  exams.ts  assignments.ts  upcoming.ts
+               (+ קובץ .test.ts לצד כל אחד, ו-fixtures.ts עם נתוני בדיקה)
+  data/        validate.ts  migrate.ts  guards.ts  storage.ts  reducer.ts  store.tsx
+               sampleData.ts  backup.ts   (+ בדיקות)
+  hooks/       useNow.tsx            השעון היחיד של האפליקציה
+  features/    today/  courses/  tasks/  exams/  settings/   (מסך + css + בדיקות לכל אחד)
+  ui/          PillNav/  Sheet/  Countdown/  CourseCard/  ListRow/  ScreenHeader/  SampleBadge/
+               format.ts (המשפטים בעברית)   color.ts (טקסט קריא על כל צבע)
+  styles/      tokens.css  global.css  motion/press.css  motion/rise.css
+  app/         main.tsx  App.tsx  Shell.tsx  routes.tsx
+  testing/     עזרים לבדיקות בלבד (memoryStorage, storageWith, renderScreen)
+public/        favicon.svg  icon-192.png  icon-512.png  apple-touch-icon.png
+docs/          PRD.md  DESIGN.md  ARCHITECTURE.md  SPEC.md  superpowers/ (תכנון ותוכניות)
 data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמיתי, לא בפרויקט)
 ```
+
+## 3א. הפקודות שתצטרך
+
+| פקודה | מה היא עושה |
+|---|---|
+| `npm run dev` | שרת פיתוח: כל שינוי בקוד מופיע בדפדפן מיד (בכתובת localhost:5173) |
+| `npm test` | מריץ את כל הבדיקות האוטומטיות |
+| `npm run lint` | בודק את הקוד, כולל חוק השכבות |
+| `npm run build` | בונה את האפליקציה לפרסום (תיקיית `dist`) |
+| `npm run preview` | מריץ את הגרסה הבנויה, כמו שתעבוד בטלפון |
 
 ## 4. מדריך "אני רוצה לשנות..." (יתעדכן)
 | אני רוצה... | לערוך |
@@ -43,6 +58,11 @@ data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמ�
 | להוסיף מסך חדש | תיקייה חדשה ב-`features/` + שורה ב-`app/routes.tsx` |
 | להוסיף שדה לנתונים | `domain/types.ts` + `data/migrate.ts` (גרסה חדשה) |
 | לשנות את פורמט הגיבוי | `data/backup.ts` |
+| לשנות משפט בעברית ("בעוד 7 ימים", "מחר") | `ui/format.ts` |
+| לשנות צבע הרקע של ניווט או אייקונים | `styles/tokens.css` (ערכי `--nav-*`) ו-`ui/PillNav/PillNav.tsx` |
+| להחליף אייקון האפליקציה | `public/favicon.svg` ואת קובצי ה-PNG לצידו |
+| לשנות איך האפליקציה נשמרת במסך הבית | `vite.config.ts` (בלוק `manifest`) |
+| להוסיף פעולה חדשה על הנתונים (למשל "הוסף מטלה") | `data/reducer.ts` (עוד סוג Action) |
 
 ## 5. איך המידע זורם
 1. **שמירה:** כל הנתונים נשמרים בטלפון כקובץ אחד עם מספר גרסה. בפתיחה, `migrate` משדרג גרסה ישנה אם צריך, ו-`validate` בודק שהמידע תקין.
