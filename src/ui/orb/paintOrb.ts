@@ -2,6 +2,7 @@
 // Light theme: soft darker dots, because adding light to a light background would vanish.
 import type { Palette, Theme } from '../../domain/theme'
 import { displacement, projectPoint, type SpherePoint } from './orbMath'
+import { pourFlash, pourPosition } from './orbPour'
 
 /** 64 colours from the palette's first colour, through the second, to the third, as "r,g,b" text. */
 export type OrbRamp = string[]
@@ -43,32 +44,56 @@ export interface PaintArgs {
   theme: Theme
   /** Base dot size in canvas pixels. */
   dotScale: number
-  /** The resting sphere's radius as a fraction of the canvas (default 0.36). Leave room for it to open up. */
+  /** The resting sphere's radius as a fraction of `size` (default 0.36). Leave room for it to open up. */
   radiusFactor?: number
+  /** The canvas size when it is not a square of `size` (the dock canvas is wide, so the orb can pour to the nav icons). */
+  view?: { width: number; height: number }
+  /** While the orb pours towards a nav icon: the icon's place relative to the orb centre, in canvas pixels. */
+  pour?: { targetX: number; targetY: number; elapsed: number }
 }
 
 export function paintOrb(ctx: CanvasRenderingContext2D, args: PaintArgs): void {
-  const { size, points, t, activity, rotation, ramp, theme, dotScale, radiusFactor = 0.36 } = args
+  const { size, points, t, activity, rotation, ramp, theme, dotScale, radiusFactor = 0.36, view = { width: size, height: size }, pour } = args
   const light = theme === 'light'
-  const centre = size / 2
+  const centreX = view.width / 2
+  const centreY = view.height / 2
   const radius = size * radiusFactor
 
-  ctx.clearRect(0, 0, size, size)
+  ctx.clearRect(0, 0, view.width, view.height)
   ctx.globalCompositeOperation = light ? 'source-over' : 'lighter'
 
-  const glow = ctx.createRadialGradient(centre, centre, 0, centre, centre, radius * 1.4)
+  const glow = ctx.createRadialGradient(centreX, centreY, 0, centreX, centreY, radius * 1.4)
   glow.addColorStop(0, `rgba(${ramp[25]},${(light ? 0.16 : 0.18) + 0.2 * activity})`)
   glow.addColorStop(1, `rgba(${ramp[25]},0)`)
   ctx.fillStyle = glow
-  ctx.fillRect(0, 0, size, size)
+  ctx.fillRect(0, 0, view.width, view.height)
+  if (pour) paintSplash(ctx, ramp, centreX + pour.targetX, centreY + pour.targetY, radius, pourFlash(pour.elapsed))
 
   for (const point of points) {
     const q = projectPoint(point, displacement(point, t, activity), rotation)
     const color = ramp[Math.min(RAMP_STEPS - 1, Math.floor(((point.y + 1) / 2) * RAMP_STEPS))]
-    const alpha = (light ? 0.3 : 0.25) + (light ? 0.6 : 0.75) * q.depth
+    let x = q.x * radius
+    let y = q.y * radius
+    let sizeScale = 1
+    let glow = 0
+    if (pour) {
+      const moved = pourPosition({ x, y, targetX: pour.targetX, targetY: pour.targetY, h: point.seed, elapsed: pour.elapsed })
+      ;({ x, y, scale: sizeScale, glow } = moved)
+    }
+    const alpha = Math.min(1, (light ? 0.3 : 0.25) + (light ? 0.6 : 0.75) * q.depth + 0.3 * glow)
     ctx.fillStyle = `rgba(${color},${alpha})`
     ctx.beginPath()
-    ctx.arc(centre + q.x * radius, centre + q.y * radius, (0.7 + 1.7 * q.depth) * dotScale * q.scale, 0, Math.PI * 2)
+    ctx.arc(centreX + x, centreY + y, (0.7 + 1.7 * q.depth) * dotScale * q.scale * sizeScale, 0, Math.PI * 2)
     ctx.fill()
   }
+}
+
+/** A soft flash at the icon when the dots land. */
+function paintSplash(ctx: CanvasRenderingContext2D, ramp: OrbRamp, x: number, y: number, radius: number, flash: number): void {
+  if (flash < 0.02) return
+  const splash = ctx.createRadialGradient(x, y, 0, x, y, radius * 0.9)
+  splash.addColorStop(0, `rgba(${ramp[40]},${0.55 * flash})`)
+  splash.addColorStop(1, `rgba(${ramp[40]},0)`)
+  ctx.fillStyle = splash
+  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2)
 }

@@ -3,7 +3,7 @@
   position: fixed;
   inset-inline: 0;
   bottom: calc(112px + var(--safe-bottom));
-  z-index: 4;
+  z-index: 5; /* above the nav (4), so the poured dots are drawn over the icons */
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -24,7 +24,7 @@
   transform: scale(1.12);
 }
 
-/* The 108px canvas is bigger than the 46px orb (room for the glow), centred on it. */
+/* The 340x210 canvas is much bigger than the 46px orb: room for it to open up, and for the dots to pour down to the nav icons. It is centred on the orb and ignores touches. */
 .orb canvas {
   position: absolute;
   left: 50%;

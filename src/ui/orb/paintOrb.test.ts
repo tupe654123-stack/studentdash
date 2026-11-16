@@ -47,4 +47,52 @@ describe('paintOrb', () => {
     }
     expect(extent(1)).toBeGreaterThan(extent(0) * 1.08)
   })
+
+  describe('pouring towards a nav icon', () => {
+    const view = { width: 340 * 2, height: 210 * 2 }
+    const size = 108 * 2
+    const target = { targetX: 108 * 2, targetY: 75 * 2 }
+    const paint = (elapsed: number | null) => {
+      const { context, dots } = recordingContext()
+      paintOrb(context, {
+        size, view, points, t: 1, activity: 0.4, rotation: 0.8, ramp, theme: 'dark', dotScale: 3, radiusFactor: 0.3,
+        ...(elapsed === null ? {} : { pour: { ...target, elapsed } }),
+      })
+      return dots
+    }
+
+    it('draws the same dots as a normal frame at the very start of a pour', () => {
+      const normal = paint(null)
+      const started = paint(0)
+      expect(started).toHaveLength(normal.length)
+      started.forEach((dot, index) => {
+        expect(dot.x).toBeCloseTo(normal[index].x, 6)
+        expect(dot.y).toBeCloseTo(normal[index].y, 6)
+      })
+    })
+
+    it('moves the dots to the icon in the middle of a pour and back again at the end', () => {
+      const landed = paint(0.9)
+      const near = landed.filter((dot) => Math.hypot(dot.x - (view.width / 2 + target.targetX), dot.y - (view.height / 2 + target.targetY)) < 70)
+      expect(near.length).toBeGreaterThan(landed.length * 0.8)
+
+      const normal = paint(null)
+      const finished = paint(99)
+      finished.forEach((dot, index) => {
+        expect(dot.x).toBeCloseTo(normal[index].x, 6)
+        expect(dot.y).toBeCloseTo(normal[index].y, 6)
+      })
+    })
+
+    it('keeps every dot inside the wide canvas during the whole pour', () => {
+      for (let elapsed = 0; elapsed < 2.6; elapsed += 0.1) {
+        for (const dot of paint(elapsed)) {
+          expect(dot.x - dot.r).toBeGreaterThanOrEqual(0)
+          expect(dot.x + dot.r).toBeLessThanOrEqual(view.width)
+          expect(dot.y - dot.r).toBeGreaterThanOrEqual(0)
+          expect(dot.y + dot.r).toBeLessThanOrEqual(view.height)
+        }
+      }
+    })
+  })
 })

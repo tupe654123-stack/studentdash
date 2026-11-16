@@ -8,6 +8,8 @@ export interface SpherePoint {
   theta: number
   /** Angle from the pole (same). */
   phi: number
+  /** A repeatable pseudo-random number in [0, 1) for this dot, to vary dots from one another in animations. */
+  seed: number
 }
 
 export interface ProjectedPoint {
@@ -34,7 +36,8 @@ export function fibonacciSphere(count: number): SpherePoint[] {
     const y = 1 - (2 * (i + 0.5)) / count
     const ring = Math.sqrt(1 - y * y)
     const theta = i * GOLDEN_ANGLE
-    points.push({ x: Math.cos(theta) * ring, y, z: Math.sin(theta) * ring, theta, phi: Math.acos(y) })
+    const noise = Math.sin(i * 12.9898) * 43758.5453
+    points.push({ x: Math.cos(theta) * ring, y, z: Math.sin(theta) * ring, theta, phi: Math.acos(y), seed: noise - Math.floor(noise) })
   }
   return points
 }

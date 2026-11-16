@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { NavLink } from 'react-router'
 import { useActivity } from '../../hooks/useActivity'
+import { POUR_ARRIVE_SECONDS, POUR_TOTAL_SECONDS } from '../orb/orbPour'
+import { firePour } from '../orb/pourBus'
 import styles from './PillNav.module.css'
 
 interface NavItem {
@@ -71,15 +73,42 @@ const ITEMS: NavItem[] = [
 /** The floating pill at the bottom of the screen. */
 export function PillNav() {
   const { working } = useActivity()
+  const [splashTo, setSplashTo] = useState<string | null>(null)
+  const splashTimer = useRef<number | undefined>(undefined)
+
+  useEffect(() => () => window.clearTimeout(splashTimer.current), [])
+
+  /** A tap: the small orb pours towards this icon (it listens on the pour bus) and the icon gets its splash. */
+  function onTap(event: MouseEvent<HTMLAnchorElement>, to: string): void {
+    const icon = event.currentTarget.querySelector('svg') ?? event.currentTarget
+    const box = icon.getBoundingClientRect()
+    firePour({ x: box.left + box.width / 2, y: box.top + box.height / 2 })
+    setSplashTo(to)
+    window.clearTimeout(splashTimer.current)
+    splashTimer.current = window.setTimeout(() => setSplashTo(null), POUR_TOTAL_SECONDS * 1000)
+  }
+
   return (
-    <nav className={styles.nav} aria-label="ניווט ראשי" data-working={working}>
+    <nav
+      className={styles.nav}
+      aria-label="ניווט ראשי"
+      data-working={working}
+      style={{ '--pour-arrive': `${POUR_ARRIVE_SECONDS}s` } as CSSProperties}
+    >
       <div className={styles.pill}>
         <span data-beam="glow" className={styles.beamGlow} aria-hidden="true">
           <span className={styles.beamGlowRing} />
         </span>
         <span data-beam="line" className={styles.beamLine} aria-hidden="true" />
         {ITEMS.map((item) => (
-          <NavLink key={item.to} to={item.to} end={item.end} className={styles.item}>
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            className={styles.item}
+            data-splash={splashTo === item.to}
+            onClick={(event) => onTap(event, item.to)}
+          >
             {item.icon}
             <span className={styles.label}>{item.label}</span>
           </NavLink>

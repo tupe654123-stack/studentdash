@@ -4,14 +4,17 @@ import { useAppearance } from '../../hooks/useAppearance'
 import { easeActivity, fibonacciSphere } from './orbMath'
 import { subscribeOrbClock, setClockMotion } from './orbClock'
 import { paintOrb, buildRamp } from './paintOrb'
+import { POUR_TOTAL_SECONDS } from './orbPour'
+import { subscribePour } from './pourBus'
 import { ORB_TIMING } from './orbTiming'
 import styles from './ThinkingOrb.module.css'
 
 /** Size on screen (CSS pixels), number of dots and dot size for each place the orb is used. */
 const VARIANTS = {
-  backdrop: { cssSize: 190, dots: fibonacciSphere(560), dotScale: 1.9, radiusFactor: 0.36 },
+  backdrop: { cssSize: 190, viewWidth: 190, viewHeight: 190, dots: fibonacciSphere(560), dotScale: 1.9, radiusFactor: 0.36 },
   // The dock orb opens up (grows) while working, so its sphere is smaller inside a bigger canvas: nothing gets cut off.
-  dock: { cssSize: 108, dots: fibonacciSphere(150), dotScale: 1.5, radiusFactor: 0.3 },
+  // The canvas is also wide and tall enough to reach the four navigation icons below it (the orb pours towards a tapped icon).
+  dock: { cssSize: 108, viewWidth: 340, viewHeight: 210, dots: fibonacciSphere(150), dotScale: 1.5, radiusFactor: 0.3 },
 } as const
 
 interface ThinkingOrbProps {
@@ -32,6 +35,9 @@ export function ThinkingOrb({ variant, reactive }: ThinkingOrbProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const busy = useBusy(reactive)
   const busyRef = useRef(busy)
+  /** A pour in progress: where the icon is (relative to the orb centre, in CSS pixels) and when it started (orb clock seconds). */
+  const pourRef = useRef<{ x: number; y: number; startedAt: number } | null>(null)
+  const clockRef = useRef(0)
 
   useEffect(() => {
     busyRef.current = busy
@@ -41,14 +47,25 @@ export function ThinkingOrb({ variant, reactive }: ThinkingOrbProps) {
     setClockMotion(motion)
   }, [motion])
 
+  // Only the small dock orb pours towards a tapped nav icon (never the big background one), and not when motion is off.
+  useEffect(() => {
+    if (variant !== 'dock' || !reactive || motion === 'off') return
+    return subscribePour(({ x, y }) => {
+      const rect = canvasRef.current?.getBoundingClientRect()
+      if (!rect) return
+      pourRef.current = { x: x - (rect.left + rect.width / 2), y: y - (rect.top + rect.height / 2), startedAt: clockRef.current }
+    })
+  }, [variant, reactive, motion])
+
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const { cssSize, dots, dotScale, radiusFactor } = VARIANTS[variant]
+    const { cssSize, viewWidth, viewHeight, dots, dotScale, radiusFactor } = VARIANTS[variant]
     const pixelRatio = Math.min(2, window.devicePixelRatio || 1)
     const size = Math.round(cssSize * pixelRatio)
-    canvas.width = size
-    canvas.height = size
+    const view = { width: Math.round(viewWidth * pixelRatio), height: Math.round(viewHeight * pixelRatio) }
+    canvas.width = view.width
+    canvas.height = view.height
     const context = canvas.getContext('2d')
     const ramp = buildRamp(colors, theme)
 
@@ -58,10 +75,18 @@ export function ThinkingOrb({ variant, reactive }: ThinkingOrbProps) {
     return subscribeOrbClock((seconds) => {
       const elapsed = lastSeconds === null ? 0 : Math.max(0, seconds - lastSeconds)
       lastSeconds = seconds
+      clockRef.current = seconds
+      let pour
+      const active = pourRef.current
+      if (active) {
+        const sincePour = seconds - active.startedAt
+        if (sincePour >= POUR_TOTAL_SECONDS) pourRef.current = null
+        else pour = { targetX: active.x * pixelRatio, targetY: active.y * pixelRatio, elapsed: sincePour }
+      }
       activity = easeActivity(activity, busyRef.current ? 1 : 0, elapsed)
       rotation += elapsed * (ORB_TIMING.idleSpin + (ORB_TIMING.workSpin - ORB_TIMING.idleSpin) * activity)
       if (context) {
-        paintOrb(context, { size, points: dots, t: seconds, activity, rotation, ramp, theme, dotScale: dotScale * pixelRatio, radiusFactor })
+        paintOrb(context, { size, points: dots, t: seconds, activity, rotation, ramp, theme, dotScale: dotScale * pixelRatio, radiusFactor, view, pour })
       }
     })
   }, [variant, theme, colors])

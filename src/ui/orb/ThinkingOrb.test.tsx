@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { d } from '../../domain/fixtures'
 import { renderScreen } from '../../testing/renderScreen'
+import { pourListenerCount } from './pourBus'
 import { ThinkingOrb } from './ThinkingOrb'
 
 function installFakeFrames() {
@@ -53,5 +54,28 @@ describe('ThinkingOrb', () => {
   it('marks the variant so CSS can size it', () => {
     const { container } = renderScreen(<ThinkingOrb variant="backdrop" reactive={false} />, { now: d(2026, 11, 16, 8, 0) })
     expect(container.querySelector('canvas')).toHaveAttribute('data-variant', 'backdrop')
+  })
+
+  it('the small dock orb listens for taps on the navigation, and stops when it goes away', () => {
+    const before = pourListenerCount()
+    const { unmount } = renderScreen(<ThinkingOrb variant="dock" reactive />, {
+      now: d(2026, 11, 16, 8, 0),
+      preferences: { motion: 'full' },
+    })
+    expect(pourListenerCount()).toBe(before + 1)
+    unmount()
+    expect(pourListenerCount()).toBe(before)
+  })
+
+  it('the big background orb never reacts to taps on the navigation', () => {
+    const before = pourListenerCount()
+    renderScreen(<ThinkingOrb variant="backdrop" reactive={false} />, { now: d(2026, 11, 16, 8, 0), preferences: { motion: 'full' } })
+    expect(pourListenerCount()).toBe(before)
+  })
+
+  it('no pour listener when motion is off', () => {
+    const before = pourListenerCount()
+    renderScreen(<ThinkingOrb variant="dock" reactive />, { now: d(2026, 11, 16, 8, 0), preferences: { motion: 'off' } })
+    expect(pourListenerCount()).toBe(before)
   })
 })

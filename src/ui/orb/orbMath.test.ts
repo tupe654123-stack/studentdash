@@ -9,6 +9,15 @@ describe('fibonacciSphere', () => {
     expect(fibonacciSphere(1)).toHaveLength(1)
   })
 
+  it('gives every point a repeatable "seed" between 0 and 1 (used to vary the dots in animations)', () => {
+    for (const p of points) {
+      expect(p.seed).toBeGreaterThanOrEqual(0)
+      expect(p.seed).toBeLessThan(1)
+    }
+    expect(fibonacciSphere(560).map((p) => p.seed)).toEqual(points.map((p) => p.seed))
+    expect(new Set(points.map((p) => p.seed.toFixed(6))).size).toBeGreaterThan(540)
+  })
+
   it('puts every point exactly on the unit sphere', () => {
     for (const p of points) expect(Math.abs(p.x * p.x + p.y * p.y + p.z * p.z - 1)).toBeLessThan(1e-9)
   })
@@ -73,8 +82,8 @@ describe('projectPoint', () => {
   })
 
   it('makes points nearer to the viewer deeper (larger depth) than points behind the sphere', () => {
-    const front = projectPoint({ x: 0, y: 0, z: 1, theta: 0, phi: 0 }, 1, 0)
-    const back = projectPoint({ x: 0, y: 0, z: -1, theta: 0, phi: 0 }, 1, 0)
+    const front = projectPoint({ x: 0, y: 0, z: 1, theta: 0, phi: 0, seed: 0 }, 1, 0)
+    const back = projectPoint({ x: 0, y: 0, z: -1, theta: 0, phi: 0, seed: 0 }, 1, 0)
     expect(front.depth).toBeGreaterThan(back.depth)
     expect(front.scale).toBeGreaterThan(back.scale)
   })

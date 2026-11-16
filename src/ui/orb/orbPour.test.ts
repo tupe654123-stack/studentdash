@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest'
+import { POUR_ARRIVE_SECONDS, POUR_TIMING, POUR_TOTAL_SECONDS, pourFlash, pourPosition } from './orbPour'
+
+const START = { x: 10, y: -8 }
+const TARGET = { targetX: 108, targetY: 75 }
+const at = (elapsed: number, h: number, start = START) => pourPosition({ ...start, ...TARGET, h, elapsed })
+const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
+
+describe('pourPosition', () => {
+  it('starts exactly where the dot is, so nothing jumps when the tap happens', () => {
+    for (const h of [0, 0.3, 0.7, 1]) {
+      const p = at(0, h)
+      expect(p.x).toBeCloseTo(START.x, 9)
+      expect(p.y).toBeCloseTo(START.y, 9)
+    }
+  })
+
+  it('ends exactly where the dot started, with normal size and no glow', () => {
+    for (const h of [0, 0.3, 0.7, 1]) {
+      const p = at(POUR_TOTAL_SECONDS, h)
+      expect(p.x).toBe(START.x)
+      expect(p.y).toBe(START.y)
+      expect(p.scale).toBe(1)
+      expect(p.glow).toBe(0)
+    }
+  })
+
+  it('gathers every dot around the icon after the pour, within a small splash radius', () => {
+    const arrived = POUR_TIMING.departStagger + POUR_TIMING.travel + 0.05 // everyone has landed, nobody is back yet
+    for (let h = 0; h <= 1; h += 0.1) {
+      expect(distance(at(arrived, h), { x: TARGET.targetX, y: TARGET.targetY })).toBeLessThan(32)
+    }
+  })
+
+  it('lets dots leave one after another (the stream), not all at the same moment', () => {
+    const early = at(0.08, 0.0)
+    const late = at(0.08, 1.0)
+    expect(distance(early, START)).toBeGreaterThan(distance(late, START))
+  })
+
+  it('shrinks and brightens the dots on the way to the icon, and restores them on the way back', () => {
+    const landed = at(POUR_ARRIVE_SECONDS + 0.3, 0.5)
+    expect(landed.scale).toBeLessThan(0.8)
+    expect(landed.glow).toBeGreaterThan(0.5)
+  })
+
+  it('always gives finite numbers and keeps every dot inside a 340x210 canvas around the orb', () => {
+    for (let elapsed = 0; elapsed <= POUR_TOTAL_SECONDS + 0.5; elapsed += 0.037) {
+      for (let h = 0; h <= 1; h += 0.125) {
+        for (const start of [START, { x: -33, y: 33 }, { x: 0, y: 0 }]) {
+          const p = at(elapsed, h, start)
+          expect(Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.scale) && Number.isFinite(p.glow)).toBe(true)
+          expect(Math.abs(p.x)).toBeLessThanOrEqual(170 - 6)
+          expect(Math.abs(p.y)).toBeLessThanOrEqual(105 - 6)
+        }
+      }
+    }
+  })
+
+  it('takes a visible amount of time overall (slow enough to see, not a blink)', () => {
+    expect(POUR_TOTAL_SECONDS).toBeGreaterThan(1.5)
+    expect(POUR_TOTAL_SECONDS).toBeLessThan(3)
+  })
+})
+
+describe('pourFlash', () => {
+  it('peaks when the dots land and is gone before and after', () => {
+    expect(pourFlash(POUR_ARRIVE_SECONDS)).toBeGreaterThan(0.95)
+    expect(pourFlash(0)).toBeLessThan(0.05)
+    expect(pourFlash(POUR_TOTAL_SECONDS)).toBeLessThan(0.05)
+  })
+})

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { ActivityProvider, useActivity } from '../../hooks/useActivity'
+import { subscribePour } from '../orb/pourBus'
 import { PillNav } from './PillNav'
 
 function renderAt(path: string) {
@@ -71,5 +72,27 @@ describe('PillNav', () => {
     const layers = container.querySelectorAll('[data-beam]')
     expect(layers).toHaveLength(2)
     layers.forEach((layer) => expect(layer).toHaveAttribute('aria-hidden', 'true'))
+  })
+
+  it('tells the dock orb where the tapped icon is, so the orb can pour towards it', () => {
+    const listener = vi.fn()
+    const stop = subscribePour(listener)
+    renderAt('/')
+    fireEvent.click(screen.getByRole('link', { name: 'מטלות' }))
+    expect(listener).toHaveBeenCalledTimes(1)
+    const [target] = listener.mock.calls[0]
+    expect(Number.isFinite(target.x) && Number.isFinite(target.y)).toBe(true)
+    stop()
+  })
+
+  it('marks the tapped item with a splash for a moment, and only that item', () => {
+    vi.useFakeTimers()
+    renderAt('/')
+    fireEvent.click(screen.getByRole('link', { name: 'קורסים' }))
+    expect(screen.getByRole('link', { name: 'קורסים' })).toHaveAttribute('data-splash', 'true')
+    expect(screen.getByRole('link', { name: 'מבחנים' })).not.toHaveAttribute('data-splash', 'true')
+    act(() => vi.advanceTimersByTime(3000))
+    expect(screen.getByRole('link', { name: 'קורסים' })).not.toHaveAttribute('data-splash', 'true')
+    vi.useRealTimers()
   })
 })
