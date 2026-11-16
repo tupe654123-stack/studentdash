@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useActivity } from '../../hooks/useActivity'
 import { useAppearance } from '../../hooks/useAppearance'
 import { fibonacciSphere } from './orbMath'
 import { subscribeOrbClock, setClockMotion } from './orbClock'
@@ -18,10 +19,10 @@ interface ThinkingOrbProps {
   reactive: boolean
 }
 
-/** Connected to the activity state in the next step; until then no orb is busy. */
+/** Busy only if this orb is meant to react AND the app is working. */
 function useBusy(reactive: boolean): boolean {
-  const notConnectedYet = false
-  return reactive && notConnectedYet
+  const { working } = useActivity()
+  return reactive && working
 }
 
 /** A rotating cloud of light points. Purely decorative, so screen readers skip it. */

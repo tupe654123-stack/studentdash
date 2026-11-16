@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
+import { useActivity } from '../../hooks/useActivity'
 import styles from './PillNav.module.css'
 
 interface NavItem {
@@ -69,8 +70,9 @@ const ITEMS: NavItem[] = [
 
 /** The floating pill at the bottom of the screen. */
 export function PillNav() {
+  const { working } = useActivity()
   return (
-    <nav className={styles.nav} aria-label="ניווט ראשי">
+    <nav className={styles.nav} aria-label="ניווט ראשי" data-working={working}>
       <div className={styles.pill}>
         {ITEMS.map((item) => (
           <NavLink key={item.to} to={item.to} end={item.end} className={styles.item}>

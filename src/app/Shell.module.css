@@ -8,6 +8,7 @@
 
 .main {
   position: relative;
+  z-index: 1; /* above the faint background orb */
   min-height: 100dvh;
 }
 

@@ -46,6 +46,16 @@
 
   /* ---- The big orb behind the content: faint on purpose ---- */
   --orb-backdrop-opacity-away: 0.22; /* on every screen except Today */
+
+  /* ---- Navigation border light: one lap while the app is working (same as ORB_TIMING.sweepSeconds) ---- */
+  --sweep-seconds: 1.2s;
+}
+
+/* The angle of the border light. Declared here (not in a CSS module) so browsers can animate it. */
+@property --ang {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
 }
 
 /* ===== Dark (also the default before the app has chosen) ===== */

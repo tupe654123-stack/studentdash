@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { ActivityProvider, useActivity } from '../../hooks/useActivity'
 import { PillNav } from './PillNav'
 
 function renderAt(path: string) {
@@ -40,5 +41,28 @@ describe('PillNav', () => {
   it('is a labelled navigation landmark', () => {
     renderAt('/')
     expect(screen.getByRole('navigation', { name: 'ניווט ראשי' })).toBeInTheDocument()
+  })
+
+  it('shows its border light only while the app is working', () => {
+    vi.useFakeTimers()
+    function Starter() {
+      const { begin } = useActivity()
+      return <button onClick={() => begin('x', 0)()}>start</button>
+    }
+    render(
+      <MemoryRouter>
+        <ActivityProvider>
+          <Starter />
+          <PillNav />
+        </ActivityProvider>
+      </MemoryRouter>,
+    )
+    const nav = screen.getByRole('navigation', { name: 'ניווט ראשי' })
+    expect(nav).toHaveAttribute('data-working', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'start' }))
+    expect(nav).toHaveAttribute('data-working', 'true')
+    act(() => vi.advanceTimersByTime(5))
+    expect(nav).toHaveAttribute('data-working', 'false')
+    vi.useRealTimers()
   })
 })

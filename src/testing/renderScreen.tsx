@@ -5,6 +5,7 @@ import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router'
 import { AppDataProvider } from '../data/store'
 import type { Preferences } from '../domain/types'
+import { ActivityProvider } from '../hooks/useActivity'
 import { AppearanceProvider } from '../hooks/useAppearance'
 import { NowProvider } from '../hooks/useNow'
 import { memoryStorage } from './memoryStorage'
@@ -31,7 +32,9 @@ export function renderScreen(ui: ReactElement, { now, storage, preferences, path
     <NowProvider value={now}>
       <AppDataProvider storage={store}>
         <AppearanceProvider>
-          <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
+          <ActivityProvider>
+            <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
+          </ActivityProvider>
         </AppearanceProvider>
       </AppDataProvider>
     </NowProvider>,

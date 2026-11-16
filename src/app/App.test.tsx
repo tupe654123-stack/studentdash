@@ -20,6 +20,12 @@ describe('App shell', () => {
     expect(screen.getByRole('link', { name: 'הגדרות' })).toHaveAttribute('href', '#/settings')
   })
 
+  it('shows one small orb above the navigation and one faint orb behind the content', () => {
+    const { container } = render(<App />)
+    expect(container.querySelectorAll('canvas[data-variant="dock"]')).toHaveLength(1)
+    expect(container.querySelectorAll('canvas[data-variant="backdrop"]')).toHaveLength(1)
+  })
+
   it('navigates when a tab is clicked', async () => {
     render(<App />)
     await userEvent.click(screen.getByRole('link', { name: 'קורסים' }))

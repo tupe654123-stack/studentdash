@@ -1,12 +1,17 @@
 import { NavLink } from 'react-router'
+import { useRouteActivity } from '../hooks/useActivity'
+import { OrbBackdrop } from '../ui/OrbBackdrop/OrbBackdrop'
+import { OrbDock } from '../ui/OrbDock/OrbDock'
 import { PillNav } from '../ui/PillNav/PillNav'
 import { AppRoutes } from './routes'
 import styles from './Shell.module.css'
 
-/** The frame around every screen: settings gear at the top, current screen, floating nav. */
+/** The frame around every screen: faint orb behind, settings gear, current screen, small orb and floating nav. */
 export function Shell() {
+  useRouteActivity()
   return (
     <div className={styles.shell}>
+      <OrbBackdrop />
       <NavLink to="/settings" className={styles.gear} aria-label="הגדרות">
         <svg
           width="22"
@@ -26,6 +31,7 @@ export function Shell() {
       <main className={styles.main}>
         <AppRoutes />
       </main>
+      <OrbDock />
       <PillNav />
     </div>
   )
