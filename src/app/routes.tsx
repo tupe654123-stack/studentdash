@@ -3,6 +3,7 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { CourseDetailScreen } from '../features/courses/CourseDetailScreen'
 import { CoursesScreen } from '../features/courses/CoursesScreen'
+import { ExamsScreen } from '../features/exams/ExamsScreen'
 import { TodayScreen } from '../features/today/TodayScreen'
 
 // Temporary: replaced by the real screens in the next tasks.
@@ -17,7 +18,7 @@ export function AppRoutes() {
       <Route path="/courses" element={<CoursesScreen />} />
       <Route path="/courses/:id" element={<CourseDetailScreen />} />
       <Route path="/tasks" element={<Placeholder title="מטלות" />} />
-      <Route path="/exams" element={<Placeholder title="מבחנים" />} />
+      <Route path="/exams" element={<ExamsScreen />} />
       <Route path="/settings" element={<Placeholder title="הגדרות" />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

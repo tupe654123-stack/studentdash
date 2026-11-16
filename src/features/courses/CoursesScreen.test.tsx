@@ -2,20 +2,13 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { SAMPLE_DATA } from '../../data/sampleData'
-import { STORAGE_KEY } from '../../data/storage'
-import type { AppData } from '../../domain/types'
 import { d } from '../../domain/fixtures'
-import { memoryStorage } from '../../testing/memoryStorage'
 import { renderScreen } from '../../testing/renderScreen'
+import { storageWith } from '../../testing/storageWith'
 import { CourseDetailScreen } from './CourseDetailScreen'
 import { CoursesScreen } from './CoursesScreen'
 
 const now = d(2026, 11, 16, 8, 18)
-
-function storageWith(change: (data: AppData) => AppData): Storage {
-  return memoryStorage({ [STORAGE_KEY]: JSON.stringify(change({ ...structuredClone(SAMPLE_DATA), isSample: false })) })
-}
 
 function renderCourses(path: string, storage?: Storage) {
   return renderScreen(
