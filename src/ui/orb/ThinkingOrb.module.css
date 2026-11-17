@@ -14,5 +14,5 @@
 /* In the tablet layout (side bar) the dock canvas is narrow and tall: the nav icons are in a column above the orb. */
 .dockWide {
   width: 260px;
-  height: 560px;
+  height: 640px;
 }

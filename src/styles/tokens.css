@@ -126,7 +126,7 @@
 /* ===== Tablet layout (iPad): a side bar instead of the floating bottom nav. Keep the query equal to WIDE_LAYOUT_QUERY
    in src/hooks/useLayout.ts. Nothing sits below the content any more, so the reserved bottom zone becomes small. ===== */
 :root {
-  --sidebar-width: 232px;
+  --sidebar-width: 92px; /* the narrow icon rail of the tablet layout */
 }
 
 @media (min-width: 700px) and (min-height: 600px) {

@@ -1,35 +1,13 @@
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { useCountUp } from '../../hooks/useCountUp'
-import { formatMinutes } from '../../ui/format'
-import { ListRow } from '../../ui/ListRow/ListRow'
+import { useWideLayout } from '../../hooks/useLayout'
 import { Reveal } from '../../ui/Reveal/Reveal'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
 import { Sheet } from '../../ui/Sheet/Sheet'
 import styles from './TodayScreen.module.css'
-import { useToday, type TodayRow, type TodayView, type UpcomingStrip } from './useToday'
-
-type NextClassView = NonNullable<TodayView['next']>
-
-const twoDigits = (value: number): string => String(value).padStart(2, '0')
-
-/** The start time that counts up from 00:00 to the real time when the screen opens. */
-function AnimatedClock({ start }: { start: string }) {
-  const [hours, minutes] = start.split(':').map(Number)
-  const counted = useCountUp(hours * 60 + minutes, { ms: 1100, delayMs: 250 })
-  return (
-    <bdi>
-      {twoDigits(Math.floor(counted / 60))}:{twoDigits(counted % 60)}
-    </bdi>
-  )
-}
-
-/** "בעוד 42 דקות" (counts up when the class is later today), or "מחר" / the weekday. */
-function WhenLabel({ next }: { next: NextClassView }) {
-  const counted = useCountUp(next.minutesAway ?? 0, { ms: 1100, delayMs: 250 })
-  if (next.minutesAway === null) return <>{next.whenLabel}</>
-  return <>בעוד {formatMinutes(counted)}</>
-}
+import { TodayDashboard } from './TodayDashboard'
+import { AnimatedClock, ClassRow, WhenLabel } from './TodayParts'
+import { useToday, type TodayView, type UpcomingStrip } from './useToday'
 
 function Hero({ next }: { next: TodayView['next'] }) {
   if (!next) {
@@ -64,26 +42,6 @@ function Hero({ next }: { next: TodayView['next'] }) {
   )
 }
 
-function ClassRow({ meeting, course, index }: TodayRow & { index: number }) {
-  return (
-    <ListRow color={course.color} revealIndex={5 + index}>
-      <div className={`${styles.times} mono`}>
-        <bdi>{meeting.start}</bdi>
-        <bdi className={styles.endTime}>{meeting.end}</bdi>
-      </div>
-      <div className={styles.rowText}>
-        <span className={styles.rowName}>{course.name}</span>
-        <span className={styles.rowRoom}>
-          כיתה <bdi>{meeting.room}</bdi>
-        </span>
-      </div>
-      <span className={`${styles.building} mono`} aria-label={`בניין ${meeting.building}`}>
-        <bdi>{meeting.building}</bdi>
-      </span>
-    </ListRow>
-  )
-}
-
 function Strip({ strip }: { strip: UpcomingStrip }) {
   return (
     <Link to={strip.to} className={`${styles.strip} press`} style={{ '--c': strip.color } as CSSProperties}>
@@ -106,6 +64,8 @@ function classesCount(count: number): string {
 /** Home screen: the next class big, today's remaining classes, the nearest deadline. */
 export function TodayScreen() {
   const today = useToday()
+  const wide = useWideLayout()
+  if (wide) return <TodayDashboard today={today} />
   const emptyMessage = today.classesToday === 0 ? 'אין שיעורים היום' : 'אין עוד שיעורים היום'
 
   return (

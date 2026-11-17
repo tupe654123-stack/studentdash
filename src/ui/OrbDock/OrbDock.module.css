@@ -92,7 +92,7 @@
     inset-inline: auto;
     inset-inline-start: 0;
     width: var(--sidebar-width);
-    bottom: calc(64px + var(--safe-bottom));
+    bottom: calc(60px + var(--safe-bottom));
   }
 
   .status {

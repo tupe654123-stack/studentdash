@@ -1,7 +1,9 @@
 import { act, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { d } from '../../domain/fixtures'
+import { WIDE_LAYOUT_QUERY } from '../../hooks/useLayout'
 import { renderScreen } from '../../testing/renderScreen'
+import { storageWith } from '../../testing/storageWith'
 import { TodayScreen } from './TodayScreen'
 
 describe('TodayScreen', () => {
@@ -91,5 +93,72 @@ describe('TodayScreen', () => {
   it('labels sample data', () => {
     renderScreen(<TodayScreen />, { now: d(2026, 11, 16, 8, 18) })
     expect(screen.getByText('נתוני דוגמה')).toBeInTheDocument()
+  })
+})
+
+describe('TodayScreen: tablet dashboard', () => {
+  const setWide = (wide: boolean) =>
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({
+        media: query,
+        matches: query === WIDE_LAYOUT_QUERY ? wide : false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+    })
+  const now = d(2026, 11, 16, 8, 18)
+  afterEach(() => Reflect.deleteProperty(window, 'matchMedia'))
+
+  it('shows everything at a glance: cards for today, exams, tasks and courses', () => {
+    setWide(true)
+    renderScreen(<TodayScreen />, { now })
+    for (const name of ['היום', 'מבחנים', 'מטלות', 'קורסים']) {
+      expect(screen.getByRole('region', { name })).toBeInTheDocument()
+    }
+  })
+
+  it('keeps the next-class hero with its time, room and building', () => {
+    setWide(true)
+    renderScreen(<TodayScreen />, { now })
+    const hero = screen.getByRole('region', { name: 'השיעור הבא' })
+    expect(hero).toHaveTextContent('09:00')
+    expect(hero).toHaveTextContent('מבני נתונים (דוגמה)')
+    expect(hero).toHaveTextContent('כיתה 204')
+  })
+
+  it('lists the upcoming exam with its course, the open assignment with its code, and every course', () => {
+    setWide(true)
+    renderScreen(<TodayScreen />, { now })
+    expect(within(screen.getByRole('region', { name: 'מבחנים' })).getByText(/מבני נתונים \(דוגמה\)/)).toBeInTheDocument()
+    const tasks = within(screen.getByRole('region', { name: 'מטלות' }))
+    expect(tasks.getByText('תרגיל 1 (דוגמה)')).toBeInTheDocument()
+    const courses = within(screen.getByRole('region', { name: 'קורסים' }))
+    expect(courses.getAllByRole('link')).toHaveLength(3 + 1) // the three courses and the "all" link
+  })
+
+  it('has a link from each card to its full screen', () => {
+    setWide(true)
+    renderScreen(<TodayScreen />, { now })
+    expect(screen.getByRole('link', { name: 'כל המבחנים' })).toHaveAttribute('href', '/exams')
+    expect(screen.getByRole('link', { name: 'כל המטלות' })).toHaveAttribute('href', '/tasks')
+    expect(screen.getByRole('link', { name: 'כל הקורסים' })).toHaveAttribute('href', '/courses')
+  })
+
+  it('does not show finished assignments in the tasks card', () => {
+    setWide(true)
+    renderScreen(<TodayScreen />, {
+      now,
+      storage: storageWith((data) => ({ ...data, assignments: data.assignments.map((a) => ({ ...a, done: true })) })),
+    })
+    expect(within(screen.getByRole('region', { name: 'מטלות' })).queryByText('תרגיל 1 (דוגמה)')).not.toBeInTheDocument()
+  })
+
+  it('on a phone there is no dashboard: the cards for exams and courses are not on the home screen', () => {
+    setWide(false)
+    renderScreen(<TodayScreen />, { now })
+    expect(screen.queryByRole('region', { name: 'קורסים' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'מטלות' })).not.toBeInTheDocument()
   })
 })

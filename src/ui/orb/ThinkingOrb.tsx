@@ -15,9 +15,9 @@ const VARIANTS = {
   backdrop: { cssSize: 190, viewWidth: 190, viewHeight: 190, dots: fibonacciSphere(560), dotScale: 1.9, radiusFactor: 0.36 },
   // The dock orb opens up (grows) while working, so its sphere is smaller inside a bigger canvas: nothing gets cut off.
   // The canvas is also big enough to reach the navigation icons (the orb pours towards a tapped icon): on a phone they are
-  // beside and below the orb; in the tablet layout (the side bar) they are in a column above it, so the canvas is tall.
+  // beside and below the orb; in the tablet layout (the icon rail) they are in a column above it, so the canvas is tall.
   dock: { cssSize: 108, viewWidth: 340, viewHeight: 210, dots: fibonacciSphere(150), dotScale: 1.5, radiusFactor: 0.3 },
-  dockWide: { cssSize: 108, viewWidth: 260, viewHeight: 560, dots: fibonacciSphere(150), dotScale: 1.5, radiusFactor: 0.3 },
+  dockWide: { cssSize: 108, viewWidth: 260, viewHeight: 640, dots: fibonacciSphere(150), dotScale: 1.5, radiusFactor: 0.3 },
 } as const
 
 type VariantName = keyof typeof VARIANTS

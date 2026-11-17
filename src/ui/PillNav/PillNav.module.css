@@ -201,9 +201,9 @@
 }
 
 /*
-  TABLET LAYOUT (iPad): the nav becomes a side bar at the start edge (the right in Hebrew). The four items stand in a
-  column (icon and label side by side) just above the small orb, which sits near the bottom of the bar; the orb pours
-  UP into a tapped item. The beam still rides the border of the column.
+  TABLET LAYOUT (iPad): the nav is a narrow glass icon rail at the start edge (the right in Hebrew). The four items stand
+  in a column (icon over label, like on the phone) just above the small orb, which sits near the bottom of the rail; the
+  orb pours UP into a tapped item. The beam still rides the border of the column.
 */
 @media (min-width: 700px) and (min-height: 600px) {
   .nav {
@@ -213,8 +213,8 @@
     width: var(--sidebar-width);
     flex-direction: column;
     justify-content: flex-end;
-    padding: 24px 16px calc(150px + var(--safe-bottom));
-    /* the whole column is a glass panel (a side bar), with a thin bright edge towards the content */
+    padding: 24px 8px calc(150px + var(--safe-bottom));
+    /* the whole column is a glass panel, with a thin bright edge towards the content */
     pointer-events: auto;
     background: var(--card-bg);
     border-inline-end: 1px solid var(--card-edge);
@@ -225,19 +225,19 @@
   .pill {
     flex-direction: column;
     width: 100%;
-    border-radius: 30px;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 26px;
   }
 
   .item {
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: 12px;
+    width: 100%;
     min-width: 0;
-    min-height: 50px;
-    padding: 6px 16px;
+    min-height: 58px;
+    padding: 6px 2px;
   }
 
   .label {
-    font-size: 15px;
+    font-size: 11px;
   }
 }

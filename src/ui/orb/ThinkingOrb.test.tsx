@@ -111,11 +111,11 @@ describe('ThinkingOrb', () => {
       expect([canvas?.width, canvas?.height]).toEqual([340, 210])
     })
 
-    it('on a tablet the dock canvas is narrow and tall (the nav icons are in a column above the orb)', () => {
+    it('on a tablet the dock canvas is narrow and tall (the icons of the rail are in a column above the orb)', () => {
       setWide(true)
       const { container } = renderScreen(<ThinkingOrb variant="dock" reactive />, { now: d(2026, 11, 16, 8, 0), preferences: { motion: 'full' } })
       const canvas = container.querySelector('canvas')
-      expect([canvas?.width, canvas?.height]).toEqual([260, 560])
+      expect([canvas?.width, canvas?.height]).toEqual([260, 640])
     })
   })
 })
