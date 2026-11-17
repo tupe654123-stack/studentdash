@@ -75,12 +75,16 @@ export function TasksScreen() {
   return (
     <div className={styles.screen}>
       <ScreenHeader kicker="להגשה" title="מטלות" subtitle={summary(data.assignments.length, open)} />
+      {/* The add buttons live OUTSIDE the glass card, between the title and the card. */}
+      <div className={styles.addBar}>
+        <button type="button" className={styles.add} onClick={() => setEditing({ kind: 'assignment' })}>
+          הוספת מטלה
+        </button>
+        <button type="button" className={styles.add} onClick={() => setEditing({ kind: 'event' })}>
+          הוספת אירוע
+        </button>
+      </div>
       <Sheet top={300} revealIndex={3}>
-        <div className={styles.toolbar}>
-          <button type="button" className={styles.add} onClick={() => setEditing({ kind: 'assignment' })}>
-            הוספת מטלה
-          </button>
-        </div>
         {rows.length > 0 ? (
           <ul className={styles.list} aria-label="מטלות">
             {rows.map(({ assignment, course }, index) => {
@@ -141,12 +145,7 @@ export function TasksScreen() {
           <p className={styles.empty}>אין מטלות</p>
         )}
 
-        <div className={styles.toolbar}>
-          <h2 className={styles.sectionTitle}>אירועים אישיים</h2>
-          <button type="button" className={styles.add} onClick={() => setEditing({ kind: 'event' })}>
-            הוספת אירוע
-          </button>
-        </div>
+        <h2 className={styles.sectionTitle}>אירועים אישיים</h2>
         {events.length > 0 ? (
           <ul className={styles.list} aria-label="אירועים אישיים">
             {events.map((event, index) => (

@@ -108,11 +108,13 @@
   color: var(--ink);
 }
 
-.toolbar {
+/* The add buttons: a row of glass buttons between the title and the card (not inside the card). */
+.addBar {
+  position: absolute;
+  top: calc(var(--header-top) + 178px);
+  inset-inline: var(--space-screen);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .sectionTitle {

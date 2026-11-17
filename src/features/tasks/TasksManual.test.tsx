@@ -19,6 +19,18 @@ function setup() {
 
 const dialog = (name: string) => screen.getByRole('dialog', { name })
 
+describe('the add buttons', () => {
+  it('sit outside the glass card that holds the lists, so the card shows only the tasks themselves', () => {
+    setup()
+    const list = screen.getByRole('list', { name: 'מטלות' })
+    expect(list.closest('section')).not.toBeNull()
+    for (const name of ['הוספת מטלה', 'הוספת אירוע']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name }).closest('section')).toBeNull()
+    }
+  })
+})
+
 describe('manual assignments', () => {
   afterEach(() => vi.restoreAllMocks())
 
