@@ -1,9 +1,10 @@
 // Applies the saved look to the whole page: light/dark (or "auto", following the phone),
 // the palette colours, and the browser bar colour. Other components read the result with useAppearance().
-import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react'
 import { useAppData } from '../data/store'
 import { THEME_COLOR, paletteColors, readableAccent, resolveTheme, type Palette, type Theme } from '../domain/theme'
 import type { Motion } from '../domain/types'
+import { useMedia } from './useMedia'
 
 export interface AppearanceValue {
   theme: Theme
@@ -15,24 +16,6 @@ export interface AppearanceValue {
 }
 
 const AppearanceContext = createContext<AppearanceValue | null>(null)
-
-/** Reads a media query (like "is the phone in dark mode") and re-renders when it changes. */
-function useMedia(query: string): boolean {
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      if (typeof window.matchMedia !== 'function') return () => {}
-      const list = window.matchMedia(query)
-      list.addEventListener('change', onChange)
-      return () => list.removeEventListener('change', onChange)
-    },
-    [query],
-  )
-  return useSyncExternalStore(
-    subscribe,
-    () => typeof window.matchMedia === 'function' && window.matchMedia(query).matches,
-    () => false,
-  )
-}
 
 /** Puts the theme, motion level, palette colours and browser bar colour on the page. */
 function applyAppearance(root: HTMLElement, theme: Theme, colors: Palette, motion: Motion): void {

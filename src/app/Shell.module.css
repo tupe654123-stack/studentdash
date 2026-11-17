@@ -57,3 +57,10 @@
 .gear[aria-current='page'] {
   color: var(--kick);
 }
+
+/* Tablet layout: the content sits beside the side bar (the nav is fixed at the start edge). */
+@media (min-width: 700px) and (min-height: 600px) {
+  .main {
+    margin-inline-start: var(--sidebar-width);
+  }
+}

@@ -199,3 +199,45 @@
     animation: none;
   }
 }
+
+/*
+  TABLET LAYOUT (iPad): the nav becomes a side bar at the start edge (the right in Hebrew). The four items stand in a
+  column (icon and label side by side) just above the small orb, which sits near the bottom of the bar; the orb pours
+  UP into a tapped item. The beam still rides the border of the column.
+*/
+@media (min-width: 700px) and (min-height: 600px) {
+  .nav {
+    inset-inline: auto;
+    inset-inline-start: 0;
+    inset-block: 0;
+    width: var(--sidebar-width);
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 24px 16px calc(150px + var(--safe-bottom));
+    /* the whole column is a glass panel (a side bar), with a thin bright edge towards the content */
+    pointer-events: auto;
+    background: var(--card-bg);
+    border-inline-end: 1px solid var(--card-edge);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+  }
+
+  .pill {
+    flex-direction: column;
+    width: 100%;
+    border-radius: 30px;
+  }
+
+  .item {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-width: 0;
+    min-height: 50px;
+    padding: 6px 16px;
+  }
+
+  .label {
+    font-size: 15px;
+  }
+}

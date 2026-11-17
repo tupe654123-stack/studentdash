@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { d } from '../../domain/fixtures'
 import { renderScreen } from '../../testing/renderScreen'
+import { WIDE_LAYOUT_QUERY } from '../../hooks/useLayout'
 import { pourListenerCount, tapListenerCount } from './pourBus'
 import { ThinkingOrb } from './ThinkingOrb'
 
@@ -87,5 +88,34 @@ describe('ThinkingOrb', () => {
     expect(tapListenerCount()).toBe(before)
     renderScreen(<ThinkingOrb variant="backdrop" reactive={false} />, { now: d(2026, 11, 16, 8, 0), preferences: { motion: 'full' } })
     expect(tapListenerCount()).toBe(before)
+  })
+
+  describe('canvas size follows the layout', () => {
+    const setWide = (wide: boolean) =>
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: (query: string) => ({
+          media: query,
+          matches: query === WIDE_LAYOUT_QUERY ? wide : false,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }),
+      })
+    afterEach(() => Reflect.deleteProperty(window, 'matchMedia'))
+
+    it('on a phone the dock canvas is wide and short (the nav icons are beside and below the orb)', () => {
+      setWide(false)
+      const { container } = renderScreen(<ThinkingOrb variant="dock" reactive />, { now: d(2026, 11, 16, 8, 0), preferences: { motion: 'full' } })
+      const canvas = container.querySelector('canvas')
+      expect([canvas?.width, canvas?.height]).toEqual([340, 210])
+    })
+
+    it('on a tablet the dock canvas is narrow and tall (the nav icons are in a column above the orb)', () => {
+      setWide(true)
+      const { container } = renderScreen(<ThinkingOrb variant="dock" reactive />, { now: d(2026, 11, 16, 8, 0), preferences: { motion: 'full' } })
+      const canvas = container.querySelector('canvas')
+      expect([canvas?.width, canvas?.height]).toEqual([260, 560])
+    })
   })
 })

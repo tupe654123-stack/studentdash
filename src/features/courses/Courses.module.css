@@ -79,3 +79,12 @@
   font-weight: 700;
   color: var(--urgent);
 }
+
+/* Tablet layout: the course cards sit in two columns. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+  }
+}

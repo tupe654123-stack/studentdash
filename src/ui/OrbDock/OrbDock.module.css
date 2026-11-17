@@ -85,3 +85,21 @@
     transition: none;
   }
 }
+
+/* TABLET LAYOUT: the orb sits in the side bar, centred, below the nav items. Its status text goes to the side. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .dock {
+    inset-inline: auto;
+    inset-inline-start: 0;
+    width: var(--sidebar-width);
+    bottom: calc(64px + var(--safe-bottom));
+  }
+
+  .status {
+    top: 50%;
+    bottom: auto;
+    left: auto;
+    inset-inline-start: calc(100% + 40px);
+    transform: translateY(-50%);
+  }
+}

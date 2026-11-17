@@ -122,3 +122,15 @@
     radial-gradient(70% 45% at 22% 22%, color-mix(in srgb, var(--p1) 22%, #fff), transparent 72%),
     radial-gradient(70% 50% at 90% 90%, color-mix(in srgb, var(--p3) 18%, #fff), transparent 72%);
 }
+
+/* ===== Tablet layout (iPad): a side bar instead of the floating bottom nav. Keep the query equal to WIDE_LAYOUT_QUERY
+   in src/hooks/useLayout.ts. Nothing sits below the content any more, so the reserved bottom zone becomes small. ===== */
+:root {
+  --sidebar-width: 232px;
+}
+
+@media (min-width: 700px) and (min-height: 600px) {
+  :root {
+    --orb-zone: calc(28px + var(--safe-bottom));
+  }
+}

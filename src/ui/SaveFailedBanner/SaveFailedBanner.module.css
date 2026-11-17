@@ -25,3 +25,9 @@
   color: var(--ink);
   text-decoration: underline;
 }
+
+@media (min-width: 700px) and (min-height: 600px) {
+  .banner {
+    inset-inline-start: calc(var(--sidebar-width) + 14px);
+  }
+}
