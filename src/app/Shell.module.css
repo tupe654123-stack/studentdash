@@ -1,6 +1,7 @@
 .shell {
   position: relative;
-  min-height: 100dvh;
+  min-height: 100vh;
+  min-height: 100lvh; /* the largest height: never shorter than the real screen */
   overflow: hidden;
   background: var(--bg);
   color: var(--ink);
@@ -9,7 +10,7 @@
 /* Soft colored light behind everything, built from the palette colors (--p1, --p3). */
 .shell::before {
   content: '';
-  position: absolute;
+  position: fixed; /* fixed: it covers the whole screen even where the page is shorter than the screen */
   inset: 0;
   z-index: 0;
   pointer-events: none;
@@ -19,7 +20,7 @@
 /* A very fine grain (static, 7%) so large soft areas look like real glass instead of flat color. */
 .shell::after {
   content: '';
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
@@ -31,7 +32,8 @@
 .main {
   position: relative;
   z-index: 1; /* above the faint background orb */
-  min-height: 100dvh;
+  min-height: 100vh;
+  min-height: 100lvh;
 }
 
 /* Settings gear: top corner at the end of the line (left side in Hebrew). */

@@ -6,7 +6,7 @@
   z-index: 4;
   display: flex;
   justify-content: center;
-  padding-bottom: calc(28px + var(--safe-bottom));
+  padding-bottom: calc(14px + var(--safe-bottom));
   pointer-events: none; /* only the pill itself is clickable, not the empty strip around it */
 }
 

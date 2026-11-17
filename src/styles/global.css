@@ -12,6 +12,13 @@ body,
   min-height: 100%;
 }
 
+/* The page colour fills the whole screen, also under the status bar and the home indicator. */
+html {
+  background: var(--bg);
+  min-height: 100vh;
+  min-height: 100lvh;
+}
+
 body {
   font-family: var(--font-ui);
   background: var(--bg);

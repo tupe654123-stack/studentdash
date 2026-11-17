@@ -217,3 +217,27 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* ---- Screen info ---- */
+.infoList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.infoRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.infoRow dt {
+  color: var(--muted);
+}
+
+.infoRow dd {
+  margin: 0;
+  font-weight: 700;
+}

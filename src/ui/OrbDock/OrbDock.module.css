@@ -2,7 +2,7 @@
 .dock {
   position: fixed;
   inset-inline: 0;
-  bottom: calc(112px + var(--safe-bottom));
+  bottom: calc(98px + var(--safe-bottom));
   z-index: 5; /* above the nav (4), so the poured dots are drawn over the icons */
   display: flex;
   justify-content: center;
