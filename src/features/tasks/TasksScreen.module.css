@@ -107,3 +107,56 @@
   font-weight: 600;
   color: var(--ink);
 }
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sectionTitle {
+  margin: 8px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.add {
+  min-height: var(--tap-min);
+  padding: 0 18px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--card-bg);
+  border: 1px solid var(--card-edge);
+  border-radius: var(--radius-control);
+  box-shadow: var(--card-shadow);
+  cursor: pointer;
+}
+
+.edit {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin-inline-end: -8px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+
+.add:focus-visible,
+.edit:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.note {
+  font-size: 13px;
+  color: var(--muted);
+}

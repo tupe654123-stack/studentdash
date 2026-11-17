@@ -1,0 +1,99 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS from zooming into the field */
+  color: var(--ink);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-small);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.error {
+  margin: 0;
+  padding: 10px 12px 10px 28px;
+  font-size: 14px;
+  color: var(--urgent);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-small);
+}
+
+.notice {
+  margin: 0;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.primary,
+.secondary,
+.danger {
+  min-height: var(--tap-min);
+  padding: 0 20px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.primary {
+  flex: 1;
+  color: var(--bg);
+  background: var(--ink);
+  border: 0;
+}
+
+.secondary {
+  color: var(--ink);
+  background: transparent;
+  border: 1.5px solid var(--ink);
+}
+
+.danger {
+  margin-inline-start: auto;
+  color: var(--urgent);
+  background: transparent;
+  border: 1.5px solid currentColor;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.danger:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

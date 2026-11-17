@@ -1,13 +1,16 @@
+import { useState } from 'react'
 import { useAppData } from '../../data/store'
 import { dueDate, isOverdue, sortAssignments } from '../../domain/assignments'
-import { calendarDaysBetween } from '../../domain/time'
-import type { Assignment } from '../../domain/types'
+import { calendarDaysBetween, parseLocalDate } from '../../domain/time'
+import type { Assignment, PersonalEvent } from '../../domain/types'
 import { useNow } from '../../hooks/useNow'
-import { formatDaysLeft } from '../../ui/format'
+import { formatDateHeading, formatDaysLeft } from '../../ui/format'
 import { ListRow } from '../../ui/ListRow/ListRow'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
 import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader'
 import { Sheet } from '../../ui/Sheet/Sheet'
+import { AssignmentForm } from './AssignmentForm'
+import { PersonalEventForm } from './PersonalEventForm'
 import styles from './TasksScreen.module.css'
 
 /** From this many days or fewer, an open assignment is shown as urgent. */
@@ -36,7 +39,25 @@ function describeDue(assignment: Assignment, now: Date): { label: string; time?:
   }
 }
 
-/** Assignments by due date. Press the box to mark one as submitted. */
+/** A small pencil: the "edit" button of a row. */
+function PencilIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  )
+}
+
+/** Soonest first: by date, then by start time (events without a time come first on their day). */
+function sortEvents(events: PersonalEvent[]): PersonalEvent[] {
+  return [...events].sort((a, b) => a.date.localeCompare(b.date) || (a.start ?? '').localeCompare(b.start ?? ''))
+}
+
+/** What is being edited in the open form: nothing, or an assignment/event (no id = a new one). */
+type Editing = { kind: 'assignment' | 'event'; id?: string } | null
+
+/** Assignments by due date. Press the box to mark one as submitted; add, edit and delete assignments and personal events. */
 export function TasksScreen() {
   const { data, dispatch } = useAppData()
   const now = useNow()
@@ -46,11 +67,20 @@ export function TasksScreen() {
     return course ? [{ assignment, course }] : []
   })
   const open = data.assignments.filter((assignment) => !assignment.done).length
+  const [editing, setEditing] = useState<Editing>(null)
+  const events = sortEvents(data.personalEvents)
+  const editedAssignment = editing?.kind === 'assignment' ? data.assignments.find((a) => a.id === editing.id) : undefined
+  const editedEvent = editing?.kind === 'event' ? data.personalEvents.find((e) => e.id === editing.id) : undefined
 
   return (
     <div className={styles.screen}>
       <ScreenHeader kicker="להגשה" title="מטלות" subtitle={summary(data.assignments.length, open)} />
       <Sheet top={300} revealIndex={3}>
+        <div className={styles.toolbar}>
+          <button type="button" className={styles.add} onClick={() => setEditing({ kind: 'assignment' })}>
+            הוספת מטלה
+          </button>
+        </div>
         {rows.length > 0 ? (
           <ul className={styles.list} aria-label="מטלות">
             {rows.map(({ assignment, course }, index) => {
@@ -95,6 +125,14 @@ export function TasksScreen() {
                       </span>
                     )}
                   </div>
+                  <button
+                    type="button"
+                    className={styles.edit}
+                    aria-label={`עריכת ${assignment.title}`}
+                    onClick={() => setEditing({ kind: 'assignment', id: assignment.id })}
+                  >
+                    <PencilIcon />
+                  </button>
                 </ListRow>
               )
             })}
@@ -102,8 +140,99 @@ export function TasksScreen() {
         ) : (
           <p className={styles.empty}>אין מטלות</p>
         )}
+
+        <div className={styles.toolbar}>
+          <h2 className={styles.sectionTitle}>אירועים אישיים</h2>
+          <button type="button" className={styles.add} onClick={() => setEditing({ kind: 'event' })}>
+            הוספת אירוע
+          </button>
+        </div>
+        {events.length > 0 ? (
+          <ul className={styles.list} aria-label="אירועים אישיים">
+            {events.map((event, index) => (
+              <ListRow key={event.id} color="var(--p1)" revealIndex={4 + rows.length + index}>
+                <div className={styles.text}>
+                  <span className={styles.title}>{event.title}</span>
+                  <span className={styles.due}>
+                    {formatDateHeading(parseLocalDate(event.date))},{' '}
+                    {event.start ? (
+                      <bdi className="mono">
+                        {event.start}
+                        {event.end && `-${event.end}`}
+                      </bdi>
+                    ) : (
+                      <span>כל היום</span>
+                    )}
+                  </span>
+                  {event.note && <span className={styles.note}>{event.note}</span>}
+                </div>
+                <button
+                  type="button"
+                  className={styles.edit}
+                  aria-label={`עריכת ${event.title}`}
+                  onClick={() => setEditing({ kind: 'event', id: event.id })}
+                >
+                  <PencilIcon />
+                </button>
+              </ListRow>
+            ))}
+          </ul>
+        ) : (
+          <p className={styles.empty}>אין אירועים אישיים</p>
+        )}
         <SampleBadge />
       </Sheet>
+
+      {editing?.kind === 'assignment' && (
+        <AssignmentForm
+          courses={data.courses}
+          assignment={editedAssignment}
+          onClose={() => setEditing(null)}
+          onSave={(assignment) => {
+            if (editedAssignment) {
+              const { id: _id, ...changes } = assignment
+              dispatch({ type: 'updateAssignment', id: editedAssignment.id, changes })
+            } else {
+              dispatch({ type: 'addAssignment', assignment })
+            }
+            setEditing(null)
+          }}
+          onDelete={
+            editedAssignment
+              ? () => {
+                  if (!window.confirm('למחוק את המטלה? אי אפשר לשחזר אותה.')) return
+                  dispatch({ type: 'deleteAssignment', id: editedAssignment.id })
+                  setEditing(null)
+                }
+              : undefined
+          }
+        />
+      )}
+      {editing?.kind === 'event' && (
+        <PersonalEventForm
+          event={editedEvent}
+          onClose={() => setEditing(null)}
+          onSave={(event) => {
+            if (editedEvent) {
+              const { id: _id, ...changes } = event
+              // Fields the user cleared must really disappear, so every optional field is sent (undefined removes it).
+              dispatch({ type: 'updatePersonalEvent', id: editedEvent.id, changes: { start: undefined, end: undefined, note: undefined, ...changes } })
+            } else {
+              dispatch({ type: 'addPersonalEvent', event })
+            }
+            setEditing(null)
+          }}
+          onDelete={
+            editedEvent
+              ? () => {
+                  if (!window.confirm('למחוק את האירוע? אי אפשר לשחזר אותו.')) return
+                  dispatch({ type: 'deletePersonalEvent', id: editedEvent.id })
+                  setEditing(null)
+                }
+              : undefined
+          }
+        />
+      )}
     </div>
   )
 }

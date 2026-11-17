@@ -52,4 +52,52 @@ describe('appReducer', () => {
     const imported = { ...SAMPLE_DATA, isSample: false }
     expect(appReducer(SAMPLE_DATA, { type: 'replaceAll', data: imported })).toEqual(imported)
   })
+
+  describe('manual assignments', () => {
+    const fresh = { id: 'a-new', courseId: 'ds', title: 'פרויקט', due: '2026-12-01T23:59:00', done: false, source: 'manual' as const }
+
+    it('addAssignment appends the assignment', () => {
+      const next = appReducer(deepFreeze(structuredClone(SAMPLE_DATA)), { type: 'addAssignment', assignment: fresh })
+      expect(next.assignments.at(-1)).toEqual(fresh)
+      expect(next.assignments).toHaveLength(SAMPLE_DATA.assignments.length + 1)
+    })
+
+    it('updateAssignment changes only the given fields of that assignment', () => {
+      const next = appReducer(deepFreeze(structuredClone(SAMPLE_DATA)), { type: 'updateAssignment', id: 'a1', changes: { title: 'שם חדש' } })
+      expect(next.assignments[0]).toEqual({ ...SAMPLE_DATA.assignments[0], title: 'שם חדש' })
+    })
+
+    it('updateAssignment can remove the optional link by passing undefined', () => {
+      const withUrl = appReducer(SAMPLE_DATA, { type: 'updateAssignment', id: 'a1', changes: { url: 'https://example.com/x' } })
+      const cleared = appReducer(withUrl, { type: 'updateAssignment', id: 'a1', changes: { url: undefined } })
+      expect('url' in cleared.assignments[0]).toBe(false)
+    })
+
+    it('deleteAssignment removes it', () => {
+      const next = appReducer(SAMPLE_DATA, { type: 'deleteAssignment', id: 'a1' })
+      expect(next.assignments.find((a) => a.id === 'a1')).toBeUndefined()
+    })
+
+    it('an unknown id changes nothing (same object)', () => {
+      expect(appReducer(SAMPLE_DATA, { type: 'updateAssignment', id: 'nope', changes: { title: 'x' } })).toBe(SAMPLE_DATA)
+      expect(appReducer(SAMPLE_DATA, { type: 'deleteAssignment', id: 'nope' })).toBe(SAMPLE_DATA)
+    })
+  })
+
+  describe('personal events', () => {
+    const event = { id: 'p1', title: 'פגישה', date: '2026-11-24', start: '14:00', end: '15:00' }
+
+    it('add, update and delete', () => {
+      const added = appReducer(deepFreeze(structuredClone(SAMPLE_DATA)), { type: 'addPersonalEvent', event })
+      expect(added.personalEvents).toEqual([event])
+      const updated = appReducer(added, { type: 'updatePersonalEvent', id: 'p1', changes: { title: 'פגישה חדשה' } })
+      expect(updated.personalEvents[0].title).toBe('פגישה חדשה')
+      const deleted = appReducer(updated, { type: 'deletePersonalEvent', id: 'p1' })
+      expect(deleted.personalEvents).toEqual([])
+    })
+
+    it('an unknown id changes nothing', () => {
+      expect(appReducer(SAMPLE_DATA, { type: 'deletePersonalEvent', id: 'nope' })).toBe(SAMPLE_DATA)
+    })
+  })
 })

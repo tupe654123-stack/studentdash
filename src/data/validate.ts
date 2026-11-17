@@ -2,7 +2,7 @@
 // Hand-written on purpose: no schema library to learn. Every parser builds a NEW
 // object from known fields only, so unknown keys (and "__proto__") are dropped.
 import { sanitizePreferences } from '../domain/preferences'
-import type { AppData, Assignment, ClassMeeting, Course, Exam, Semester } from '../domain/types'
+import type { AppData, Assignment, ClassMeeting, Course, Exam, PersonalEvent, Semester } from '../domain/types'
 import { isRecord } from './guards'
 import { CURRENT_SCHEMA_VERSION, migrate } from './migrate'
 
@@ -10,6 +10,7 @@ export type ParseResult = { ok: true; data: AppData } | { ok: false; errors: str
 
 const MAX_TEXT = 200
 const MAX_URL = 2000
+const MAX_NOTE = 1000
 const MAX_ITEMS = 500
 const COLOR = /^#[0-9A-Fa-f]{6}$/
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -81,6 +82,7 @@ function optional<T>(src: Source, key: string, read: () => T | undefined): T | u
 
 function readList(src: Source, key: string, errors: string[]): unknown[] {
   const value = src[key]
+  if (value === undefined && key === 'personalEvents') return [] // older data has none: not an error
   if (!Array.isArray(value)) {
     errors.push(`${key}: expected a list`)
     return []
@@ -165,6 +167,21 @@ function parseAssignment(raw: unknown, path: string, courseIds: Set<string>, err
   }
 }
 
+function parsePersonalEvent(raw: unknown, path: string, errors: string[]): PersonalEvent | undefined {
+  if (!isRecord(raw)) return void errors.push(`${path}: expected an object`)
+  const id = readText(raw, 'id', path, errors)
+  const title = readText(raw, 'title', path, errors)
+  const date = readDate(raw, 'date', path, errors)
+  const start = optional(raw, 'start', () => readMatching(raw, 'start', path, errors, TIME, 'a time like 14:00'))
+  const end = optional(raw, 'end', () => readMatching(raw, 'end', path, errors, TIME, 'a time like 15:00'))
+  const note = optional(raw, 'note', () => readText(raw, 'note', path, errors, MAX_NOTE))
+  if (end !== undefined && start === undefined && raw.start === undefined) errors.push(`${path}.end: an end time needs a start time`)
+  if (start !== undefined && end !== undefined && end < start) errors.push(`${path}.end: the end is before the start`)
+  const sane = (end === undefined || (start !== undefined && end >= start))
+  if (!id || !title || !date || !sane) return undefined
+  return { id, title, date, ...(start !== undefined && { start }), ...(end !== undefined && { end }), ...(note !== undefined && { note }) }
+}
+
 function parseSemester(raw: unknown, errors: string[]): Semester | undefined {
   if (!isRecord(raw)) return void errors.push('semester: expected an object')
   const start = readDate(raw, 'start', 'semester', errors)
@@ -205,14 +222,16 @@ export function parseAppData(input: unknown): ParseResult {
   const meetings = parseAll(readList(raw, 'meetings', errors), (r, p) => parseMeeting(r, p, courseIds, errors), 'meetings')
   const exams = parseAll(readList(raw, 'exams', errors), (r, p) => parseExam(r, p, courseIds, errors), 'exams')
   const assignments = parseAll(readList(raw, 'assignments', errors), (r, p) => parseAssignment(r, p, courseIds, errors), 'assignments')
+  const personalEvents = parseAll(readList(raw, 'personalEvents', errors), (r, p) => parsePersonalEvent(r, p, errors), 'personalEvents')
   checkUniqueIds(courses, 'courses', errors)
   checkUniqueIds(exams, 'exams', errors)
   checkUniqueIds(assignments, 'assignments', errors)
+  checkUniqueIds(personalEvents, 'personalEvents', errors)
 
   if (errors.length > 0 || !semester || typeof isSample !== 'boolean') {
     return { ok: false, errors: errors.length > 0 ? errors : ['input: invalid data'] }
   }
   // Preferences never reject a file: each bad value just falls back to its default.
   const preferences = sanitizePreferences(raw.preferences)
-  return { ok: true, data: { schemaVersion: 2, preferences, isSample, semester, courses, meetings, exams, assignments } }
+  return { ok: true, data: { schemaVersion: 2, preferences, isSample, semester, courses, meetings, exams, assignments, personalEvents } }
 }

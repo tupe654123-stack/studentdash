@@ -154,3 +154,31 @@ describe('parseAppData: hostile input', () => {
     }
   })
 })
+
+describe('parseAppData: personal events', () => {
+  const event = { id: 'p1', title: 'פגישה עם מרצה', date: '2026-11-24', start: '14:00', end: '15:00', note: 'חדר 12' }
+
+  it('loads old data without personalEvents as an empty list (nothing is lost, nothing is required)', () => {
+    const result = parseAppData(seed)
+    expect(result.ok && result.data.personalEvents).toEqual([])
+  })
+
+  it('accepts a personal event, with or without times and note', () => {
+    const result = parseAppData({ ...seed, personalEvents: [event, { id: 'p2', title: 'יום הולדת', date: '2026-12-01' }] })
+    expect(result.ok && result.data.personalEvents).toEqual([event, { id: 'p2', title: 'יום הולדת', date: '2026-12-01' }])
+  })
+
+  it.each([
+    ['no title', { ...event, title: '' }],
+    ['a date that does not exist', { ...event, date: '2026-02-31' }],
+    ['a bad time', { ...event, start: '25:00' }],
+    ['an end before the start', { ...event, start: '15:00', end: '14:00' }],
+    ['an end without a start', { id: 'p3', title: 'x', date: '2026-11-24', end: '15:00' }],
+  ])('rejects %s', (_name, bad) => {
+    expect(parseAppData({ ...seed, personalEvents: [bad] }).ok).toBe(false)
+  })
+
+  it('rejects duplicate ids', () => {
+    expect(parseAppData({ ...seed, personalEvents: [event, { ...event }] }).ok).toBe(false)
+  })
+})

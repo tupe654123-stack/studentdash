@@ -2,10 +2,11 @@
 // Pure: nothing here reads the clock; the time of export is passed in.
 //   - every class becomes ONE weekly repeating event until the end of the semester,
 //   - every exam becomes an event (all-day when the exam has no start time),
-//   - every open assignment becomes an event at its due time.
+//   - every open assignment becomes an event at its due time,
+//   - every personal event the user added becomes an event (all day when it has no start time).
 // Times are written as local ("floating") times, so they stay 10:00 whatever the phone's time zone setting says.
 import { parseLocalDate } from './time'
-import type { AppData, ClassMeeting, Course, Exam } from './types'
+import type { AppData, ClassMeeting, Course, Exam, PersonalEvent } from './types'
 
 const LINE_BREAK = '\r\n'
 const MAX_LINE_BYTES = 75
@@ -105,6 +106,14 @@ function examEvent(stamp: string, exam: Exam, course: Course): string[] {
   )
 }
 
+function personalEvent(stamp: string, item: PersonalEvent): string[] {
+  const day = parseLocalDate(item.date)
+  const when = item.start
+    ? [`DTSTART:${localDateTime(day, item.start)}`, ...(item.end ? [`DTEND:${localDateTime(day, item.end)}`] : [])]
+    : [`DTSTART;VALUE=DATE:${dateStamp(day)}`, `DTEND;VALUE=DATE:${dateStamp(new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1))}`]
+  return event(stamp, `event-${item.id}`, [`SUMMARY:${escapeText(item.title)}`, ...when, ...(item.note ? [`DESCRIPTION:${escapeText(item.note)}`] : [])])
+}
+
 /** The whole calendar file as text (CRLF line endings, lines folded to 75 bytes). */
 export function buildCalendarIcs(data: AppData, now: Date): string {
   const stamp = utcStamp(now)
@@ -139,6 +148,8 @@ export function buildCalendarIcs(data: AppData, now: Date): string {
       ),
     )
   }
+
+  for (const item of data.personalEvents) body.push(...personalEvent(stamp, item))
 
   const lines = [
     'BEGIN:VCALENDAR',

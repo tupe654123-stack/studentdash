@@ -52,6 +52,19 @@ export interface Assignment {
   source: 'manual' | 'ical'
 }
 
+/** Something the user adds by hand that is not a class, exam or assignment (a meeting, a birthday...). */
+export interface PersonalEvent {
+  id: string
+  title: string
+  /** "YYYY-MM-DD" */
+  date: string
+  /** "HH:mm". Without a start the event lasts all day. */
+  start?: string
+  /** "HH:mm", only together with a start. */
+  end?: string
+  note?: string
+}
+
 /** Light, dark, or "auto" (follow the phone's setting). */
 export type Mode = 'light' | 'dark' | 'auto'
 export type PaletteId = 'ocean' | 'sunset' | 'mint' | 'violet' | 'graphite' | 'custom'
@@ -77,4 +90,6 @@ export interface AppData {
   meetings: ClassMeeting[]
   exams: Exam[]
   assignments: Assignment[]
+  /** Added by hand. Older saved data has none: it loads as an empty list. */
+  personalEvents: PersonalEvent[]
 }

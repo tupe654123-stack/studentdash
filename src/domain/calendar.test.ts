@@ -22,6 +22,10 @@ const BASE: AppData = {
     { id: 'e1', courseId: 'c1', date: '2027-02-08', start: '09:00', room: 'TBD', building: 'C', moed: 'A' },
     { id: 'e2', courseId: 'c2', date: '2027-02-15' },
   ],
+  personalEvents: [
+    { id: 'p1', title: 'פגישה עם מרצה', date: '2026-11-24', start: '14:00', end: '15:00', note: 'חדר 12, קומה 2' },
+    { id: 'p2', title: 'יום הולדת', date: '2026-12-01' },
+  ],
   assignments: [
     { id: 'a1', courseId: 'c1', title: 'תרגיל 1', due: '2026-11-23T23:59:00', done: false, source: 'manual', url: 'https://moodle.example/a1' },
     { id: 'a2', courseId: 'c1', title: 'תרגיל 0', due: '2026-11-09T23:59:00', done: true, source: 'manual' },
@@ -124,7 +128,7 @@ describe('buildCalendarIcs: stamps', () => {
   })
 
   it('exports an empty calendar (no events) when there is nothing to add', () => {
-    const empty = { ...BASE, meetings: [], exams: [], assignments: [] }
+    const empty = { ...BASE, meetings: [], exams: [], assignments: [], personalEvents: [] }
     expect(events(ics(empty))).toHaveLength(0)
     expect(ics(empty)).toContain('BEGIN:VCALENDAR')
   })
@@ -146,5 +150,21 @@ describe('foldLine', () => {
     const text = 'SUMMARY:' + 'א'.repeat(80)
     const rejoined = foldLine(text).split('\r\n').map((part, index) => (index === 0 ? part : part.slice(1))).join('')
     expect(rejoined).toBe(text)
+  })
+})
+
+describe('buildCalendarIcs: personal events', () => {
+  it('adds a timed personal event with its start, end and note', () => {
+    const event = events(ics()).find((e) => e.some((line) => line.startsWith('SUMMARY:פגישה עם מרצה')))!
+    expect(event).toContain('DTSTART:20261124T140000')
+    expect(event).toContain('DTEND:20261124T150000')
+    expect(event).toContain('DESCRIPTION:חדר 12\\, קומה 2')
+    expect(event.some((line) => line.startsWith('UID:event-p1@'))).toBe(true)
+  })
+
+  it('makes a personal event without a time an all-day event', () => {
+    const event = events(ics()).find((e) => e.some((line) => line.startsWith('SUMMARY:יום הולדת')))!
+    expect(event).toContain('DTSTART;VALUE=DATE:20261201')
+    expect(event).toContain('DTEND;VALUE=DATE:20261202')
   })
 })
