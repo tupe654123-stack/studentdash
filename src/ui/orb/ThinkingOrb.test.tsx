@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { d } from '../../domain/fixtures'
 import { renderScreen } from '../../testing/renderScreen'
-import { pourListenerCount } from './pourBus'
+import { pourListenerCount, tapListenerCount } from './pourBus'
 import { ThinkingOrb } from './ThinkingOrb'
 
 function installFakeFrames() {
@@ -77,5 +77,15 @@ describe('ThinkingOrb', () => {
     const before = pourListenerCount()
     renderScreen(<ThinkingOrb variant="dock" reactive />, { now: d(2026, 11, 16, 8, 0), preferences: { motion: 'off' } })
     expect(pourListenerCount()).toBe(before)
+  })
+
+  it('the small dock orb also listens for taps (to breathe), the big background orb does not, and nothing is left behind', () => {
+    const before = tapListenerCount()
+    const dock = renderScreen(<ThinkingOrb variant="dock" reactive />, { now: d(2026, 11, 16, 8, 0), preferences: { motion: 'full' } })
+    expect(tapListenerCount()).toBe(before + 1)
+    dock.unmount()
+    expect(tapListenerCount()).toBe(before)
+    renderScreen(<ThinkingOrb variant="backdrop" reactive={false} />, { now: d(2026, 11, 16, 8, 0), preferences: { motion: 'full' } })
+    expect(tapListenerCount()).toBe(before)
   })
 })

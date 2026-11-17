@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { firePour, pourListenerCount, subscribePour } from './pourBus'
+import { firePour, fireTap, pourListenerCount, subscribePour, subscribeTap, tapListenerCount } from './pourBus'
 
 describe('pourBus', () => {
   it('tells every subscriber where the tapped icon is', () => {
@@ -27,5 +27,33 @@ describe('pourBus', () => {
 
   it('does nothing when nobody listens', () => {
     expect(() => firePour({ x: 1, y: 2 })).not.toThrow()
+  })
+})
+
+describe('tap bus (a button or any other action was pressed)', () => {
+  it('tells every subscriber that a tap happened, and stops after unsubscribe', () => {
+    const listener = vi.fn()
+    const before = tapListenerCount()
+    const stop = subscribeTap(listener)
+    expect(tapListenerCount()).toBe(before + 1)
+    fireTap()
+    expect(listener).toHaveBeenCalledTimes(1)
+    stop()
+    expect(tapListenerCount()).toBe(before)
+    fireTap()
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('is separate from the pour bus: a tap does not pour and a pour is not a tap', () => {
+    const pour = vi.fn()
+    const tap = vi.fn()
+    const stopPour = subscribePour(pour)
+    const stopTap = subscribeTap(tap)
+    fireTap()
+    expect(pour).not.toHaveBeenCalled()
+    firePour({ x: 1, y: 2 })
+    expect(tap).toHaveBeenCalledTimes(1)
+    stopPour()
+    stopTap()
   })
 })

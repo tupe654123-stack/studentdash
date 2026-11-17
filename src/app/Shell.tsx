@@ -1,7 +1,9 @@
+import { useEffect } from 'react'
 import { NavLink } from 'react-router'
 import { useRouteActivity } from '../hooks/useActivity'
 import { OrbBackdrop } from '../ui/OrbBackdrop/OrbBackdrop'
 import { OrbDock } from '../ui/OrbDock/OrbDock'
+import { fireTap } from '../ui/orb/pourBus'
 import { PillNav } from '../ui/PillNav/PillNav'
 import { SaveFailedBanner } from '../ui/SaveFailedBanner/SaveFailedBanner'
 import { AppRoutes } from './routes'
@@ -10,6 +12,20 @@ import styles from './Shell.module.css'
 /** The frame around every screen: faint orb behind, settings gear, current screen, small orb and floating nav. */
 export function Shell() {
   useRouteActivity()
+
+  // Any press on a button, link, checkbox... EXCEPT the navigation icons makes the small orb take one breath.
+  // (A press in the navigation pours the orb into that icon instead.)
+  useEffect(() => {
+    const onClick = (event: MouseEvent): void => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      if (target.closest('nav')) return
+      if (target.closest('a, button, input, label, summary, [role="button"], [role="checkbox"], [role="radio"]')) fireTap()
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [])
+
   return (
     <div className={styles.shell}>
       <OrbBackdrop />

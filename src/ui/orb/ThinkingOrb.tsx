@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { useActivity } from '../../hooks/useActivity'
 import { useAppearance } from '../../hooks/useAppearance'
-import { activityTarget, easeActivity, fibonacciSphere } from './orbMath'
+import { breathAmount, breathPhaseFor, easeActivity, fibonacciSphere } from './orbMath'
 import { subscribeOrbClock, setClockMotion } from './orbClock'
 import { paintOrb, buildRamp } from './paintOrb'
 import { POUR_TOTAL_SECONDS } from './orbPour'
-import { subscribePour } from './pourBus'
+import { subscribePour, subscribeTap } from './pourBus'
 import { ORB_TIMING } from './orbTiming'
 import styles from './ThinkingOrb.module.css'
 
@@ -38,6 +38,8 @@ export function ThinkingOrb({ variant, reactive }: ThinkingOrbProps) {
   /** A pour in progress: where the icon is (relative to the orb centre, in CSS pixels) and when it started (orb clock seconds). */
   const pourRef = useRef<{ x: number; y: number; startedAt: number } | null>(null)
   const clockRef = useRef(0)
+  /** Set by a tap on a button or another action; the frame loop turns it into one breath. */
+  const tapPendingRef = useRef(false)
 
   useEffect(() => {
     busyRef.current = busy
@@ -57,6 +59,14 @@ export function ThinkingOrb({ variant, reactive }: ThinkingOrbProps) {
     })
   }, [variant, reactive, motion])
 
+  // A press on a button or any other action (not a navigation icon): one breath. Only the small dock orb, never when motion is off.
+  useEffect(() => {
+    if (variant !== 'dock' || !reactive || motion === 'off') return
+    return subscribeTap(() => {
+      tapPendingRef.current = true
+    })
+  }, [variant, reactive, motion])
+
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -71,6 +81,8 @@ export function ThinkingOrb({ variant, reactive }: ThinkingOrbProps) {
 
     let activity = 0
     let rotation = 0
+    /** When the current breath started (orb clock seconds), or null when the orb is at rest. */
+    let breathStart: number | null = null
     let lastSeconds: number | null = null
     return subscribeOrbClock((seconds) => {
       const elapsed = lastSeconds === null ? 0 : Math.max(0, seconds - lastSeconds)
@@ -83,8 +95,24 @@ export function ThinkingOrb({ variant, reactive }: ThinkingOrbProps) {
         if (sincePour >= POUR_TOTAL_SECONDS) pourRef.current = null
         else pour = { targetX: active.x * pixelRatio, targetY: active.y * pixelRatio, elapsed: sincePour, unit: pixelRatio }
       }
-      activity = easeActivity(activity, activityTarget(busyRef.current, pourRef.current !== null), elapsed)
-      rotation += elapsed * (ORB_TIMING.idleSpin + (ORB_TIMING.workSpin - ORB_TIMING.idleSpin) * activity)
+      // The small orb breathes (one slow breath per tap, and continuously while the app works). While the dots pour to a
+      // nav icon it stays calm. A new breath starts from however open the orb is now, so it never jumps.
+      const period = ORB_TIMING.breathSeconds
+      const wantsBreath = tapPendingRef.current || busyRef.current
+      tapPendingRef.current = false
+      if (pourRef.current !== null) {
+        breathStart = null
+        activity = easeActivity(activity, 0, elapsed)
+      } else if (breathStart !== null && (busyRef.current || seconds - breathStart < period)) {
+        activity = breathAmount(seconds - breathStart, period)
+      } else if (wantsBreath) {
+        breathStart = seconds - breathPhaseFor(activity, period)
+        activity = breathAmount(seconds - breathStart, period)
+      } else {
+        breathStart = null
+        activity = easeActivity(activity, 0, elapsed)
+      }
+      rotation += elapsed * ORB_TIMING.idleSpin
       if (context) {
         paintOrb(context, { size, points: dots, t: seconds, activity, rotation, ramp, theme, dotScale: dotScale * pixelRatio, radiusFactor, view, pour })
       }

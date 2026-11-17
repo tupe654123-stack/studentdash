@@ -6,9 +6,10 @@ export const ORB_TIMING = {
    */
   openSeconds: 0.35,
   closeSeconds: 0.8,
-  /** Turns per second-ish at rest, and while working. */
+  /** How fast the sphere turns (turns per second, roughly). It turns at the same calm speed while breathing. */
   idleSpin: 0.22,
-  workSpin: 0.7,
+  /** One breath of the small orb (in and out) after a tap or while the app works: seconds. */
+  breathSeconds: 2.4,
   /** How long the orb works after a screen change (milliseconds): long enough to see it open and start to close. */
   routeWorkMs: 1100,
   /** The status text appears only if the work lasts longer than this (milliseconds). Longer than a screen change. */
@@ -22,13 +23,10 @@ export const ORB_TIMING = {
   maxStepSeconds: 0.05,
 } as const
 
-/** How big and how lively the dock orb gets while it is working. Smaller numbers = calmer. */
+/** How the dock orb looks. Smaller numbers = calmer. */
 export const ORB_SHAPE = {
-  /** The whole sphere gets this much bigger when fully open. */
-  bloom: 0.1,
-  /** The surface ripples by this much at rest, and this much more when working. */
+  /** How much bigger the whole sphere gets at the top of a breath. */
+  bloom: 0.14,
+  /** The surface always ripples by this much, gently. It does NOT ripple harder while breathing. */
   rippleRest: 0.05,
-  rippleWork: 0.09,
-  /** While the dots pour to an icon the orb stays this calm (0..1), so the stream is clean. */
-  pourActivity: 0.25,
 } as const

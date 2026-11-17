@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activityTarget, displacement, easeActivity, fibonacciSphere, projectPoint } from './orbMath'
+import { breathAmount, breathPhaseFor, displacement, easeActivity, fibonacciSphere, projectPoint } from './orbMath'
 import { ORB_SHAPE } from './orbTiming'
 
 describe('fibonacciSphere', () => {
@@ -58,20 +58,23 @@ describe('displacement', () => {
     expect(mean(1) - mean(0)).toBeGreaterThan(ORB_SHAPE.bloom * 0.7)
   })
 
-  it('has no high-frequency twitch: while working it only blooms and ripples, within the gentle ripple amplitude', () => {
+  it('has no high-frequency twitch: while breathing it only grows, and the ripple stays within the gentle resting amplitude', () => {
     for (let t = 0; t < 30; t += 0.41) {
       for (const p of sample) {
         const ripple = displacement(p, t, 1) - 1 - ORB_SHAPE.bloom
-        expect(Math.abs(ripple)).toBeLessThanOrEqual(ORB_SHAPE.rippleRest + ORB_SHAPE.rippleWork + 1e-9)
+        expect(Math.abs(ripple)).toBeLessThanOrEqual(ORB_SHAPE.rippleRest + 1e-9)
       }
     }
   })
 
-  it('moves more when the orb is working', () => {
-    const swing = (activity: number) =>
-      Math.max(...sample.map((p) => Math.abs(displacement(p, 3, activity) - 1)))
-    expect(swing(1)).toBeGreaterThan(swing(0) * 2)
+  it('breathes without rippling harder: the only thing that changes with the open amount is the size', () => {
+    for (const activity of [0.2, 0.6, 1]) {
+      for (const p of sample) {
+        expect(displacement(p, 2.7, activity) - displacement(p, 2.7, 0)).toBeCloseTo(ORB_SHAPE.bloom * activity, 9)
+      }
+    }
   })
+
 })
 
 describe('projectPoint', () => {
@@ -144,18 +147,30 @@ describe('easeActivity', () => {
   })
 })
 
-describe('activityTarget', () => {
-  it('is 0 when the app is not working, whatever else happens', () => {
-    expect(activityTarget(false, false)).toBe(0)
-    expect(activityTarget(false, true)).toBe(0)
+describe('breathAmount', () => {
+  it('is closed at the start, fully open half way, and closed again at the end of one breath', () => {
+    expect(breathAmount(0, 2)).toBeCloseTo(0, 9)
+    expect(breathAmount(1, 2)).toBeCloseTo(1, 9)
+    expect(breathAmount(2, 2)).toBeCloseTo(0, 9)
   })
 
-  it('is 1 while working', () => {
-    expect(activityTarget(true, false)).toBe(1)
+  it('is smooth and symmetric: breathing in takes as long as breathing out', () => {
+    expect(breathAmount(0.5, 2)).toBeCloseTo(breathAmount(1.5, 2), 9)
   })
 
-  it('stays mostly calm while the dots are pouring to an icon, so the stream is clean and not shimmering', () => {
-    expect(activityTarget(true, true)).toBe(ORB_SHAPE.pourActivity)
-    expect(ORB_SHAPE.pourActivity).toBeLessThan(0.5)
+  it('keeps breathing: the next breath is the same as the first', () => {
+    expect(breathAmount(3, 2)).toBeCloseTo(breathAmount(1, 2), 9)
+  })
+})
+
+describe('breathPhaseFor', () => {
+  it('finds the moment of the breath-in when the orb is already this open, so a new breath continues without a jump', () => {
+    for (const open of [0, 0.2, 0.5, 0.8, 1]) {
+      expect(breathAmount(breathPhaseFor(open, 2), 2)).toBeCloseTo(open, 6)
+    }
+  })
+
+  it('is always on the breath-in half (before the middle of the breath)', () => {
+    for (const open of [0.1, 0.6, 0.95]) expect(breathPhaseFor(open, 2)).toBeLessThanOrEqual(1)
   })
 })

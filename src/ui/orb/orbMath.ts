@@ -43,20 +43,27 @@ export function fibonacciSphere(count: number): SpherePoint[] {
 }
 
 /**
- * How far from the centre a point sits: 1 is the plain sphere. At rest the surface ripples gently; the busier the
- * orb (activity 0..1) the more it blooms and ripples (amounts in ORB_SHAPE). There is no fast "shake": neighbouring
- * dots always move together smoothly, so the orb never twitches.
+ * How far from the centre a point sits: 1 is the plain sphere. The surface always ripples gently (ORB_SHAPE.rippleRest)
+ * and the whole sphere grows with `activity`, the "open" amount 0..1 (a breath, see breathAmount). Nothing else changes
+ * with activity: no harder ripples, no shaking, so the orb never twitches.
  */
 export function displacement(point: SpherePoint, t: number, activity: number): number {
-  const ripple =
-    (ORB_SHAPE.rippleRest + ORB_SHAPE.rippleWork * activity) * Math.sin(3 * point.theta + 5 * point.phi + t * (1.1 + 1.4 * activity))
+  const ripple = ORB_SHAPE.rippleRest * Math.sin(3 * point.theta + 5 * point.phi + t * 1.1)
   return 1 + ORB_SHAPE.bloom * activity + ripple
 }
 
-/** What the orb's "open" amount heads for: closed when idle, open when working, and calm while the dots pour to an icon. */
-export function activityTarget(busy: boolean, pouring: boolean): number {
-  if (!busy) return 0
-  return pouring ? ORB_SHAPE.pourActivity : 1
+/** One slow breath: 0 (closed) at the start, 1 (open) half way, 0 again at the end; the next breath repeats it. */
+export function breathAmount(sinceSeconds: number, periodSeconds: number): number {
+  return 0.5 - 0.5 * Math.cos((2 * Math.PI * sinceSeconds) / periodSeconds)
+}
+
+/**
+ * How far into a breath (on the breathing-in half) the orb is when it is `open` (0..1) open. A new breath that starts
+ * while the orb is still a little open begins here, so there is no jump.
+ */
+export function breathPhaseFor(open: number, periodSeconds: number): number {
+  const clamped = Math.min(1, Math.max(0, open))
+  return (Math.acos(1 - 2 * clamped) / (2 * Math.PI)) * periodSeconds
 }
 
 /**

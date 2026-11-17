@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { subscribeTap } from '../ui/orb/pourBus'
 import { App } from './App'
 
 describe('App shell', () => {
@@ -38,5 +39,16 @@ describe('App shell', () => {
     await userEvent.click(screen.getByRole('link', { name: 'קורסים' }))
     expect(screen.getByRole('heading', { name: 'קורסים' })).toBeInTheDocument()
     expect(window.location.hash).toBe('#/courses')
+  })
+
+  it('any press outside the navigation (a link, a button) makes the small orb breathe; a press in the navigation pours instead', async () => {
+    const listener = vi.fn()
+    const stop = subscribeTap(listener)
+    render(<App />)
+    await userEvent.click(screen.getByRole('link', { name: 'הגדרות' }))
+    expect(listener).toHaveBeenCalledTimes(1)
+    await userEvent.click(screen.getByRole('link', { name: 'קורסים' }))
+    expect(listener).toHaveBeenCalledTimes(1)
+    stop()
   })
 })
