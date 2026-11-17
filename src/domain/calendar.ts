@@ -154,9 +154,9 @@ export function buildCalendarIcs(data: AppData, now: Date): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//StudentDash//HE',
+    'PRODID:-//UniDash//HE',
     'CALSCALE:GREGORIAN',
-    'X-WR-CALNAME:StudentDash',
+    'X-WR-CALNAME:UniDash',
     'X-WR-TIMEZONE:Asia/Jerusalem',
     ...body,
     'END:VCALENDAR',

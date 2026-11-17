@@ -1,4 +1,4 @@
-// The shapes of all StudentDash data. Taken from docs/SPEC.md.
+// The shapes of all UniDash data. Taken from docs/SPEC.md.
 // If you add a field here, also add a migration step in src/data/migrate.ts.
 
 export type Building = 'A' | 'B' | 'C'

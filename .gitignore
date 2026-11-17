@@ -7,3 +7,6 @@ graphify-out
 *.local
 .DS_Store
 coverage
+
+# Cloudflare CLI scratch
+.wrangler

@@ -53,6 +53,7 @@ data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמ�
 | `npm run lint` | בודק את הקוד, כולל חוק השכבות |
 | `npm run build` | בונה את האפליקציה לפרסום (תיקיית `dist`) |
 | `npm run preview` | מריץ את הגרסה הבנויה, כמו שתעבוד בטלפון |
+| `npx wrangler deploy` | מפרסם את `dist` ל-Cloudflare (אחרי `npm run build`), לכתובת `https://<your-worker>.workers.dev`. הגדרות ב-`wrangler.jsonc`. **לא** להריץ את הכלי בלי הקובץ הזה: הוא עלול לשכתב את `vite.config.ts` |
 | `npm run app` | הכל בפקודה אחת: בונה, מפעיל ופותח בדפדפן (גם: לחיצה כפולה על `StudentDash.command`) |
 
 ## 4. מדריך "אני רוצה לשנות..." (יתעדכן)

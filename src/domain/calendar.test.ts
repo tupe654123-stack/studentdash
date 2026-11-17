@@ -43,7 +43,7 @@ describe('buildCalendarIcs: file shape', () => {
     expect(text.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n')).toBe(true)
     expect(text.endsWith('END:VCALENDAR\r\n')).toBe(true)
     expect(text).not.toMatch(/[^\r]\n/)
-    expect(lines(text)).toEqual(expect.arrayContaining(['PRODID:-//StudentDash//HE', 'X-WR-CALNAME:StudentDash', 'X-WR-TIMEZONE:Asia/Jerusalem']))
+    expect(lines(text)).toEqual(expect.arrayContaining(['PRODID:-//UniDash//HE', 'X-WR-CALNAME:UniDash', 'X-WR-TIMEZONE:Asia/Jerusalem']))
   })
 
   it('never has a line longer than 75 bytes, even with Hebrew text', () => {

@@ -13,8 +13,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'StudentDash',
-        short_name: 'StudentDash',
+        name: 'UniDash',
+        short_name: 'UniDash',
         description: 'לוח הסטודנט האישי: שיעורים, מטלות ומבחנים',
         lang: 'he',
         dir: 'rtl',
