@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   browserEnvironment,
+  changeAnnouncements,
   changeReminderHour,
   disableReminders,
   enableReminders,
@@ -48,6 +49,7 @@ export function ReminderCard({ revealIndex, env: providedEnv }: ReminderCardProp
   const [notice, setNotice] = useState<Notice>(() => initialNotice(env, initialView(env)))
   const [busy, setBusy] = useState(false)
   const [hour, setHour] = useState(() => loadReminderSettings(env.storage).hour)
+  const [announcements, setAnnouncements] = useState(() => loadReminderSettings(env.storage).announcements)
 
   async function turnOn(): Promise<void> {
     setBusy(true)
@@ -72,6 +74,13 @@ export function ReminderCard({ revealIndex, env: providedEnv }: ReminderCardProp
     setHour(value)
     setNotice('none')
     const result = await changeReminderHour(env, value, data.assignments)
+    if (result === 'failed') setNotice('failed')
+  }
+
+  async function chooseAnnouncements(wanted: boolean): Promise<void> {
+    setAnnouncements(wanted)
+    setNotice('none')
+    const result = await changeAnnouncements(env, wanted, data.assignments)
     if (result === 'failed') setNotice('failed')
   }
 
@@ -105,6 +114,10 @@ export function ReminderCard({ revealIndex, env: providedEnv }: ReminderCardProp
                 </option>
               ))}
             </select>
+          </label>
+          <label className={styles.checkRow}>
+            <input type="checkbox" checked={announcements} onChange={(event) => void chooseAnnouncements(event.target.checked)} />
+            <span>הודעות מהמפתח (עדכונים ותקלות, לעיתים רחוקות)</span>
           </label>
           <button type="button" className={styles.secondary} disabled={busy} onClick={() => void turnOff()}>
             כיבוי תזכורות

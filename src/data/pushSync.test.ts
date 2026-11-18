@@ -8,6 +8,7 @@ import { memoryStorage } from '../testing/memoryStorage'
 import {
   REMINDER_SETTINGS_KEY,
   buildSyncBody,
+  changeAnnouncements,
   disableReminders,
   enableReminders,
   loadReminderSettings,
@@ -93,6 +94,14 @@ describe('loadReminderSettings', () => {
     expect(loadReminderSettings(odd)).toMatchObject({ enabled: false, hour: 18 })
   })
 
+  it('announcements from the developer are off by default, and settings saved before they existed still load', () => {
+    const old = memoryStorage({
+      [REMINDER_SETTINGS_KEY]: JSON.stringify({ enabled: true, hour: 7, deviceId: 'ab'.repeat(16), secret: 'S'.repeat(43) }),
+    })
+    expect(loadReminderSettings(old)).toMatchObject({ enabled: true, hour: 7, announcements: false })
+    expect(loadReminderSettings(memoryStorage()).announcements).toBe(false)
+  })
+
   it('keeps what was saved', () => {
     const storage = memoryStorage()
     const settings = loadReminderSettings(storage)
@@ -103,7 +112,7 @@ describe('loadReminderSettings', () => {
 
 describe('buildSyncBody', () => {
   const subscription = { endpoint: 'https://web.push.apple.com/send/abc', keys: { p256dh: P256DH, auth: AUTH } }
-  const settings = { enabled: true, hour: 18, deviceId: 'ab'.repeat(16), secret: 'S'.repeat(43) }
+  const settings = { enabled: true, hour: 18, deviceId: 'ab'.repeat(16), secret: 'S'.repeat(43), announcements: false }
 
   it('sends encrypted titles only, never the titles themselves', async () => {
     const key = await generateTitleKey()
@@ -149,9 +158,32 @@ describe('buildSyncBody', () => {
   })
 })
 
+describe('announcements opt-in', () => {
+  const subscription = { endpoint: 'https://web.push.apple.com/send/abc', keys: { p256dh: P256DH, auth: AUTH } }
+  const settings = { enabled: true, hour: 18, deviceId: 'ab'.repeat(16), secret: 'S'.repeat(43), announcements: true }
+
+  it('is part of what is sent to the server, and the server keeps it', async () => {
+    const key = await generateTitleKey()
+    const body = await buildSyncBody(settings, subscription, [], key, NOW, 'Asia/Jerusalem')
+    expect(body.announcements).toBe(true)
+    const repo = memoryRepository()
+    expect((await handleApi(new Request('https://unidash.example/api/sync', { method: 'POST', body: JSON.stringify(body) }), repo, NOW)).status).toBe(200)
+    expect((await repo.findDevice(settings.deviceId))?.announcements).toBe(true)
+  })
+
+  it('changeAnnouncements remembers the choice and uploads it', async () => {
+    const { env, fetchImpl, storage } = makeEnv()
+    await enableReminders(env, [])
+    fetchImpl.mockClear()
+    expect(await changeAnnouncements(env, true, [])).toBe('synced')
+    expect(sentBody(fetchImpl)).toMatchObject({ announcements: true })
+    expect(loadReminderSettings(storage).announcements).toBe(true)
+  })
+})
+
 describe('buildSyncBody ids', () => {
   const subscription = { endpoint: 'https://web.push.apple.com/send/abc', keys: { p256dh: P256DH, auth: AUTH } }
-  const settings = { enabled: true, hour: 18, deviceId: 'ab'.repeat(16), secret: 'S'.repeat(43) }
+  const settings = { enabled: true, hour: 18, deviceId: 'ab'.repeat(16), secret: 'S'.repeat(43), announcements: false }
 
   it('turns assignment ids the server would refuse into safe ones, so one odd id cannot break the whole sync', async () => {
     const key = await generateTitleKey()

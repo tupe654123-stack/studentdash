@@ -24,6 +24,8 @@ export interface ReminderSettings {
   /** Random id and secret that tell the server "this is the same phone as before". Never leave the phone except to our server. */
   deviceId: string
   secret: string
+  /** The user agreed to receive announcements from the developer (off until they turn it on). */
+  announcements: boolean
 }
 
 function randomHex(bytes: number): string {
@@ -36,6 +38,7 @@ function freshSettings(): ReminderSettings {
     hour: DEFAULT_REMINDER_HOUR,
     deviceId: randomHex(16),
     secret: toBase64Url(crypto.getRandomValues(new Uint8Array(32))),
+    announcements: false,
   }
 }
 
@@ -44,6 +47,7 @@ function isValidSettings(value: unknown): value is ReminderSettings {
   const settings = value as Record<string, unknown>
   return (
     typeof settings.enabled === 'boolean' &&
+    (settings.announcements === undefined || typeof settings.announcements === 'boolean') &&
     typeof settings.hour === 'number' &&
     Number.isInteger(settings.hour) &&
     settings.hour >= 0 &&
@@ -71,7 +75,7 @@ export function loadReminderSettings(storage: Pick<Storage, 'getItem' | 'setItem
     const raw = storage.getItem(REMINDER_SETTINGS_KEY)
     if (raw !== null) {
       const parsed: unknown = JSON.parse(raw)
-      if (isValidSettings(parsed)) return parsed
+      if (isValidSettings(parsed)) return { ...parsed, announcements: parsed.announcements === true }
     }
   } catch {
     // unreadable or damaged: fall through to fresh settings
@@ -88,6 +92,7 @@ export interface SyncBody {
   subscription: { endpoint: string; p256dh: string; auth: string }
   timeZone: string
   hour: number
+  announcements: boolean
   reminders: { id: string; dueUtc: number; cipher: string; iv: string }[]
 }
 
@@ -117,7 +122,7 @@ export async function buildSyncBody(
       ...(await encryptTitle(key, Array.from(reminder.title).slice(0, MAX_TITLE_CHARS).join(''))),
     })),
   )
-  return { deviceId: settings.deviceId, secret: settings.secret, subscription: { endpoint, p256dh, auth }, timeZone, hour: settings.hour, reminders }
+  return { deviceId: settings.deviceId, secret: settings.secret, subscription: { endpoint, p256dh, auth }, timeZone, hour: settings.hour, announcements: settings.announcements, reminders }
 }
 
 export interface PushSubscriptionLike {
@@ -214,6 +219,13 @@ export async function syncReminders(env: PushEnvironment, assignments: readonly 
 export async function changeReminderHour(env: PushEnvironment, hour: number, assignments: readonly Assignment[]): Promise<SyncResult> {
   const settings = loadReminderSettings(env.storage)
   saveReminderSettings({ ...settings, hour }, env.storage)
+  return syncReminders(env, assignments)
+}
+
+/** Remembers whether the user wants announcements from the developer, and uploads the choice. */
+export async function changeAnnouncements(env: PushEnvironment, wanted: boolean, assignments: readonly Assignment[]): Promise<SyncResult> {
+  const settings = loadReminderSettings(env.storage)
+  saveReminderSettings({ ...settings, announcements: wanted }, env.storage)
   return syncReminders(env, assignments)
 }
 

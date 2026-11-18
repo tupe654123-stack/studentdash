@@ -109,4 +109,18 @@ describe('ReminderCard', () => {
     expect(screen.getByText(/ההתראות נחסמו/)).toBeInTheDocument()
     expect(enableButton()).toBeInTheDocument()
   })
+
+  it('lets the user choose to get announcements from the developer (off by default) and uploads the choice', async () => {
+    const { env, fetchImpl, storage } = makeFakePushEnvironment()
+    saveReminderSettings({ ...loadReminderSettings(storage), enabled: true }, storage)
+    renderScreen(<ReminderCard revealIndex={0} env={env} />, { now })
+    const toggle = screen.getByRole('checkbox', { name: /הודעות מהמפתח/ })
+    expect(toggle).not.toBeChecked()
+    await userEvent.click(toggle)
+    await waitFor(() => expect(fetchImpl).toHaveBeenCalledTimes(1))
+    expect(bodyOfCall(fetchImpl, 0)).toMatchObject({ announcements: true })
+    expect(loadReminderSettings(storage).announcements).toBe(true)
+    expect(screen.getByRole('checkbox', { name: /הודעות מהמפתח/ })).toBeChecked()
+  })
 })
+
