@@ -14,6 +14,12 @@ describe('parseIcs: reading events', () => {
     ])
   })
 
+  it('ignores an end time that is before the start on the same day (the saved data would be refused when the app opens)', () => {
+    const { events } = parseIcs(wrap('UID:bad\r\nSUMMARY:x\r\nDTSTART:20261124T140000\r\nDTEND:20261124T130000'))
+    expect(events[0]).toMatchObject({ date: '2026-11-24', start: '14:00' })
+    expect(events[0].end).toBeUndefined()
+  })
+
   it('reads an all-day event (VALUE=DATE) without times', () => {
     const { events } = parseIcs(wrap('UID:b\r\nSUMMARY:יום הולדת\r\nDTSTART;VALUE=DATE:20261201\r\nDTEND;VALUE=DATE:20261202'))
     expect(events[0]).toMatchObject({ date: '2026-12-01', allDay: true })

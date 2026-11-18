@@ -110,7 +110,8 @@ function buildEvent(properties: Property[]): IcsEvent | null {
     date: start.date,
     allDay: start.time === undefined,
     ...(start.time !== undefined && { start: start.time }),
-    ...(start.time !== undefined && end?.time !== undefined && end.date === start.date && { end: end.time }),
+    // An end before the start (a broken file) is dropped: saving it would make the loader refuse all the data.
+    ...(start.time !== undefined && end?.time !== undefined && end.date === start.date && end.time >= start.time && { end: end.time }),
     ...(location !== '' && { location: location.slice(0, MAX_TITLE) }),
     ...(description !== '' && { description: description.slice(0, MAX_NOTE) }),
     ...(isWebLink(link) && { url: link }),
