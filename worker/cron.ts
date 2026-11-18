@@ -13,6 +13,8 @@ import { InvalidSubscriptionError, MAX_PAYLOAD_BYTES, assertVapidKeys, sendPush,
  * costs encryption work and requests. With a run every minute this is up to 300 notifications an hour.
  */
 export const DEFAULT_BATCH = 5
+/** Phones that get an announcement per run (smaller than DEFAULT_BATCH: it runs only when the daily job had nothing to do). */
+const ANNOUNCEMENT_BATCH = 3
 
 /** Reminders are looked up for this many phones at a time (D1 allows 100 values per query). */
 const LOOKUP_CHUNK = 20
@@ -65,6 +67,45 @@ function localDateOrUndefined(now: number, timeZone: string): { date: string; ho
   } catch {
     return undefined // a stored time zone the runtime does not know: skip this phone, keep the run going
   }
+}
+
+/**
+ * Sends the newest announcement from the developer to the phones that opted in and have not had it yet, a few phones per run
+ * (like the daily notifications, to stay inside the free plan's limits).
+ */
+export async function runAnnouncements(
+  repo: Repository,
+  vapid: VapidKeys,
+  fetchImpl: typeof fetch,
+  now: number,
+  options: { batch?: number; send?: SendFn } = {},
+): Promise<{ sent: number; removed: number; retried: number }> {
+  const result = { sent: 0, removed: 0, retried: 0 }
+  const announcement = await repo.latestAnnouncement()
+  if (!announcement) return result
+  const send = options.send ?? sendPush
+  if (!options.send) await assertVapidKeys(vapid)
+  const authorizations = new Map<string, string>()
+  const payload = encoder.encode(JSON.stringify({ v: 1, kind: 'announcement', title: announcement.title, body: announcement.body }))
+  for (const device of await repo.devicesAwaitingAnnouncement(announcement.id, options.batch ?? ANNOUNCEMENT_BATCH)) {
+    if (!(await repo.claimAnnouncement(device.id, announcement.id))) continue
+    let outcome: PushResult
+    try {
+      outcome = await send(device, payload, vapid, fetchImpl, Math.floor(now / 1000), authorizations)
+    } catch (error) {
+      outcome = error instanceof InvalidSubscriptionError ? 'gone' : 'retry'
+    }
+    if (outcome === 'ok') {
+      result.sent += 1
+    } else if (outcome === 'gone') {
+      await repo.deleteDevice(device.id)
+      result.removed += 1
+    } else {
+      await repo.releaseAnnouncement(device.id, device.lastAnnouncementId)
+      result.retried += 1
+    }
+  }
+  return result
 }
 
 /** Sends the day's notification to every phone that is due, up to `options.batch` phones. `now` is epoch milliseconds. */

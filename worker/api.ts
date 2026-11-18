@@ -31,12 +31,12 @@ const MAX_DUE_UTC = Date.UTC(2100, 0, 1)
 const MAX_ENDPOINT_LENGTH = 1000
 const encoder = new TextEncoder()
 
-type Fail = { ok: false; status: number; message: string }
-type Parsed<T> = { ok: true; value: T } | Fail
+export type Fail = { ok: false; status: number; message: string }
+export type Parsed<T> = { ok: true; value: T } | Fail
 
 const fail = (status: number, message: string): Fail => ({ ok: false, status, message })
 
-function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
+export function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers },
@@ -74,7 +74,7 @@ async function readLimitedText(request: Request): Promise<string | undefined> {
   return new TextDecoder().decode(bytes)
 }
 
-async function readJsonObject(request: Request): Promise<Parsed<Record<string, unknown>>> {
+export async function readJsonObject(request: Request): Promise<Parsed<Record<string, unknown>>> {
   const declared = Number(request.headers.get('Content-Length'))
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return fail(413, 'Request body is too large')
   const text = await readLimitedText(request)
@@ -173,13 +173,13 @@ function parseSync(body: Record<string, unknown>): Parsed<SyncRequest> {
   }
 }
 
-async function sha256Hex(text: string): Promise<string> {
+export async function sha256Hex(text: string): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(text)))
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
 /** Compares two strings in time that does not depend on where they first differ. */
-function sameText(a: string, b: string): boolean {
+export function sameText(a: string, b: string): boolean {
   if (a.length !== b.length) return false
   let difference = 0
   for (let index = 0; index < a.length; index += 1) difference |= a.charCodeAt(index) ^ b.charCodeAt(index)
@@ -251,11 +251,33 @@ export async function clientKeyFor(request: Request, now: number, salt = ''): Pr
   return (await sha256Hex(`${address}|${new Date(now).toISOString().slice(0, 10)}|${salt}`)).slice(0, 32)
 }
 
+const MAX_FEEDBACK_CHARS = 500
+const MAX_SENDER_CHARS = 40
+const MAX_FEEDBACK_ITEMS = 1000
+const MAX_FEEDBACK_PER_HOUR = 5
+
+/** A short message from a friend (no account needed). Anonymous apart from the name they may type. */
+async function handleFeedback(request: Request, repo: Repository, now: number, client: string): Promise<Response> {
+  const body = await readJsonObject(request)
+  if (!body.ok) return failResponse(body)
+  const message = typeof body.value.message === 'string' ? body.value.message.trim() : ''
+  const sender = body.value.sender === undefined ? '' : typeof body.value.sender === 'string' ? body.value.sender.trim() : undefined
+  if (message === '' || message.length > MAX_FEEDBACK_CHARS) return json(400, { error: 'The message must be 1-500 characters' })
+  if (sender === undefined || sender.length > MAX_SENDER_CHARS) return json(400, { error: 'The name must be at most 40 characters' })
+  if ((await repo.countFeedback()) >= MAX_FEEDBACK_ITEMS) return json(503, { error: 'The inbox is full right now' })
+  if (!(await repo.hitRateLimit(`feedback:${client}`, now, HOUR_MS, MAX_FEEDBACK_PER_HOUR))) return rateLimited()
+  await repo.addFeedback(message, sender, now)
+  return json(200, { ok: true })
+}
+
 /** Routes one /api request. `now` is the current time in epoch milliseconds; `client` is clientKeyFor(...) (anonymous). */
 export async function handleApi(request: Request, repo: Repository, now: number, client = 'unknown'): Promise<Response> {
   const { pathname } = new URL(request.url)
   if (pathname === '/api/sync') {
     return request.method === 'POST' ? handleSync(request, repo, now, client) : json(405, { error: 'Use POST' }, { Allow: 'POST' })
+  }
+  if (pathname === '/api/feedback') {
+    return request.method === 'POST' ? handleFeedback(request, repo, now, client) : json(405, { error: 'Use POST' }, { Allow: 'POST' })
   }
   if (pathname === '/api/device') {
     return request.method === 'DELETE' ? handleDelete(request, repo) : json(405, { error: 'Use DELETE' }, { Allow: 'DELETE' })

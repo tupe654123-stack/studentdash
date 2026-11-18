@@ -193,6 +193,39 @@ describe('POST /api/sync', () => {
   })
 })
 
+describe('POST /api/feedback', () => {
+  const send = (repo: Repository, body: unknown, client = 'c1', now = NOW) => handleApi(post(body, '/api/feedback'), repo, now, client)
+
+  it('stores a short message, with the name the friend typed (optional)', async () => {
+    const repo = memoryRepository()
+    expect((await send(repo, { message: '  האפליקציה מעולה  ', sender: ' דנה ' })).status).toBe(200)
+    expect((await repo.listFeedback(5))[0]).toMatchObject({ message: 'האפליקציה מעולה', sender: 'דנה' })
+    expect((await send(repo, { message: 'בלי שם' })).status).toBe(200)
+  })
+
+  it('refuses empty, too long or malformed messages', async () => {
+    const repo = memoryRepository()
+    expect((await send(repo, { message: '   ' })).status).toBe(400)
+    expect((await send(repo, { message: 'x'.repeat(501) })).status).toBe(400)
+    expect((await send(repo, { message: 'x', sender: 'y'.repeat(41) })).status).toBe(400)
+    expect((await send(repo, { message: 5 })).status).toBe(400)
+    expect(await repo.countFeedback()).toBe(0)
+  })
+
+  it('allows five messages an hour per client', async () => {
+    const repo = memoryRepository()
+    for (let index = 0; index < 5; index += 1) expect((await send(repo, { message: `m${index}` })).status).toBe(200)
+    expect((await send(repo, { message: 'one more' })).status).toBe(429)
+    expect((await send(repo, { message: 'other client' }, 'c2')).status).toBe(200)
+  })
+
+  it('stops accepting when the inbox is full', async () => {
+    const repo = memoryRepository()
+    for (let index = 0; index < 1000; index += 1) await repo.addFeedback('x', '', NOW)
+    expect((await send(repo, { message: 'late' })).status).toBe(503)
+  })
+})
+
 describe('DELETE /api/device', () => {
   const remove = (repo: Repository, body: unknown) => handleApi(post(body, '/api/device', 'DELETE'), repo, NOW)
 

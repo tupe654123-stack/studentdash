@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { parseReminderPayload } from '../src/domain/reminders'
-import { DEFAULT_BATCH, DEVICE_RETENTION_DAYS, isCleanupTime, runCleanup, runCron } from './cron'
+import { DEFAULT_BATCH, DEVICE_RETENTION_DAYS, isCleanupTime, runAnnouncements, runCleanup, runCron } from './cron'
 import { memoryRepository, type Repository } from './repository'
 import { deviceRow } from './testSupport'
 import type { ReminderRow } from './types'
@@ -201,3 +201,53 @@ describe('isCleanupTime', () => {
     expect(isCleanupTime(Date.parse('2026-11-22T04:00:00Z'))).toBe(false)
   })
 })
+
+describe('runAnnouncements', () => {
+  it('sends the newest announcement once to every phone that opted in, and to nobody else', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'yes1', { announcements: true })
+    await addDevice(repo, 'yes2', { announcements: true })
+    await addDevice(repo, 'no', { announcements: false })
+    await repo.addAnnouncement('גרסה חדשה', 'סגור ופתח', NOW)
+    const { send, calls } = fakeSend()
+    expect(await runAnnouncements(repo, VAPID, fetch, NOW, { send })).toMatchObject({ sent: 2 })
+    expect(JSON.parse(new TextDecoder().decode(calls[0].payload))).toEqual({ v: 1, kind: 'announcement', title: 'גרסה חדשה', body: 'סגור ופתח' })
+    expect(await runAnnouncements(repo, VAPID, fetch, NOW + 60_000, { send })).toMatchObject({ sent: 0 })
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  it('does nothing when there is no announcement', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'd1', { announcements: true })
+    const { send } = fakeSend()
+    expect(await runAnnouncements(repo, VAPID, fetch, NOW, { send })).toMatchObject({ sent: 0 })
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('handles only a few phones per run', async () => {
+    const repo = memoryRepository()
+    for (let index = 0; index < 5; index += 1) await addDevice(repo, `d${index}`, { announcements: true })
+    await repo.addAnnouncement('כ', 'ג', NOW)
+    const { send } = fakeSend()
+    await runAnnouncements(repo, VAPID, fetch, NOW, { send, batch: 2 })
+    expect(send).toHaveBeenCalledTimes(2)
+    await runAnnouncements(repo, VAPID, fetch, NOW + 1, { send, batch: 2 })
+    await runAnnouncements(repo, VAPID, fetch, NOW + 2, { send, batch: 2 })
+    expect(send).toHaveBeenCalledTimes(5)
+  })
+
+  it('forgets a phone that is gone, and gives the announcement back after a temporary failure', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'gone', { announcements: true })
+    await repo.addAnnouncement('כ', 'ג', NOW)
+    expect(await runAnnouncements(repo, VAPID, fetch, NOW, { send: fakeSend('gone').send })).toMatchObject({ removed: 1 })
+    expect(await repo.findDevice('gone')).toBeUndefined()
+
+    const repo2 = memoryRepository()
+    await addDevice(repo2, 'late', { announcements: true })
+    await repo2.addAnnouncement('כ', 'ג', NOW)
+    expect(await runAnnouncements(repo2, VAPID, fetch, NOW, { send: fakeSend('retry').send })).toMatchObject({ retried: 1 })
+    expect(await runAnnouncements(repo2, VAPID, fetch, NOW + 1, { send: fakeSend('ok').send })).toMatchObject({ sent: 1 })
+  })
+})
+

@@ -2,8 +2,9 @@
 //   - requests to /api/* go to the reminders API (api.ts),
 //   - everything else is the app itself, served from the built files (the ASSETS binding),
 //   - the cron trigger (every minute) sends the daily notifications (cron.ts).
+import { handleAdmin } from './admin'
 import { MAX_API_REQUESTS_PER_HOUR, clientKeyFor, handleApi, rateLimited } from './api'
-import { isCleanupTime, runCleanup, runCron } from './cron'
+import { isCleanupTime, runAnnouncements, runCleanup, runCron } from './cron'
 import { d1Repository, type Repository } from './repository'
 import type { Env } from './types'
 
@@ -36,6 +37,10 @@ export default {
       const now = Date.now()
       const client = await clientKeyFor(request, now, env.RATE_LIMIT_SALT)
       if (!(await withinAllowance(repo, client, now))) return rateLimited()
+      if (new URL(request.url).pathname.startsWith('/api/admin')) {
+        const vapid = { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY }
+        return await handleAdmin(request, repo, now, client, { adminKeyHash: env.ADMIN_KEY_HASH, vapid, fetchImpl: fetch })
+      }
       return await handleApi(request, repo, now, client)
     } catch (error) {
       // The details go to the server log only (never the request body, which holds the device secret).
@@ -58,8 +63,13 @@ export default {
           const removed = await runCleanup(repo, now)
           if (removed > 0) console.info('Reminders cleanup removed phones:', removed)
         }
+        await repo.setMeta('cron_last_run', String(now))
         const result = await runCron(repo, vapid, fetch, now)
         if (result.sent + result.removed + result.retried > 0) console.info('Reminders cron:', JSON.stringify(result))
+        else {
+          const announced = await runAnnouncements(repo, vapid, fetch, now)
+          if (announced.sent + announced.removed + announced.retried > 0) console.info('Announcements:', JSON.stringify(announced))
+        }
       })().catch((error: unknown) => console.error('Reminders cron failed:', error instanceof Error ? error.message : 'unknown error')),
     )
   },
