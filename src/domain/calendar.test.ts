@@ -112,6 +112,72 @@ describe('buildCalendarIcs: exams', () => {
   })
 })
 
+describe('buildCalendarIcs: one-time changes, makeup classes and breaks', () => {
+  const monday = (text: string) => events(text).find((event) => event.includes('SUMMARY:מבני נתונים') && event.some((line) => line.startsWith('RRULE')))!
+  const withChanges = (extra: Partial<AppData>): AppData => ({ ...BASE, ...extra })
+
+  it('a class without changes has no EXDATE', () => {
+    expect(monday(ics()).some((line) => line.startsWith('EXDATE'))).toBe(false)
+  })
+
+  it('a cancelled date is left out of the repeating class (EXDATE at the class start time)', () => {
+    const text = ics(withChanges({ exceptions: [{ courseId: 'c1', weekday: 1, start: '09:00', date: '2026-11-16', kind: 'cancelled' }] }))
+    expect(monday(text)).toContain('EXDATE:20261116T090000')
+  })
+
+  it('several left-out dates are listed together, in date order', () => {
+    const text = ics(
+      withChanges({
+        exceptions: [
+          { courseId: 'c1', weekday: 1, start: '09:00', date: '2026-11-23', kind: 'cancelled' },
+          { courseId: 'c1', weekday: 1, start: '09:00', date: '2026-11-16', kind: 'cancelled' },
+        ],
+      }),
+    )
+    expect(monday(text)).toContain('EXDATE:20261116T090000,20261123T090000')
+  })
+
+  it('a class moved to another room is left out of the repeating class and added once with the new place', () => {
+    const text = ics(withChanges({ exceptions: [{ courseId: 'c1', weekday: 1, start: '09:00', date: '2026-11-16', kind: 'changed', room: '301' }] }))
+    expect(monday(text)).toContain('EXDATE:20261116T090000')
+    const moved = events(text).find((event) => event.includes('DTSTART:20261116T090000'))!
+    expect(moved).toContain('SUMMARY:מבני נתונים')
+    expect(moved).toContain('DTEND:20261116T103000')
+    expect(moved).toContain('LOCATION:כיתה 301\\, בניין B')
+    expect(moved.some((line) => line.startsWith('RRULE'))).toBe(false)
+  })
+
+  it('every class day inside a break is left out, and days of the break outside the semester are ignored', () => {
+    const text = ics(withChanges({ breaks: [{ from: '2026-12-06', to: '2026-12-14', label: 'חנוכה' }] }))
+    expect(monday(text)).toContain('EXDATE:20261207T090000,20261214T090000')
+    const sunday = events(text).find((event) => event.includes('SUMMARY:אלגברה\\, ליניארית\\; א'))!
+    expect(sunday).toContain('EXDATE:20261206T120000,20261213T120000')
+    const outside = ics(withChanges({ breaks: [{ from: '2025-01-01', to: '2025-01-31', label: 'שנה שעברה' }, { from: '2027-03-01', to: '2027-03-31', label: 'אחרי הסמסטר' }] }))
+    expect(monday(outside).some((line) => line.startsWith('EXDATE'))).toBe(false)
+  })
+
+  it('a makeup class is its own one-time event with its place', () => {
+    const text = ics(withChanges({ extraClasses: [{ id: 'x1', courseId: 'c1', date: '2026-11-27', start: '09:00', end: '11:00', room: '204', building: 'B' }] }))
+    const makeup = events(text).find((event) => event.includes('UID:extra-x1@studentdash'))!
+    expect(makeup).toContain('SUMMARY:מבני נתונים')
+    expect(makeup).toContain('DTSTART:20261127T090000')
+    expect(makeup).toContain('DTEND:20261127T110000')
+    expect(makeup).toContain('LOCATION:כיתה 204\\, בניין B')
+  })
+
+  it('the single-assignment file holds no makeup classes', () => {
+    const data = withChanges({ extraClasses: [{ id: 'x1', courseId: 'c1', date: '2026-11-27', start: '09:00', end: '11:00' }] })
+    const text = buildAssignmentIcs(data, { ...data.assignments[0]! }, NOW)
+    expect(text).not.toContain('extra-x1')
+  })
+
+  it('still never has a line longer than 75 bytes', () => {
+    const many = withChanges({ breaks: [{ from: '2026-11-01', to: '2027-01-20', label: 'חופשה ארוכה' }] })
+    const encoder = new TextEncoder()
+    for (const line of ics(many).split('\r\n')) expect(encoder.encode(line).length).toBeLessThanOrEqual(75)
+  })
+})
+
 describe('buildCalendarIcs: assignments', () => {
   it('adds open assignments at their due time with the link, and skips done ones', () => {
     const text = ics()

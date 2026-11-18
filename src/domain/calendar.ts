@@ -1,12 +1,14 @@
 // Turns the app's data into an iCalendar (.ics) file that the iPhone Calendar app (and Google Calendar) can import.
 // Pure: nothing here reads the clock; the time of export is passed in.
-//   - every class becomes ONE weekly repeating event until the end of the semester,
+//   - every class becomes ONE weekly repeating event until the end of the semester; dates that are cancelled, moved or
+//     inside a break are left out of it (EXDATE), a moved class is added once with its new place,
+//   - every makeup class becomes its own one-time event,
 //   - every exam becomes an event (all-day when the exam has no start time),
 //   - every open assignment becomes an event at its due time,
 //   - every personal event the user added becomes an event (all day when it has no start time).
 // Times are written as local ("floating") times, so they stay 10:00 whatever the phone's time zone setting says.
 import { parseLocalDate } from './time'
-import type { AppData, Assignment, ClassMeeting, Course, Exam, PersonalEvent } from './types'
+import type { AppData, Assignment, ClassException, ClassMeeting, Course, Exam, ExtraClass, PersonalEvent } from './types'
 
 const LINE_BREAK = '\r\n'
 const MAX_LINE_BYTES = 75
@@ -90,15 +92,75 @@ function firstLesson(start: Date, weekday: number): Date {
   return new Date(start.getFullYear(), start.getMonth(), start.getDate() + shift)
 }
 
-function classEvent(stamp: string, meeting: ClassMeeting, course: Course, semesterStart: Date, semesterEnd: Date): string[] {
+/** "2026-11-16" for a local day (the same form the data uses for dates). */
+function isoDate(date: Date): string {
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
+}
+
+/** The repeating class's own dates (ISO) that must not happen: cancelled, moved, or inside a break. Sorted, no duplicates. */
+function leftOutDates(data: AppData, meeting: ClassMeeting, first: Date, semesterEnd: Date): string[] {
+  const left = new Set(
+    data.exceptions.filter((item) => isSameClass(item, meeting)).map((item) => item.date),
+  )
+  if (data.breaks.length > 0) {
+    for (let day = first; day <= semesterEnd; day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 7)) {
+      const iso = isoDate(day)
+      if (data.breaks.some((item) => item.from <= iso && iso <= item.to)) left.add(iso)
+    }
+  }
+  return [...left].sort()
+}
+
+function isSameClass(item: ClassException, meeting: ClassMeeting): boolean {
+  return item.courseId === meeting.courseId && item.weekday === meeting.weekday && item.start === meeting.start
+}
+
+function classEvent(stamp: string, data: AppData, meeting: ClassMeeting, course: Course, semesterStart: Date, semesterEnd: Date): string[] {
   const first = firstLesson(semesterStart, meeting.weekday)
   if (first > semesterEnd) return []
   const location = placeText(meeting.room, meeting.building)
+  const leftOut = leftOutDates(data, meeting, first, semesterEnd)
   return event(stamp, `class-${meeting.courseId}-${meeting.weekday}-${meeting.start.replace(':', '')}`, [
     `SUMMARY:${escapeText(course.name)}`,
     `DTSTART:${localDateTime(first, meeting.start)}`,
     `DTEND:${localDateTime(first, meeting.end)}`,
     `RRULE:FREQ=WEEKLY;UNTIL=${dateStamp(semesterEnd)}T235959`,
+    ...(leftOut.length > 0 ? [`EXDATE:${leftOut.map((iso) => localDateTime(parseLocalDate(iso), meeting.start)).join(',')}`] : []),
+    ...(location ? [`LOCATION:${escapeText(location)}`] : []),
+    `DESCRIPTION:${escapeText(course.code)}`,
+  ])
+}
+
+/** A class moved to another room (or building) on one date: its own one-time event. */
+function movedClassEvents(stamp: string, data: AppData, courseById: Map<string, Course>): string[] {
+  const lines: string[] = []
+  for (const change of data.exceptions) {
+    if (change.kind !== 'changed') continue
+    const meeting = data.meetings.find((item) => isSameClass(change, item))
+    const course = courseById.get(change.courseId)
+    if (!meeting || !course) continue
+    const day = parseLocalDate(change.date)
+    const location = placeText(change.room ?? meeting.room, change.building ?? meeting.building)
+    lines.push(
+      ...event(stamp, `moved-${change.courseId}-${change.weekday}-${change.start.replace(':', '')}-${change.date}`, [
+        `SUMMARY:${escapeText(course.name)}`,
+        `DTSTART:${localDateTime(day, meeting.start)}`,
+        `DTEND:${localDateTime(day, meeting.end)}`,
+        ...(location ? [`LOCATION:${escapeText(location)}`] : []),
+        `DESCRIPTION:${escapeText(course.code)}`,
+      ]),
+    )
+  }
+  return lines
+}
+
+function extraClassEvent(stamp: string, extra: ExtraClass, course: Course): string[] {
+  const day = parseLocalDate(extra.date)
+  const location = placeText(extra.room, extra.building)
+  return event(stamp, `extra-${extra.id}`, [
+    `SUMMARY:${escapeText(course.name)}`,
+    `DTSTART:${localDateTime(day, extra.start)}`,
+    `DTEND:${localDateTime(day, extra.end)}`,
     ...(location ? [`LOCATION:${escapeText(location)}`] : []),
     `DESCRIPTION:${escapeText(course.code)}`,
   ])
@@ -138,7 +200,12 @@ export function buildCalendarIcs(data: AppData, now: Date): string {
 
   for (const meeting of data.meetings) {
     const course = courseById.get(meeting.courseId)
-    if (course) body.push(...classEvent(stamp, meeting, course, semesterStart, semesterEnd))
+    if (course) body.push(...classEvent(stamp, data, meeting, course, semesterStart, semesterEnd))
+  }
+  body.push(...movedClassEvents(stamp, data, courseById))
+  for (const extra of data.extraClasses) {
+    const course = courseById.get(extra.courseId)
+    if (course) body.push(...extraClassEvent(stamp, extra, course))
   }
   for (const exam of data.exams) {
     const course = courseById.get(exam.courseId)
@@ -180,5 +247,5 @@ export function buildCalendarIcs(data: AppData, now: Date): string {
 
 /** A calendar file with just one assignment (with its reminder), for the "add to calendar" button on a task. */
 export function buildAssignmentIcs(data: AppData, assignment: Assignment, now: Date): string {
-  return buildCalendarIcs({ ...data, meetings: [], exams: [], personalEvents: [], assignments: [{ ...assignment, done: false }] }, now)
+  return buildCalendarIcs({ ...data, meetings: [], exceptions: [], extraClasses: [], breaks: [], exams: [], personalEvents: [], assignments: [{ ...assignment, done: false }] }, now)
 }
