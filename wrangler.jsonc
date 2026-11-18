@@ -2,8 +2,21 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "unidash",
   "compatibility_date": "2026-11-17",
+  // The Worker (worker/index.ts) serves the reminders API under /api/* and runs the daily-notification job every minute.
+  // Everything else is the built app, served from dist.
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "unidash", "database_id": "4e6f37bf-3c50-4d6e-9b4e-f97496cc48fa" }],
+  "triggers": { "crons": ["* * * * *"] },
+  // The public half of the push key and a contact for the push services (a web address, not a personal email).
+  // The private half is a secret (VAPID_PRIVATE_KEY), set with `wrangler secret put`, never in this file.
+  "vars": {
+    "VAPID_PUBLIC_KEY": "BPiEn-3Q_T0n9gwPVwuGP3lpPKF8DAvEoHdM6_C0SgKXMOGF-aaiBPl6EZg8ZCgA2YrxeXjqWkJbHI6StcK6gv4",
+    "VAPID_SUBJECT": "https://github.com/tupe654123-stack"
   }
 }
