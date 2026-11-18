@@ -160,6 +160,59 @@ describe('parseAppData: room and building are optional on a class', () => {
   })
 })
 
+describe('parseAppData: one-time changes and breaks', () => {
+  const add = (extra: Record<string, unknown>) => (d: Raw) => Object.assign(d, extra)
+  const exception = { courseId: 'ds', weekday: 1, start: '09:00', date: '2026-11-16', kind: 'cancelled' }
+
+  it('older data without these lists loads with empty lists', () => {
+    const result = parseAppData(seed)
+    expect(result.ok && result.data.exceptions).toEqual([])
+    expect(result.ok && result.data.extraClasses).toEqual([])
+    expect(result.ok && result.data.breaks).toEqual([])
+  })
+
+  it('accepts a cancelled class, a class moved to another room, a makeup class and a break', () => {
+    const result = parseAppData(
+      changed(
+        add({
+          exceptions: [exception, { ...exception, date: '2026-11-23', kind: 'changed', room: '301', building: 'C' }],
+          extraClasses: [{ id: 'x1', courseId: 'ds', date: '2026-11-27', start: '09:00', end: '11:00', room: '204' }],
+          breaks: [{ from: '2026-12-07', to: '2026-12-14', label: 'חנוכה' }],
+        }),
+      ),
+    )
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.data.exceptions).toHaveLength(2)
+      expect(result.data.extraClasses[0]).toMatchObject({ id: 'x1', start: '09:00' })
+      expect(result.data.breaks).toEqual([{ from: '2026-12-07', to: '2026-12-14', label: 'חנוכה' }])
+    }
+  })
+
+  it('refuses a change for an unknown course, a date that does not exist or a made-up kind', () => {
+    expectInvalid(changed(add({ exceptions: [{ ...exception, courseId: 'nope' }] })), 'courseId')
+    expectInvalid(changed(add({ exceptions: [{ ...exception, date: '2026-11-31' }] })), 'date')
+    expectInvalid(changed(add({ exceptions: [{ ...exception, kind: 'surprise' }] })), 'kind')
+  })
+
+  it('a changed class needs a new room or building', () => {
+    expectInvalid(changed(add({ exceptions: [{ ...exception, kind: 'changed' }] })), 'room or building')
+  })
+
+  it('a makeup class needs times in order, and a break needs dates in order and a label', () => {
+    const extra = { id: 'x1', courseId: 'ds', date: '2026-11-27', start: '11:00', end: '09:00' }
+    expectInvalid(changed(add({ extraClasses: [extra] })), 'start')
+    expectInvalid(changed(add({ breaks: [{ from: '2026-12-14', to: '2026-12-07', label: 'חנוכה' }] })), 'from')
+    expectInvalid(changed(add({ breaks: [{ from: '2026-12-07', to: '2026-12-14', label: '' }] })), 'label')
+  })
+
+  it('refuses two makeup classes with the same id and lists past the limit', () => {
+    const extra = { id: 'x1', courseId: 'ds', date: '2026-11-27', start: '09:00', end: '11:00' }
+    expectInvalid(changed(add({ extraClasses: [extra, extra] })), 'extraClasses')
+    expectInvalid(changed(add({ exceptions: Array.from({ length: 501 }, () => exception) })), 'exceptions')
+  })
+})
+
 describe('parseAppData: list sizes', () => {
   const manyAssignments = (count: number) => (d: Raw) => {
     d.assignments = Array.from({ length: count }, (_, index) => ({ ...d.assignments[0], id: `bulk-${index}` }))

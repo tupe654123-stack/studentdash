@@ -24,6 +24,42 @@ export interface ClassMeeting {
   building?: Building
 }
 
+/**
+ * A one-time change to one date of a repeating class (found by course, weekday and start time):
+ * cancelled that day, or held in another room or building.
+ */
+export interface ClassException {
+  courseId: string
+  weekday: ClassMeeting['weekday']
+  /** "HH:mm": the start of the repeating class this change applies to. */
+  start: string
+  /** "YYYY-MM-DD" of the day it applies to. */
+  date: string
+  kind: 'cancelled' | 'changed'
+  /** For "changed": the new place (at least one of the two). */
+  room?: string
+  building?: Building
+}
+
+/** An extra one-time class, for example a makeup lesson. */
+export interface ExtraClass {
+  id: string
+  courseId: string
+  /** "YYYY-MM-DD" */
+  date: string
+  start: string
+  end: string
+  room?: string
+  building?: Building
+}
+
+/** A period with no classes, for example a holiday. Both dates count. */
+export interface Break {
+  from: string
+  to: string
+  label: string
+}
+
 /** ISO dates "YYYY-MM-DD". Meetings repeat weekly inside this range, both ends included. */
 export interface Semester {
   start: string
@@ -96,4 +132,8 @@ export interface AppData {
   assignments: Assignment[]
   /** Added by hand. Older saved data has none: it loads as an empty list. */
   personalEvents: PersonalEvent[]
+  /** One-time changes to repeating classes. Older saved data has none: it loads as an empty list. */
+  exceptions: ClassException[]
+  extraClasses: ExtraClass[]
+  breaks: Break[]
 }

@@ -26,6 +26,9 @@ const BASE: AppData = {
     { id: 'p1', title: 'פגישה עם מרצה', date: '2026-11-24', start: '14:00', end: '15:00', note: 'חדר 12, קומה 2' },
     { id: 'p2', title: 'יום הולדת', date: '2026-12-01' },
   ],
+  exceptions: [],
+  extraClasses: [],
+  breaks: [],
   assignments: [
     { id: 'a1', courseId: 'c1', title: 'תרגיל 1', due: '2026-11-23T23:59:00', done: false, source: 'manual', url: 'https://moodle.example/a1' },
     { id: 'a2', courseId: 'c1', title: 'תרגיל 0', due: '2026-11-09T23:59:00', done: true, source: 'manual' },
@@ -128,7 +131,7 @@ describe('buildCalendarIcs: stamps', () => {
   })
 
   it('exports an empty calendar (no events) when there is nothing to add', () => {
-    const empty = { ...BASE, meetings: [], exams: [], assignments: [], personalEvents: [] }
+    const empty = { ...BASE, meetings: [], exams: [], assignments: [], personalEvents: [], exceptions: [], extraClasses: [], breaks: [] }
     expect(events(ics(empty))).toHaveLength(0)
     expect(ics(empty)).toContain('BEGIN:VCALENDAR')
   })

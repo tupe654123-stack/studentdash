@@ -4,7 +4,7 @@
 import { sanitizePreferences } from '../domain/preferences'
 import { MAX_LINK_LENGTH, isWebLink } from '../domain/links'
 import { MAX_LIST_ITEMS, MAX_TEXT_LENGTH, MAX_USER_ITEMS } from '../domain/limits'
-import type { AppData, Assignment, ClassMeeting, Course, Exam, PersonalEvent, Semester } from '../domain/types'
+import type { AppData, Assignment, Break, ClassException, ClassMeeting, Course, Exam, ExtraClass, PersonalEvent, Semester } from '../domain/types'
 import { isRecord } from './guards'
 import { CURRENT_SCHEMA_VERSION, migrate } from './migrate'
 
@@ -14,11 +14,14 @@ const MAX_TEXT = MAX_TEXT_LENGTH
 const MAX_NOTE = 1000
 /** The longest reminder we accept: 30 days, in minutes. */
 const MAX_REMIND_MINUTES = 30 * 24 * 60
+/** Lists that older saved data does not have. */
+const OPTIONAL_LISTS = ['personalEvents', 'exceptions', 'extraClasses', 'breaks']
 const COLOR = /^#[0-9A-Fa-f]{6}$/
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const DATETIME = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/
 const BUILDINGS = ['A', 'B', 'C'] as const
+const EXCEPTION_KINDS = ['cancelled', 'changed'] as const
 const MOEDS = ['A', 'B'] as const
 const SOURCES = ['manual', 'ical'] as const
 
@@ -84,7 +87,7 @@ function optional<T>(src: Source, key: string, read: () => T | undefined): T | u
 
 function readList(src: Source, key: string, errors: string[], max = MAX_LIST_ITEMS): unknown[] {
   const value = src[key]
-  if (value === undefined && key === 'personalEvents') return [] // older data has none: not an error
+  if (value === undefined && OPTIONAL_LISTS.includes(key)) return [] // older data has none: not an error
   if (!Array.isArray(value)) {
     errors.push(`${key}: expected a list`)
     return []
@@ -188,6 +191,59 @@ function parseAssignment(raw: unknown, path: string, courseIds: Set<string>, err
   }
 }
 
+function parseException(raw: unknown, path: string, courseIds: Set<string>, errors: string[]): ClassException | undefined {
+  if (!isRecord(raw)) return void errors.push(`${path}: expected an object`)
+  const courseId = readText(raw, 'courseId', path, errors)
+  if (courseId !== undefined && !courseIds.has(courseId)) errors.push(`${path}.courseId: unknown course "${courseId}"`)
+  const weekday = raw.weekday
+  const weekdayOk = typeof weekday === 'number' && Number.isInteger(weekday) && weekday >= 0 && weekday <= 6
+  if (!weekdayOk) errors.push(`${path}.weekday: expected a whole number 0-6 (0 = Sunday)`)
+  const start = readMatching(raw, 'start', path, errors, TIME, 'a time like 09:00')
+  const date = readDate(raw, 'date', path, errors)
+  const kind = readChoice(raw, 'kind', path, errors, EXCEPTION_KINDS)
+  const room = optional(raw, 'room', () => readText(raw, 'room', path, errors))
+  const building = optional(raw, 'building', () => readChoice(raw, 'building', path, errors, BUILDINGS))
+  const placeOk = (raw.room === undefined || room !== undefined) && (raw.building === undefined || building !== undefined)
+  if (kind === 'changed' && room === undefined && building === undefined) errors.push(`${path}: a changed class needs a room or building`)
+  if (!courseId || !courseIds.has(courseId) || !weekdayOk || !start || !date || !kind || !placeOk) return undefined
+  if (kind === 'changed' && room === undefined && building === undefined) return undefined
+  return {
+    courseId,
+    weekday: weekday as ClassException['weekday'],
+    start,
+    date,
+    kind,
+    ...(room !== undefined && { room }),
+    ...(building !== undefined && { building }),
+  }
+}
+
+function parseExtraClass(raw: unknown, path: string, courseIds: Set<string>, errors: string[]): ExtraClass | undefined {
+  if (!isRecord(raw)) return void errors.push(`${path}: expected an object`)
+  const id = readText(raw, 'id', path, errors)
+  const courseId = readText(raw, 'courseId', path, errors)
+  if (courseId !== undefined && !courseIds.has(courseId)) errors.push(`${path}.courseId: unknown course "${courseId}"`)
+  const date = readDate(raw, 'date', path, errors)
+  const start = readMatching(raw, 'start', path, errors, TIME, 'a time like 09:00')
+  const end = readMatching(raw, 'end', path, errors, TIME, 'a time like 11:00')
+  if (start && end && start >= end) errors.push(`${path}.start: must be earlier than end`)
+  const room = optional(raw, 'room', () => readText(raw, 'room', path, errors))
+  const building = optional(raw, 'building', () => readChoice(raw, 'building', path, errors, BUILDINGS))
+  const placeOk = (raw.room === undefined || room !== undefined) && (raw.building === undefined || building !== undefined)
+  if (!id || !courseId || !courseIds.has(courseId) || !date || !start || !end || start >= end || !placeOk) return undefined
+  return { id, courseId, date, start, end, ...(room !== undefined && { room }), ...(building !== undefined && { building }) }
+}
+
+function parseBreak(raw: unknown, path: string, errors: string[]): Break | undefined {
+  if (!isRecord(raw)) return void errors.push(`${path}: expected an object`)
+  const from = readDate(raw, 'from', path, errors)
+  const to = readDate(raw, 'to', path, errors)
+  const label = readText(raw, 'label', path, errors)
+  if (from && to && from > to) errors.push(`${path}.from: must not be later than "to"`)
+  if (!from || !to || !label || from > to) return undefined
+  return { from, to, label }
+}
+
 function parsePersonalEvent(raw: unknown, path: string, errors: string[]): PersonalEvent | undefined {
   if (!isRecord(raw)) return void errors.push(`${path}: expected an object`)
   const id = readText(raw, 'id', path, errors)
@@ -244,6 +300,10 @@ export function parseAppData(input: unknown): ParseResult {
   const exams = parseAll(readList(raw, 'exams', errors), (r, p) => parseExam(r, p, courseIds, errors), 'exams')
   const assignments = parseAll(readList(raw, 'assignments', errors, MAX_USER_ITEMS), (r, p) => parseAssignment(r, p, courseIds, errors), 'assignments')
   const personalEvents = parseAll(readList(raw, 'personalEvents', errors, MAX_USER_ITEMS), (r, p) => parsePersonalEvent(r, p, errors), 'personalEvents')
+  const exceptions = parseAll(readList(raw, 'exceptions', errors), (r, p) => parseException(r, p, courseIds, errors), 'exceptions')
+  const extraClasses = parseAll(readList(raw, 'extraClasses', errors), (r, p) => parseExtraClass(r, p, courseIds, errors), 'extraClasses')
+  const breaks = parseAll(readList(raw, 'breaks', errors), (r, p) => parseBreak(r, p, errors), 'breaks')
+  checkUniqueIds(extraClasses, 'extraClasses', errors)
   checkUniqueIds(courses, 'courses', errors)
   checkUniqueIds(exams, 'exams', errors)
   checkUniqueIds(assignments, 'assignments', errors)
@@ -254,5 +314,5 @@ export function parseAppData(input: unknown): ParseResult {
   }
   // Preferences never reject a file: each bad value just falls back to its default.
   const preferences = sanitizePreferences(raw.preferences)
-  return { ok: true, data: { schemaVersion: 2, preferences, isSample, semester, courses, meetings, exams, assignments, personalEvents } }
+  return { ok: true, data: { schemaVersion: 2, preferences, isSample, semester, courses, meetings, exams, assignments, personalEvents, exceptions, extraClasses, breaks } }
 }

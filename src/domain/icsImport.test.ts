@@ -76,6 +76,9 @@ describe('parseIcs: reading events', () => {
       meetings: [], exams: [],
       assignments: [{ id: 'a1', courseId: 'ds', title: 'תרגיל 1', due: '2026-11-23T23:59:00', done: false, source: 'manual', url: 'https://moodle.example/a1' }],
       personalEvents: [{ id: 'p1', title: 'פגישה', date: '2026-11-24', start: '14:00', end: '15:00' }],
+      exceptions: [],
+      extraClasses: [],
+      breaks: [],
     }
     const { events } = parseIcs(buildCalendarIcs(data, d(2026, 11, 16, 8, 0)))
     expect(events.map((e) => e.summary).sort()).toEqual(['הגשה: תרגיל 1', 'פגישה'])

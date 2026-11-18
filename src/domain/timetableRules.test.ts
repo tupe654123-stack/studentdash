@@ -14,6 +14,9 @@ const data = (): AppData =>
     exams: EXAMS,
     assignments: ASSIGNMENTS,
     personalEvents: [],
+    exceptions: [],
+    extraClasses: [],
+    breaks: [],
     preferences: { mode: 'auto', palette: 'ocean', motion: 'full' },
   } as AppData)
 
