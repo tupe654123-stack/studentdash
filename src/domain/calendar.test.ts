@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCalendarIcs, foldLine } from './calendar'
+import { buildAssignmentIcs, buildCalendarIcs, foldLine } from './calendar'
 import { d } from './fixtures'
 import type { AppData } from './types'
 
@@ -166,5 +166,45 @@ describe('buildCalendarIcs: personal events', () => {
     const event = events(ics()).find((e) => e.some((line) => line.startsWith('SUMMARY:יום הולדת')))!
     expect(event).toContain('DTSTART;VALUE=DATE:20261201')
     expect(event).toContain('DTEND;VALUE=DATE:20261202')
+  })
+})
+
+describe('reminders on assignments', () => {
+  const triggerOf = (remindMinutes?: number) => {
+    const data = { ...BASE, assignments: [{ ...BASE.assignments[0], ...(remindMinutes === undefined ? {} : { remindMinutes }) }] }
+    const event = events(ics(data)).find((e) => e.some((line) => line.startsWith('SUMMARY:הגשה')))!
+    return event.filter((line) => line.startsWith('TRIGGER:'))
+  }
+
+  it('uses the chosen time before the due date', () => {
+    expect(triggerOf(180)).toEqual(['TRIGGER:-PT3H'])
+    expect(triggerOf(60)).toEqual(['TRIGGER:-PT1H'])
+    expect(triggerOf(2880)).toEqual(['TRIGGER:-P2D'])
+    expect(triggerOf(10080)).toEqual(['TRIGGER:-P7D'])
+    expect(triggerOf(45)).toEqual(['TRIGGER:-PT45M'])
+  })
+
+  it('adds no reminder at all when the user chose "no reminder" (0)', () => {
+    expect(triggerOf(0)).toEqual([])
+  })
+
+  it('keeps the old default of one day before when nothing was chosen', () => {
+    expect(triggerOf(undefined)).toEqual(['TRIGGER:-P1D'])
+  })
+})
+
+describe('buildAssignmentIcs', () => {
+  it('makes a calendar file with just that assignment (so one task can be added to the Calendar app)', () => {
+    const text = buildAssignmentIcs(BASE, BASE.assignments[0], NOW)
+    const found = events(text)
+    expect(found).toHaveLength(1)
+    expect(found[0]).toContain('DTSTART:20261123T235900')
+    expect(found[0]).toContain('TRIGGER:-P1D')
+    expect(text.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true)
+  })
+
+  it('returns an empty calendar for an assignment whose course is unknown', () => {
+    const lost = { ...BASE.assignments[0], courseId: 'nope' }
+    expect(events(buildAssignmentIcs(BASE, lost, NOW))).toHaveLength(0)
   })
 })

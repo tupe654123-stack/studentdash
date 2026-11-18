@@ -6,7 +6,7 @@
 //   - every personal event the user added becomes an event (all day when it has no start time).
 // Times are written as local ("floating") times, so they stay 10:00 whatever the phone's time zone setting says.
 import { parseLocalDate } from './time'
-import type { AppData, ClassMeeting, Course, Exam, PersonalEvent } from './types'
+import type { AppData, Assignment, ClassMeeting, Course, Exam, PersonalEvent } from './types'
 
 const LINE_BREAK = '\r\n'
 const MAX_LINE_BYTES = 75
@@ -64,10 +64,24 @@ function placeText(room: string | undefined, building: string | undefined): stri
   return parts.length > 0 ? parts.join(', ') : undefined
 }
 
-const ALARM = ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:תזכורת', 'TRIGGER:-P1D', 'END:VALARM']
+/** The reminder used when the user did not choose one: one day before. */
+const DEFAULT_REMIND_MINUTES = 24 * 60
 
-function event(stamp: string, uid: string, properties: string[], withAlarm = false): string[] {
-  return ['BEGIN:VEVENT', `UID:${uid}@studentdash`, `DTSTAMP:${stamp}`, ...properties, ...(withAlarm ? ALARM : []), 'END:VEVENT']
+/** "-P2D", "-PT3H", "-PT45M": how long before the event the reminder fires. */
+function triggerBefore(minutes: number): string {
+  if (minutes % (24 * 60) === 0) return `-P${minutes / (24 * 60)}D`
+  if (minutes % 60 === 0) return `-PT${minutes / 60}H`
+  return `-PT${minutes}M`
+}
+
+function alarm(minutes: number): string[] {
+  return ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:תזכורת', `TRIGGER:${triggerBefore(minutes)}`, 'END:VALARM']
+}
+
+/** `remindMinutes`: undefined = no reminder; 0 = no reminder; otherwise minutes before. */
+function event(stamp: string, uid: string, properties: string[], remindMinutes?: number): string[] {
+  const reminder = remindMinutes !== undefined && remindMinutes > 0 ? alarm(remindMinutes) : []
+  return ['BEGIN:VEVENT', `UID:${uid}@studentdash`, `DTSTAMP:${stamp}`, ...properties, ...reminder, 'END:VEVENT']
 }
 
 /** The first day on or after the semester start that falls on the meeting's weekday. */
@@ -102,7 +116,7 @@ function examEvent(stamp: string, exam: Exam, course: Course): string[] {
     stamp,
     `exam-${exam.id}`,
     [`SUMMARY:${escapeText(`מבחן: ${course.name}${moed}`)}`, ...when, ...(location ? [`LOCATION:${escapeText(location)}`] : [])],
-    true,
+    DEFAULT_REMIND_MINUTES,
   )
 }
 
@@ -144,7 +158,7 @@ export function buildCalendarIcs(data: AppData, now: Date): string {
           `DESCRIPTION:${escapeText(course.code)}`,
           ...(link ? [`URL:${link}`] : []),
         ],
-        true,
+        assignment.remindMinutes ?? DEFAULT_REMIND_MINUTES,
       ),
     )
   }
@@ -162,4 +176,9 @@ export function buildCalendarIcs(data: AppData, now: Date): string {
     'END:VCALENDAR',
   ]
   return lines.map(foldLine).join(LINE_BREAK) + LINE_BREAK
+}
+
+/** A calendar file with just one assignment (with its reminder), for the "add to calendar" button on a task. */
+export function buildAssignmentIcs(data: AppData, assignment: Assignment, now: Date): string {
+  return buildCalendarIcs({ ...data, meetings: [], exams: [], personalEvents: [], assignments: [{ ...assignment, done: false }] }, now)
 }

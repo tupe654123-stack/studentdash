@@ -7,6 +7,17 @@ import { newId } from './newId'
 /** The time an assignment is due when the user does not pick one. */
 const DEFAULT_TIME = '23:59'
 
+/** Reminder choices: minutes before the due time (0 = no reminder). One day before is the default. */
+const REMINDERS: ReadonlyArray<readonly [number, string]> = [
+  [0, 'ללא תזכורת'],
+  [60, 'שעה לפני'],
+  [180, '3 שעות לפני'],
+  [1440, 'יום לפני'],
+  [2880, 'יומיים לפני'],
+  [10080, 'שבוע לפני'],
+]
+const DEFAULT_REMINDER = 1440
+
 interface AssignmentFormProps {
   courses: Course[]
   /** Present when editing; absent when adding. */
@@ -28,12 +39,13 @@ function check(values: { title: string; courseId: string; date: string; url: str
 
 /** Add or edit one assignment: title, course, due date and time, and an optional link. */
 export function AssignmentForm({ courses, assignment, onSave, onDelete, onClose }: AssignmentFormProps) {
-  const ids = { title: useId(), course: useId(), date: useId(), time: useId(), url: useId() }
+  const ids = { title: useId(), course: useId(), date: useId(), time: useId(), url: useId(), remind: useId() }
   const [title, setTitle] = useState(assignment?.title ?? '')
   const [courseId, setCourseId] = useState(assignment?.courseId ?? courses[0]?.id ?? '')
   const [date, setDate] = useState(assignment?.due.slice(0, 10) ?? '')
   const [time, setTime] = useState(assignment?.due.slice(11, 16) || DEFAULT_TIME)
   const [url, setUrl] = useState(assignment?.url ?? '')
+  const [remind, setRemind] = useState(String(assignment?.remindMinutes ?? DEFAULT_REMINDER))
   const [problems, setProblems] = useState<string[]>([])
 
   function submit(event: FormEvent): void {
@@ -47,6 +59,7 @@ export function AssignmentForm({ courses, assignment, onSave, onDelete, onClose 
       title: title.trim(),
       courseId,
       due: `${date}T${time || DEFAULT_TIME}:00`,
+      remindMinutes: Number(remind),
       ...(link !== '' && { url: link }),
       ...(link === '' && assignment && { url: undefined }),
     })
@@ -96,6 +109,19 @@ export function AssignmentForm({ courses, assignment, onSave, onDelete, onClose 
               </label>
               <input id={ids.time} type="time" className={styles.input} value={time} onChange={(event) => setTime(event.target.value)} />
             </div>
+          </div>
+          <div className={styles.field}>
+            <label htmlFor={ids.remind} className={styles.label}>
+              תזכורת
+            </label>
+            <select id={ids.remind} className={styles.input} value={remind} onChange={(event) => setRemind(event.target.value)}>
+              {REMINDERS.map(([minutes, label]) => (
+                <option key={minutes} value={minutes}>
+                  {label}
+                </option>
+              ))}
+              {!REMINDERS.some(([minutes]) => String(minutes) === remind) && <option value={remind}>{remind} דקות לפני</option>}
+            </select>
           </div>
           <div className={styles.field}>
             <label htmlFor={ids.url} className={styles.label}>

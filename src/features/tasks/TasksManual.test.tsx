@@ -214,3 +214,53 @@ describe('personal events', () => {
     expect(items[1]).toHaveTextContent('מאוחר')
   })
 })
+
+describe('reminders', () => {
+  it('the form offers a reminder time, defaulting to one day before', async () => {
+    setup()
+    await userEvent.click(screen.getByRole('button', { name: 'הוספת מטלה' }))
+    const select = within(dialog('מטלה חדשה')).getByLabelText('תזכורת')
+    expect(select).toHaveValue('1440')
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'ללא תזכורת',
+      'שעה לפני',
+      '3 שעות לפני',
+      'יום לפני',
+      'יומיים לפני',
+      'שבוע לפני',
+    ])
+  })
+
+  it('saves the chosen reminder, shows it again when editing, and can turn it off', async () => {
+    const { storage } = setup()
+    await userEvent.click(screen.getByRole('button', { name: 'עריכת תרגיל 1 (דוגמה)' }))
+    await userEvent.selectOptions(within(dialog('עריכת מטלה')).getByLabelText('תזכורת'), '180')
+    await userEvent.click(within(dialog('עריכת מטלה')).getByRole('button', { name: 'שמור' }))
+    expect(saved(storage).assignments[0].remindMinutes).toBe(180)
+
+    await userEvent.click(screen.getByRole('button', { name: 'עריכת תרגיל 1 (דוגמה)' }))
+    expect(within(dialog('עריכת מטלה')).getByLabelText('תזכורת')).toHaveValue('180')
+    await userEvent.selectOptions(within(dialog('עריכת מטלה')).getByLabelText('תזכורת'), '0')
+    await userEvent.click(within(dialog('עריכת מטלה')).getByRole('button', { name: 'שמור' }))
+    expect(saved(storage).assignments[0].remindMinutes).toBe(0)
+  })
+
+  it('each open task has an add-to-calendar button that hands over a calendar file with a reminder', async () => {
+    const download = vi.fn()
+    renderScreen(<TasksScreen download={download} />, { now, storage: storageWith((data) => data) })
+    await userEvent.click(screen.getByRole('button', { name: 'הוספה ליומן: תרגיל 1 (דוגמה)' }))
+    expect(download).toHaveBeenCalledTimes(1)
+    const [filename, text] = download.mock.calls[0]
+    expect(filename).toMatch(/\.ics$/)
+    expect(text).toContain('SUMMARY:הגשה: תרגיל 1 (דוגמה)')
+    expect(text).toContain('TRIGGER:-P1D')
+  })
+
+  it('a finished task has no add-to-calendar button', () => {
+    renderScreen(<TasksScreen download={vi.fn()} />, {
+      now,
+      storage: storageWith((data) => ({ ...data, assignments: data.assignments.map((a) => ({ ...a, done: true })) })),
+    })
+    expect(screen.queryByRole('button', { name: /הוספה ליומן/ })).not.toBeInTheDocument()
+  })
+})

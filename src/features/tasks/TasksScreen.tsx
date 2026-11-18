@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { shareOrDownload } from '../../data/backup'
 import { useAppData } from '../../data/store'
 import { dueDate, isOverdue, sortAssignments } from '../../domain/assignments'
+import { buildAssignmentIcs } from '../../domain/calendar'
 import { calendarDaysBetween, parseLocalDate } from '../../domain/time'
 import type { Assignment, PersonalEvent } from '../../domain/types'
 import { useNow } from '../../hooks/useNow'
@@ -39,6 +41,21 @@ function describeDue(assignment: Assignment, now: Date): { label: string; time?:
   }
 }
 
+/** A small bell: the "add to calendar with a reminder" button of a task. */
+function BellIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    </svg>
+  )
+}
+
+interface TasksScreenProps {
+  /** How a calendar file is handed to the user (share sheet or download). Tests pass a spy. */
+  download?: (filename: string, text: string) => void | Promise<void>
+}
+
 /** A small pencil: the "edit" button of a row. */
 function PencilIcon() {
   return (
@@ -58,7 +75,7 @@ function sortEvents(events: PersonalEvent[]): PersonalEvent[] {
 type Editing = { kind: 'assignment' | 'event'; id?: string } | null
 
 /** Assignments by due date. Press the box to mark one as submitted; add, edit and delete assignments and personal events. */
-export function TasksScreen() {
+export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
   const { data, dispatch } = useAppData()
   const now = useNow()
   const courseById = new Map(data.courses.map((course) => [course.id, course]))
@@ -129,6 +146,16 @@ export function TasksScreen() {
                       </span>
                     )}
                   </div>
+                  {!assignment.done && (
+                    <button
+                      type="button"
+                      className={styles.edit}
+                      aria-label={`הוספה ליומן: ${assignment.title}`}
+                      onClick={() => void download(`studentdash-assignment-${assignment.id}.ics`, buildAssignmentIcs(data, assignment, now))}
+                    >
+                      <BellIcon />
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={styles.edit}

@@ -49,6 +49,8 @@ export interface Assignment {
   done: boolean
   url?: string
   pdfUrl?: string
+  /** How many minutes before the due time to remind in the calendar. 0 = no reminder. Missing = the default (one day). */
+  remindMinutes?: number
   source: 'manual' | 'ical'
 }
 

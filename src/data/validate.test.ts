@@ -182,3 +182,24 @@ describe('parseAppData: personal events', () => {
     expect(parseAppData({ ...seed, personalEvents: [event, { ...event }] }).ok).toBe(false)
   })
 })
+
+describe('parseAppData: assignment reminders', () => {
+  const withReminder = (remindMinutes: unknown) => ({
+    ...seed,
+    assignments: [{ ...seed.assignments[0], remindMinutes }],
+  })
+
+  it.each([0, 60, 180, 1440, 43200])('accepts a reminder of %s minutes before (0 = no reminder)', (minutes) => {
+    const result = parseAppData(withReminder(minutes))
+    expect(result.ok && result.data.assignments[0].remindMinutes).toBe(minutes)
+  })
+
+  it.each([-5, 1.5, '60', null, 43201, Number.NaN])('rejects the reminder value %s', (bad) => {
+    expect(parseAppData(withReminder(bad)).ok).toBe(false)
+  })
+
+  it('treats a missing reminder as "default" (no field)', () => {
+    const result = parseAppData(seed)
+    expect(result.ok && 'remindMinutes' in result.data.assignments[0]).toBe(false)
+  })
+})

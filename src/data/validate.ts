@@ -11,6 +11,8 @@ export type ParseResult = { ok: true; data: AppData } | { ok: false; errors: str
 const MAX_TEXT = 200
 const MAX_URL = 2000
 const MAX_NOTE = 1000
+/** The longest reminder we accept: 30 days, in minutes. */
+const MAX_REMIND_MINUTES = 30 * 24 * 60
 const MAX_ITEMS = 500
 const COLOR = /^#[0-9A-Fa-f]{6}$/
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -141,6 +143,15 @@ function parseExam(raw: unknown, path: string, courseIds: Set<string>, errors: s
   }
 }
 
+function readReminder(src: Source, path: string, errors: string[]): number | undefined {
+  const value = src.remindMinutes
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > MAX_REMIND_MINUTES) {
+    errors.push(`${path}.remindMinutes: expected a whole number of minutes from 0 to ${MAX_REMIND_MINUTES}`)
+    return undefined
+  }
+  return value
+}
+
 function parseAssignment(raw: unknown, path: string, courseIds: Set<string>, errors: string[]): Assignment | undefined {
   if (!isRecord(raw)) return void errors.push(`${path}: expected an object`)
   const id = readText(raw, 'id', path, errors)
@@ -153,6 +164,7 @@ function parseAssignment(raw: unknown, path: string, courseIds: Set<string>, err
   const source = readChoice(raw, 'source', path, errors, SOURCES)
   const url = optional(raw, 'url', () => readUrl(raw, 'url', path, errors))
   const pdfUrl = optional(raw, 'pdfUrl', () => readUrl(raw, 'pdfUrl', path, errors))
+  const remindMinutes = optional(raw, 'remindMinutes', () => readReminder(raw, path, errors))
   const ready = id && courseId && courseIds.has(courseId) && title && due && isRealDate(due.slice(0, 10)) && source
   if (!ready || typeof raw.done !== 'boolean') return undefined
   return {
@@ -164,6 +176,7 @@ function parseAssignment(raw: unknown, path: string, courseIds: Set<string>, err
     source,
     ...(url !== undefined && { url }),
     ...(pdfUrl !== undefined && { pdfUrl }),
+    ...(remindMinutes !== undefined && { remindMinutes }),
   }
 }
 
