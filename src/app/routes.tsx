@@ -1,6 +1,7 @@
 // All screens of the app and their addresses. Addresses use "#" (HashRouter) so a refresh
 // works on GitHub Pages. To add a screen: create a folder in src/features/ and add a Route here.
 import { Navigate, Route, Routes } from 'react-router'
+import { AdminScreen } from '../features/admin/AdminScreen'
 import { CourseDetailScreen } from '../features/courses/CourseDetailScreen'
 import { CoursesScreen } from '../features/courses/CoursesScreen'
 import { ExamsScreen } from '../features/exams/ExamsScreen'
@@ -17,6 +18,7 @@ export function AppRoutes() {
       <Route path="/tasks" element={<TasksScreen />} />
       <Route path="/exams" element={<ExamsScreen />} />
       <Route path="/settings" element={<SettingsScreen />} />
+      <Route path="/admin" element={<AdminScreen />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

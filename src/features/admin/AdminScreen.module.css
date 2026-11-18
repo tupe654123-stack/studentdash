@@ -1,0 +1,62 @@
+/* Extra styles for the admin screen. Cards, headings and buttons reuse the settings styles. */
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.stats dt {
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.stats dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-small);
+  background: var(--glass);
+}
+
+.meta {
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.badge {
+  justify-self: start;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+}
+
+.confirm {
+  display: grid;
+  gap: 8px;
+  font-weight: 700;
+}
