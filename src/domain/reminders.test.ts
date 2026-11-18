@@ -8,6 +8,7 @@ import {
   isInWindow,
   isReminderHour,
   localDateAndHour,
+  parseReminderPayload,
   pickDigest,
   uploadableReminders,
 } from './reminders'
@@ -162,5 +163,29 @@ describe('digestText', () => {
 
   it('with no entries at all, falls back to a generic message', () => {
     expect(digestText([], 0, now, JERUSALEM)).toEqual({ title: 'UniDash', body: 'יש לך הגשות בקרוב' })
+  })
+})
+
+describe('parseReminderPayload', () => {
+  const item = { d: at('2026-11-23T23:59:00'), c: 'Y2lwaGVy', i: 'aXZpdml2aXZpdml2' }
+
+  it('accepts the message the server sends', () => {
+    expect(parseReminderPayload({ v: 1, items: [item], hidden: 2 })).toEqual({ v: 1, items: [item], hidden: 2 })
+  })
+
+  it('rejects anything else instead of guessing', () => {
+    expect(parseReminderPayload(undefined)).toBeUndefined()
+    expect(parseReminderPayload('text')).toBeUndefined()
+    expect(parseReminderPayload({ v: 2, items: [item], hidden: 0 })).toBeUndefined()
+    expect(parseReminderPayload({ v: 1, items: 'x', hidden: 0 })).toBeUndefined()
+    expect(parseReminderPayload({ v: 1, items: [{ ...item, d: 'soon' }], hidden: 0 })).toBeUndefined()
+    expect(parseReminderPayload({ v: 1, items: [{ d: 1, c: 'x' }], hidden: 0 })).toBeUndefined()
+    expect(parseReminderPayload({ v: 1, items: [item], hidden: -1 })).toBeUndefined()
+    expect(parseReminderPayload({ v: 1, items: [item], hidden: 1.5 })).toBeUndefined()
+  })
+
+  it('rejects a list longer than a notification can show', () => {
+    const tooMany = Array.from({ length: MAX_DIGEST_ITEMS + 1 }, () => item)
+    expect(parseReminderPayload({ v: 1, items: tooMany, hidden: 0 })).toBeUndefined()
   })
 })

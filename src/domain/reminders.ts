@@ -113,3 +113,29 @@ export function digestText(
   const title = total === 1 ? 'UniDash: הגשה בימים הקרובים' : `UniDash: ${total} הגשות בימים הקרובים`
   return { title, body: lines.join('\n') }
 }
+
+/**
+ * The push message the server sends to a phone: the assignments due soon, each as its due time (epoch ms)
+ * and its ENCRYPTED title (`c` = ciphertext, `i` = iv, both base64url), plus how many more did not fit.
+ */
+export interface ReminderPayload {
+  v: 1
+  items: { d: number; c: string; i: string }[]
+  hidden: number
+}
+
+function isPayloadItem(value: unknown): value is { d: number; c: string; i: string } {
+  if (typeof value !== 'object' || value === null) return false
+  const item = value as Record<string, unknown>
+  return Number.isFinite(item.d) && typeof item.c === 'string' && typeof item.i === 'string'
+}
+
+/** Checks data that arrived in a push message. Returns undefined for anything that is not exactly our format. */
+export function parseReminderPayload(data: unknown): ReminderPayload | undefined {
+  if (typeof data !== 'object' || data === null) return undefined
+  const payload = data as Record<string, unknown>
+  if (payload.v !== 1 || !Array.isArray(payload.items) || payload.items.length > MAX_DIGEST_ITEMS) return undefined
+  if (!payload.items.every(isPayloadItem)) return undefined
+  if (typeof payload.hidden !== 'number' || !Number.isInteger(payload.hidden) || payload.hidden < 0) return undefined
+  return { v: 1, items: payload.items.map((item) => ({ d: item.d, c: item.c, i: item.i })), hidden: payload.hidden }
+}
