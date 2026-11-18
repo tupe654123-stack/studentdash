@@ -35,8 +35,12 @@ export function loadAppData(storage?: Storage): AppData | null {
   }
 }
 
-/** Returns true when the data was saved. */
+/**
+ * Returns true when the data was saved. Data that the loader would refuse is NOT written (it returns false): saving it would
+ * replace a good copy with one that comes back unreadable the next time the app opens.
+ */
 export function saveAppData(data: AppData, storage?: Storage): boolean {
+  if (!parseAppData(data).ok) return false
   try {
     backingStore(storage).setItem(STORAGE_KEY, JSON.stringify(data))
     return true

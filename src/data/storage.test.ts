@@ -26,6 +26,26 @@ function fakeStorage(initial: Record<string, string> = {}, broken = false): Stor
   }
 }
 
+describe('saveAppData refuses data the loader would refuse', () => {
+  it('does not write data that would come back unreadable, and says it was not saved', () => {
+    const storage = fakeStorage()
+    const broken = {
+      ...SAMPLE_DATA,
+      assignments: [{ ...SAMPLE_DATA.assignments[0], url: 'javascript:alert(1)' }, ...SAMPLE_DATA.assignments.slice(1)],
+    }
+    expect(saveAppData(broken, storage)).toBe(false)
+    expect(storage.getItem(STORAGE_KEY)).toBeNull()
+  })
+
+  it('keeps the previous good copy when a later change cannot be saved', () => {
+    const storage = fakeStorage()
+    expect(saveAppData(SAMPLE_DATA, storage)).toBe(true)
+    const tooMany = { ...SAMPLE_DATA, courses: Array.from({ length: 501 }, (_, index) => ({ ...SAMPLE_DATA.courses[0], id: `c${index}` })) }
+    expect(saveAppData(tooMany, storage)).toBe(false)
+    expect(loadAppData(storage)).toEqual(SAMPLE_DATA)
+  })
+})
+
 describe('saveAppData and loadAppData', () => {
   it('round trips the data', () => {
     const storage = fakeStorage()
