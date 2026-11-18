@@ -83,12 +83,16 @@ export function TodayDashboard({ today }: { today: TodayView }) {
               </p>
               <h1 className={styles.course}>{next.course.name}</h1>
               <div className={styles.chips}>
-                <span className={styles.chip}>
-                  כיתה <bdi>{next.meeting.room}</bdi>
-                </span>
-                <span className={styles.chip}>
-                  בניין <bdi className="mono">{next.meeting.building}</bdi>
-                </span>
+                {next.meeting.room && (
+                  <span className={styles.chip}>
+                    כיתה <bdi>{next.meeting.room}</bdi>
+                  </span>
+                )}
+                {next.meeting.building && (
+                  <span className={styles.chip}>
+                    בניין <bdi className="mono">{next.meeting.building}</bdi>
+                  </span>
+                )}
               </div>
             </>
           ) : (

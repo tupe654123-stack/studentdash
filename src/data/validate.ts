@@ -115,10 +115,18 @@ function parseMeeting(raw: unknown, path: string, courseIds: Set<string>, errors
   const start = readMatching(raw, 'start', path, errors, TIME, 'a time like 09:00')
   const end = readMatching(raw, 'end', path, errors, TIME, 'a time like 11:00')
   if (start && end && start >= end) errors.push(`${path}.start: must be earlier than end`)
-  const room = readText(raw, 'room', path, errors)
-  const building = readChoice(raw, 'building', path, errors, BUILDINGS)
-  if (!courseId || !courseIds.has(courseId) || !weekdayOk || !start || !end || start >= end || !room || !building) return undefined
-  return { courseId, weekday: weekday as ClassMeeting['weekday'], start, end, room, building }
+  const room = optional(raw, 'room', () => readText(raw, 'room', path, errors))
+  const building = optional(raw, 'building', () => readChoice(raw, 'building', path, errors, BUILDINGS))
+  const placeOk = (raw.room === undefined || room !== undefined) && (raw.building === undefined || building !== undefined)
+  if (!courseId || !courseIds.has(courseId) || !weekdayOk || !start || !end || start >= end || !placeOk) return undefined
+  return {
+    courseId,
+    weekday: weekday as ClassMeeting['weekday'],
+    start,
+    end,
+    ...(room !== undefined && { room }),
+    ...(building !== undefined && { building }),
+  }
 }
 
 function parseExam(raw: unknown, path: string, courseIds: Set<string>, errors: string[]): Exam | undefined {

@@ -18,8 +18,10 @@ export interface ClassMeeting {
   /** "HH:mm", local time. */
   start: string
   end: string
-  room: string
-  building: Building
+  /** Optional: a college without room codes, or a class whose room is not known yet. */
+  room?: string
+  /** Optional, and only the buildings of the college (A, B, C). */
+  building?: Building
 }
 
 /** ISO dates "YYYY-MM-DD". Meetings repeat weekly inside this range, both ends included. */

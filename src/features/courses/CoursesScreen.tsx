@@ -20,8 +20,17 @@ function nextMeetingText(data: AppData, course: Course, now: Date) {
   if (!next) return 'אין מפגשים קרובים'
   return (
     <>
-      {weekdayShort(next.startsAt)} <bdi>{next.meeting.start}</bdi>, כיתה <bdi>{next.meeting.room}</bdi>, בניין{' '}
-      <bdi>{next.meeting.building}</bdi>
+      {weekdayShort(next.startsAt)} <bdi>{next.meeting.start}</bdi>
+      {next.meeting.room && (
+        <>
+          , כיתה <bdi>{next.meeting.room}</bdi>
+        </>
+      )}
+      {next.meeting.building && (
+        <>
+          , בניין <bdi>{next.meeting.building}</bdi>
+        </>
+      )}
     </>
   )
 }

@@ -136,6 +136,30 @@ describe('parseAppData: rejecting bad input', () => {
   })
 })
 
+describe('parseAppData: room and building are optional on a class', () => {
+  const withoutPlace = (keys: ('room' | 'building')[]) => (d: Raw) => {
+    const meeting = d.meetings[0] as Record<string, unknown>
+    for (const key of keys) delete meeting[key]
+  }
+
+  it('accepts a class with no room and no building', () => {
+    const result = parseAppData(changed(withoutPlace(['room', 'building'])))
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.data.meetings[0]).not.toHaveProperty('room')
+  })
+
+  it('accepts a class with only a room, or only a building', () => {
+    expect(parseAppData(changed(withoutPlace(['building']))).ok).toBe(true)
+    expect(parseAppData(changed(withoutPlace(['room']))).ok).toBe(true)
+  })
+
+  it('still refuses a room or building that is present but not valid', () => {
+    expectInvalid(changed((d) => Object.assign(d.meetings[0], { building: 'Z' })), 'building')
+    expectInvalid(changed((d) => Object.assign(d.meetings[0], { room: '' })), 'room')
+    expectInvalid(changed((d) => Object.assign(d.meetings[0], { room: 'x'.repeat(300) })), 'room')
+  })
+})
+
 describe('parseAppData: list sizes', () => {
   const manyAssignments = (count: number) => (d: Raw) => {
     d.assignments = Array.from({ length: count }, (_, index) => ({ ...d.assignments[0], id: `bulk-${index}` }))

@@ -71,9 +71,21 @@ export function CourseDetailScreen() {
                     {meeting.start}–{meeting.end}
                   </bdi>
                 </span>
-                <span className={styles.rowSub}>
-                  כיתה <bdi>{meeting.room}</bdi> · בניין <bdi>{meeting.building}</bdi>
-                </span>
+                {(meeting.room || meeting.building) && (
+                  <span className={styles.rowSub}>
+                    {meeting.room && (
+                      <>
+                        כיתה <bdi>{meeting.room}</bdi>
+                      </>
+                    )}
+                    {meeting.room && meeting.building && ' · '}
+                    {meeting.building && (
+                      <>
+                        בניין <bdi>{meeting.building}</bdi>
+                      </>
+                    )}
+                  </span>
+                )}
               </div>
             </ListRow>
           ))}

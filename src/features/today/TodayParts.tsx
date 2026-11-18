@@ -35,13 +35,17 @@ export function ClassRow({ meeting, course, index }: TodayRow & { index: number 
       </div>
       <div className={styles.rowText}>
         <span className={styles.rowName}>{course.name}</span>
-        <span className={styles.rowRoom}>
-          כיתה <bdi>{meeting.room}</bdi>
-        </span>
+        {meeting.room && (
+          <span className={styles.rowRoom}>
+            כיתה <bdi>{meeting.room}</bdi>
+          </span>
+        )}
       </div>
-      <span className={`${styles.building} mono`} aria-label={`בניין ${meeting.building}`}>
-        <bdi>{meeting.building}</bdi>
-      </span>
+      {meeting.building && (
+        <span className={`${styles.building} mono`} aria-label={`בניין ${meeting.building}`}>
+          <bdi>{meeting.building}</bdi>
+        </span>
+      )}
     </ListRow>
   )
 }
