@@ -1,10 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { SAMPLE_DATA } from '../data/sampleData'
+import { ASSIGNMENTS, COURSES, EXAMS, MEETINGS, SEMESTER } from './fixtures'
 import { MAX_LIST_ITEMS } from './limits'
 import { checkCourse, checkExam, checkMeeting, meetingKey } from './timetableRules'
 import type { AppData, ClassMeeting, Course, Exam } from './types'
 
-const data = (): AppData => structuredClone(SAMPLE_DATA)
+const data = (): AppData =>
+  structuredClone({
+    schemaVersion: 2,
+    isSample: false,
+    semester: SEMESTER,
+    courses: COURSES,
+    meetings: MEETINGS,
+    exams: EXAMS,
+    assignments: ASSIGNMENTS,
+    personalEvents: [],
+    preferences: { mode: 'auto', palette: 'ocean', motion: 'full' },
+  } as AppData)
 
 const course = (overrides: Partial<Course> = {}): Course => ({ id: 'new', code: 'NW', name: 'קורס חדש', color: '#336699', ...overrides })
 const meeting = (overrides: Partial<ClassMeeting> = {}): ClassMeeting => ({ courseId: 'ds', weekday: 2, start: '08:00', end: '10:00', ...overrides })
