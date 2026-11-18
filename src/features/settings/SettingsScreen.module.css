@@ -241,3 +241,64 @@
   margin: 0;
   font-weight: 700;
 }
+
+/* ---- Calendar file import: the review list ---- */
+.icsList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.icsRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-small);
+}
+
+.icsPick {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: var(--tap-min);
+}
+
+.icsPick input {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  flex: none;
+}
+
+.icsText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.icsTitle {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.icsWhen {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.icsSelect {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-small);
+}

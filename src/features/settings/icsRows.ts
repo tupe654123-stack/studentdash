@@ -1,0 +1,108 @@
+// Turns the events of a calendar file into the review rows shown on screen, and the chosen rows into app actions.
+import type { Action } from '../../data/reducer'
+import { guessKind, type IcsEvent } from '../../domain/icsImport'
+import { startOfDay } from '../../domain/time'
+import type { AppData, Assignment, PersonalEvent } from '../../domain/types'
+
+export type RowKind = 'assignment' | 'event'
+
+export interface ReviewRow {
+  event: IcsEvent
+  selected: boolean
+  kind: RowKind
+  courseId: string
+}
+
+/** The assignment time used when the file gives only a date. */
+const DEFAULT_DUE_TIME = '23:59'
+
+/** A stable short code for an id (so the same calendar event always gets the same id). */
+function hash(text: string): string {
+  let value = 2166136261
+  for (let index = 0; index < text.length; index += 1) {
+    value ^= text.charCodeAt(index)
+    value = Math.imul(value, 16777619)
+  }
+  return (value >>> 0).toString(36)
+}
+
+export const assignmentIdFor = (uid: string): string => `a-ics-${hash(uid)}`
+export const eventIdFor = (uid: string): string => `p-ics-${hash(uid)}`
+
+/** The course named in the file (Moodle puts it in the categories), or one whose name is in the title, or the first. */
+function guessCourse(event: IcsEvent, data: AppData): string {
+  const named = data.courses.find((course) => event.categories.includes(course.name) || event.summary.includes(course.name))
+  return (named ?? data.courses[0])?.id ?? ''
+}
+
+/** One row per event. Events before today are not ticked; assignments need a course, so without courses everything is an event. */
+export function buildRows(events: IcsEvent[], data: AppData, now: Date): ReviewRow[] {
+  const today = startOfDay(now)
+  return events.map((event) => {
+    const [year, month, day] = event.date.split('-').map(Number)
+    const upcoming = new Date(year, month - 1, day) >= today
+    const kind: RowKind = data.courses.length > 0 ? guessKind(event.summary) : 'event'
+    return { event, selected: upcoming, kind, courseId: guessCourse(event, data) }
+  })
+}
+
+export interface ImportPlan {
+  actions: Action[]
+  added: { assignments: number; events: number }
+  updated: number
+}
+
+function assignmentFrom(row: ReviewRow): Assignment {
+  const { event } = row
+  return {
+    id: assignmentIdFor(event.uid),
+    courseId: row.courseId,
+    title: event.summary,
+    due: `${event.date}T${event.start ?? DEFAULT_DUE_TIME}:00`,
+    done: false,
+    source: 'ical',
+    ...(event.url && { url: event.url }),
+  }
+}
+
+function eventFrom(row: ReviewRow): PersonalEvent {
+  const { event } = row
+  const note = event.description ?? event.location
+  return {
+    id: eventIdFor(event.uid),
+    title: event.summary,
+    date: event.date,
+    ...(event.start && { start: event.start }),
+    ...(event.start && event.end && { end: event.end }),
+    ...(note && { note }),
+  }
+}
+
+/** Adds new items and updates the ones imported before (found by their id), keeping what the user changed, like "done". */
+export function planImport(rows: ReviewRow[], data: AppData): ImportPlan {
+  const plan: ImportPlan = { actions: [], added: { assignments: 0, events: 0 }, updated: 0 }
+  for (const row of rows.filter((candidate) => candidate.selected)) {
+    if (row.kind === 'assignment' && row.courseId !== '') {
+      const next = assignmentFrom(row)
+      if (data.assignments.some((existing) => existing.id === next.id)) {
+        const { id, done: _done, source: _source, ...changes } = next
+        plan.actions.push({ type: 'updateAssignment', id, changes: { ...changes, url: next.url } })
+        plan.updated += 1
+      } else {
+        plan.actions.push({ type: 'addAssignment', assignment: next })
+        plan.added.assignments += 1
+      }
+    } else {
+      const next = eventFrom(row)
+      if (data.personalEvents.some((existing) => existing.id === next.id)) {
+        const { id, ...changes } = next
+        plan.actions.push({ type: 'updatePersonalEvent', id, changes: { start: undefined, end: undefined, note: undefined, ...changes } })
+        plan.updated += 1
+      } else {
+        plan.actions.push({ type: 'addPersonalEvent', event: next })
+        plan.added.events += 1
+      }
+    }
+  }
+  return plan
+}
