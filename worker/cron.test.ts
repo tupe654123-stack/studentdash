@@ -57,6 +57,19 @@ describe('runCron', () => {
     expect(send).toHaveBeenCalledTimes(1)
   })
 
+  it('still sends in the hour after the chosen one when the first hour was missed, but not later than that', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'd1')
+    const { send } = fakeSend()
+    await run(repo, send, {}, NOW + 90 * 60_000)
+    expect(send).toHaveBeenCalledTimes(1)
+    const lateRepo = memoryRepository()
+    await addDevice(lateRepo, 'd2')
+    const late = fakeSend()
+    await run(lateRepo, late.send, {}, NOW + 125 * 60_000)
+    expect(late.send).not.toHaveBeenCalled()
+  })
+
   it('sends again on the next day', async () => {
     const repo = memoryRepository()
     await addDevice(repo, 'd1')

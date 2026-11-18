@@ -6,7 +6,8 @@ import {
   REMINDER_DAYS_BEFORE,
   digestText,
   isInWindow,
-  isReminderHour,
+  REMINDER_CATCH_UP_HOURS,
+  isReminderTime,
   localDateAndHour,
   parseReminderPayload,
   pickDigest,
@@ -40,16 +41,22 @@ describe('localDateAndHour', () => {
   })
 })
 
-describe('isReminderHour', () => {
-  it('is true during the chosen local hour only', () => {
-    expect(isReminderHour(at('2026-11-22T18:00:30'), JERUSALEM, 18)).toBe(true)
-    expect(isReminderHour(at('2026-11-22T18:59:59'), JERUSALEM, 18)).toBe(true)
-    expect(isReminderHour(at('2026-11-22T17:59:00'), JERUSALEM, 18)).toBe(false)
-    expect(isReminderHour(at('2026-11-22T19:00:00'), JERUSALEM, 18)).toBe(false)
+describe('isReminderTime', () => {
+  it('is true from the chosen local hour until a little later, so a late run still sends', () => {
+    expect(REMINDER_CATCH_UP_HOURS).toBe(2)
+    expect(isReminderTime(new Date('2026-11-22T18:00:30').getTime(), JERUSALEM, 18)).toBe(true)
+    expect(isReminderTime(new Date('2026-11-22T19:59:59').getTime(), JERUSALEM, 18)).toBe(true)
+    expect(isReminderTime(new Date('2026-11-22T17:59:00').getTime(), JERUSALEM, 18)).toBe(false)
+    expect(isReminderTime(new Date('2026-11-22T20:00:00').getTime(), JERUSALEM, 18)).toBe(false)
+  })
+
+  it('never runs into the next day: the last hour of the day only counts itself', () => {
+    expect(isReminderTime(new Date('2026-11-22T23:30:00').getTime(), JERUSALEM, 23)).toBe(true)
+    expect(isReminderTime(new Date('2026-11-23T00:30:00').getTime(), JERUSALEM, 23)).toBe(false)
   })
 
   it('uses the device’s zone: the same instant is not 18:00 in New York', () => {
-    expect(isReminderHour(at('2026-11-22T18:00:30'), 'America/New_York', 18)).toBe(false)
+    expect(isReminderTime(new Date('2026-11-22T18:00:30').getTime(), 'America/New_York', 18)).toBe(false)
   })
 })
 

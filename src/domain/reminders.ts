@@ -55,9 +55,13 @@ function daysBetweenDates(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY)
 }
 
-/** True while the device's clock is inside the chosen hour (for example 18:00-18:59). */
-export function isReminderHour(nowMs: number, timeZone: string, hour: number): boolean {
-  return localParts(nowMs, timeZone).hour === hour
+/** The notification may go out this many hours after the chosen hour (starting with it), so a late or failed run is not a lost day. */
+export const REMINDER_CATCH_UP_HOURS = 2
+
+/** True from the chosen local hour for REMINDER_CATCH_UP_HOURS hours, never past midnight (18:00-19:59 for 18, only 23:xx for 23). */
+export function isReminderTime(nowMs: number, timeZone: string, hour: number): boolean {
+  const current = localParts(nowMs, timeZone).hour
+  return current >= hour && current < hour + REMINDER_CATCH_UP_HOURS
 }
 
 /** True when the assignment is still ahead and its due date is at most REMINDER_DAYS_BEFORE calendar days away. */

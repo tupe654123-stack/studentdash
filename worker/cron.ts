@@ -3,7 +3,7 @@
 //   - A day is "claimed" before sending, so two jobs at the same moment, or a repeat in the next minute, cannot send twice.
 //   - If the push service says the phone is gone, the phone is forgotten; if it only had a hiccup, the day is given back and
 //     the next run tries again.
-import { MAX_DIGEST_ITEMS, localDateAndHour, pickDigest, type ReminderPayload } from '../src/domain/reminders'
+import { MAX_DIGEST_ITEMS, isReminderTime, localDateAndHour, pickDigest, type ReminderPayload } from '../src/domain/reminders'
 import type { Repository } from './repository'
 import type { DeviceRow } from './types'
 import { InvalidSubscriptionError, MAX_PAYLOAD_BYTES, assertVapidKeys, sendPush, type PushResult, type VapidKeys } from './webpush'
@@ -83,7 +83,7 @@ export async function runCron(
   const candidates: { device: DeviceRow; localDate: string }[] = []
   for (const device of await repo.listDevices()) {
     const local = localDateOrUndefined(now, device.timeZone)
-    if (local && local.hour === device.hour && device.lastSentDate !== local.date) candidates.push({ device, localDate: local.date })
+    if (local && isReminderTime(now, device.timeZone, device.hour) && device.lastSentDate !== local.date) candidates.push({ device, localDate: local.date })
     else result.skipped += 1
   }
 
