@@ -151,7 +151,8 @@ export interface PushEnvironment {
 export function browserEnvironment(): PushEnvironment {
   return {
     fetchImpl: (input, init) => fetch(input, init),
-    storage: window.localStorage,
+    // Looked up on every use, so a browser that blocks storage fails inside loadReminderSettings (which handles it), not here.
+    storage: { getItem: (name) => window.localStorage.getItem(name), setItem: (name, value) => window.localStorage.setItem(name, value) },
     keyStore: idbKeyStore(),
     now: () => Date.now(),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,

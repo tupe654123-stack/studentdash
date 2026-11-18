@@ -9,6 +9,7 @@ import { BackupCard } from './BackupCard'
 import { CalendarCard } from './CalendarCard'
 import { IcsImportCard } from './IcsImportCard'
 import { ImportCard } from './ImportCard'
+import { ReminderCard } from './ReminderCard'
 import { ScreenInfoCard } from './ScreenInfoCard'
 import styles from './SettingsScreen.module.css'
 import { StorageHealthNotice } from './StorageHealthNotice'
@@ -41,8 +42,9 @@ export function SettingsScreen({ download = shareOrDownload, persist = requestPe
         <CalendarCard download={download} revealIndex={8} />
         <BackupCard download={download} revealIndex={9} />
         <ImportCard revealIndex={10} />
-        <IcsImportCard revealIndex={11} />
-        <ScreenInfoCard revealIndex={12} />
+        <ReminderCard revealIndex={11} />
+        <IcsImportCard revealIndex={12} />
+        <ScreenInfoCard revealIndex={13} />
       </Sheet>
     </div>
   )

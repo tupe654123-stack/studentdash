@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { NavLink } from 'react-router'
 import { useRouteActivity } from '../hooks/useActivity'
+import { useReminderSync } from '../hooks/useReminderSync'
 import { OrbBackdrop } from '../ui/OrbBackdrop/OrbBackdrop'
 import { OrbDock } from '../ui/OrbDock/OrbDock'
 import { fireTap } from '../ui/orb/pourBus'
@@ -12,6 +13,7 @@ import styles from './Shell.module.css'
 /** The frame around every screen: faint orb behind, settings gear, current screen, small orb and floating nav. */
 export function Shell() {
   useRouteActivity()
+  useReminderSync() // keeps the reminders server up to date (does nothing unless reminders are on)
 
   // Any press on a button, link, checkbox... EXCEPT the navigation icons makes the small orb take one breath.
   // (A press in the navigation pours the orb into that icon instead.)
