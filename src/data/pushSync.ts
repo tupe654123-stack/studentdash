@@ -198,7 +198,8 @@ export async function enableReminders(env: PushEnvironment, assignments: readonl
   if ((await env.requestPermission()) !== 'granted') return 'denied'
   const settings = loadReminderSettings(env.storage)
   if ((await upload(env, { ...settings, enabled: true }, assignments)) !== 'synced') return 'failed'
-  saveReminderSettings({ ...settings, enabled: true }, env.storage)
+  // If the phone will not remember it, reminders would silently be "off" at the next launch: do not claim success.
+  if (!saveReminderSettings({ ...settings, enabled: true }, env.storage)) return 'failed'
   return 'enabled'
 }
 

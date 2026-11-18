@@ -210,6 +210,11 @@ describe('enableReminders', () => {
     expect(loadReminderSettings(storage).enabled).toBe(false)
   })
 
+  it('does not claim success when the phone refuses to remember that reminders are on', async () => {
+    const { env } = makeEnv({ storage: memoryStorage({}, true) })
+    expect(await enableReminders(env, [])).toBe('failed')
+  })
+
   it('stays off and says failed when there is no network', async () => {
     const { env, storage } = makeEnv({
       fetchImpl: (async () => {
