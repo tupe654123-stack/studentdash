@@ -49,4 +49,15 @@ describe('describePush', () => {
       expect(await describePush(data, await generateTitleKey(), NOW, JERUSALEM)).toEqual({ title: 'UniDash', body: 'יש לך הגשות בקרוב' })
     },
   )
+
+  it('shows an announcement from the developer as it was written', async () => {
+    expect(await describePush({ v: 1, kind: 'announcement', title: 'גרסה חדשה', body: 'יש עדכון, סגור ופתח את האפליקציה' }, undefined, NOW, JERUSALEM)).toEqual({
+      title: 'גרסה חדשה',
+      body: 'יש עדכון, סגור ופתח את האפליקציה',
+    })
+  })
+
+  it('shows a test notification', async () => {
+    expect(await describePush({ v: 1, kind: 'test' }, undefined, NOW, JERUSALEM)).toEqual({ title: 'התראת ניסיון', body: 'ההתראות עובדות במכשיר הזה' })
+  })
 })

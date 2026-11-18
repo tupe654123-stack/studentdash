@@ -8,6 +8,7 @@ import { clientsClaim } from 'workbox-core'
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute, type PrecacheEntry } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
 import { describePush } from './data/pushHandler'
+import { parsePushMessage } from './domain/reminders'
 import { idbKeyStore } from './data/reminderCrypto'
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | PrecacheEntry)[] }
@@ -38,7 +39,9 @@ async function showReminder(event: PushEvent): Promise<void> {
   }
   const { title, body } = await describePush(data, await loadKey(), Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone)
   // iOS requires that every push shows a notification, so this always runs. One tag: today's notification replaces yesterday's.
-  await self.registration.showNotification(title, { body, icon: 'icon-192.png', tag: 'unidash-reminders', dir: 'rtl', lang: 'he' })
+  // One tag per kind: today's reminder replaces yesterday's, but an announcement never replaces a reminder.
+  const tag = `unidash-${parsePushMessage(data)?.kind ?? 'reminders'}`
+  await self.registration.showNotification(title, { body, icon: 'icon-192.png', tag, dir: 'rtl', lang: 'he' })
 }
 
 self.addEventListener('push', (event) => {

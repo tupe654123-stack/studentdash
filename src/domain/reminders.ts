@@ -144,3 +144,32 @@ export function parseReminderPayload(data: unknown): ReminderPayload | undefined
   if (typeof payload.hidden !== 'number' || !Number.isInteger(payload.hidden) || payload.hidden < 0) return undefined
   return { v: 1, items: payload.items.map((item) => ({ d: item.d, c: item.c, i: item.i })), hidden: payload.hidden }
 }
+
+/** An announcement from the developer: a short headline and a short text. */
+export const ANNOUNCEMENT_TITLE_MAX = 60
+export const ANNOUNCEMENT_BODY_MAX = 200
+
+/** Everything the server may push to a phone. A message without a "kind" is a daily reminder (the first format). */
+export type PushMessage =
+  | { kind: 'reminders'; payload: ReminderPayload }
+  | { kind: 'announcement'; title: string; body: string }
+  | { kind: 'test' }
+
+/** Reads a push message. Returns undefined for anything that is not exactly one of the formats above. */
+export function parsePushMessage(data: unknown): PushMessage | undefined {
+  if (typeof data !== 'object' || data === null) return undefined
+  const message = data as Record<string, unknown>
+  if (message.kind === undefined) {
+    const payload = parseReminderPayload(data)
+    return payload ? { kind: 'reminders', payload } : undefined
+  }
+  if (message.v !== 1) return undefined
+  if (message.kind === 'test') return { kind: 'test' }
+  if (message.kind === 'announcement') {
+    const { title, body } = message
+    if (typeof title !== 'string' || typeof body !== 'string') return undefined
+    if (title.trim() === '' || body.trim() === '' || title.length > ANNOUNCEMENT_TITLE_MAX || body.length > ANNOUNCEMENT_BODY_MAX) return undefined
+    return { kind: 'announcement', title, body }
+  }
+  return undefined
+}

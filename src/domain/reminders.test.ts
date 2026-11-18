@@ -9,6 +9,7 @@ import {
   REMINDER_CATCH_UP_HOURS,
   isReminderTime,
   localDateAndHour,
+  parsePushMessage,
   parseReminderPayload,
   pickDigest,
   uploadableReminders,
@@ -196,3 +197,25 @@ describe('parseReminderPayload', () => {
     expect(parseReminderPayload({ v: 1, items: tooMany, hidden: 0 })).toBeUndefined()
   })
 })
+
+describe('parsePushMessage', () => {
+  const item = { d: 1_800_000_000_000, c: 'Y2lwaGVy', i: 'aXZpdml2aXZpdml2' }
+
+  it('a message without a kind is a daily reminder (the format used until now)', () => {
+    expect(parsePushMessage({ v: 1, items: [item], hidden: 0 })).toEqual({ kind: 'reminders', payload: { v: 1, items: [item], hidden: 0 } })
+  })
+
+  it('reads an announcement from the developer and a test message', () => {
+    expect(parsePushMessage({ v: 1, kind: 'announcement', title: 'גרסה חדשה', body: 'יש עדכון' })).toEqual({ kind: 'announcement', title: 'גרסה חדשה', body: 'יש עדכון' })
+    expect(parsePushMessage({ v: 1, kind: 'test' })).toEqual({ kind: 'test' })
+  })
+
+  it('rejects an announcement without text, with text that is too long, or of an unknown kind', () => {
+    expect(parsePushMessage({ v: 1, kind: 'announcement', title: '', body: 'x' })).toBeUndefined()
+    expect(parsePushMessage({ v: 1, kind: 'announcement', title: 'x', body: 'y'.repeat(300) })).toBeUndefined()
+    expect(parsePushMessage({ v: 1, kind: 'announcement', title: 5, body: 'x' })).toBeUndefined()
+    expect(parsePushMessage({ v: 1, kind: 'surprise' })).toBeUndefined()
+    expect(parsePushMessage(null)).toBeUndefined()
+  })
+})
+

@@ -1,6 +1,6 @@
 // Turns a push message from the reminders server into the text of the notification. Runs inside the service worker
 // (which has no screen), so it is plain functions with no React. The titles arrive encrypted; the key lives on this device.
-import { digestText, parseReminderPayload } from '../domain/reminders'
+import { digestText, parsePushMessage } from '../domain/reminders'
 import { decryptTitle } from './reminderCrypto'
 
 /** Shown when the message is not in our format (it should never happen, but a notification must always be shown on iOS). */
@@ -16,8 +16,11 @@ export async function describePush(
   nowMs: number,
   timeZone: string,
 ): Promise<{ title: string; body: string }> {
-  const payload = parseReminderPayload(data)
-  if (!payload) return GENERIC
+  const message = parsePushMessage(data)
+  if (!message) return GENERIC
+  if (message.kind === 'announcement') return { title: message.title, body: message.body }
+  if (message.kind === 'test') return { title: 'התראת ניסיון', body: 'ההתראות עובדות במכשיר הזה' }
+  const { payload } = message
   const entries = await Promise.all(
     payload.items.map(async (item) => ({
       dueUtc: item.d,
