@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { d, MEETINGS, SCHEDULE } from './fixtures'
 import { meetingsForDate, nextClass } from './schedule'
+import type { Break, ClassException, ExtraClass } from './types'
 
 const ids = (list: { courseId: string }[]) => list.map((m) => m.courseId)
 
@@ -80,3 +81,62 @@ describe('nextClass', () => {
     expect(nextClass({ ...SCHEDULE, meetings: [] }, d(2026, 11, 16, 8, 0))).toBeNull()
   })
 })
+
+describe('one-time changes, makeup classes and breaks', () => {
+  // Mondays 09:00 data structures and 12:00 algebra; Wednesday 10:00 operating systems. 2026-11-16 is a Monday.
+  const cancelDs: ClassException = { courseId: 'ds', weekday: 1, start: '09:00', date: '2026-11-16', kind: 'cancelled' }
+  const withExtras = (extra: { exceptions?: ClassException[]; extraClasses?: ExtraClass[]; breaks?: Break[] }) => ({ ...SCHEDULE, ...extra })
+
+  it('a cancelled class is missing on that date only', () => {
+    const timetable = withExtras({ exceptions: [cancelDs] })
+    expect(ids(meetingsForDate(timetable, d(2026, 11, 16)))).toEqual(['la'])
+    expect(ids(meetingsForDate(timetable, d(2026, 11, 23)))).toEqual(['ds', 'la'])
+  })
+
+  it('a class held somewhere else keeps its times but gets the new room and building (only the parts that were given)', () => {
+    const roomOnly = withExtras({ exceptions: [{ ...cancelDs, kind: 'changed', room: '301' }] })
+    const [first] = meetingsForDate(roomOnly, d(2026, 11, 16))
+    expect(first).toMatchObject({ courseId: 'ds', start: '09:00', end: '11:00', room: '301', building: 'B' })
+    const buildingOnly = withExtras({ exceptions: [{ ...cancelDs, kind: 'changed', building: 'C' }] })
+    expect(meetingsForDate(buildingOnly, d(2026, 11, 16))[0]).toMatchObject({ room: '204', building: 'C' })
+    expect(meetingsForDate(roomOnly, d(2026, 11, 23))[0]).toMatchObject({ room: '204', building: 'B' })
+  })
+
+  it('a break removes the regular classes on every day of it (both ends count) and they come back after', () => {
+    const timetable = withExtras({ breaks: [{ from: '2026-11-16', to: '2026-11-23', label: 'חופשה' }] })
+    expect(meetingsForDate(timetable, d(2026, 11, 16))).toEqual([])
+    expect(meetingsForDate(timetable, d(2026, 11, 18))).toEqual([])
+    expect(meetingsForDate(timetable, d(2026, 11, 23))).toEqual([])
+    expect(ids(meetingsForDate(timetable, d(2026, 11, 30)))).toEqual(['ds', 'la'])
+  })
+
+  it('a makeup class appears on its date, in time order, even during a break or outside the semester', () => {
+    const makeup: ExtraClass = { id: 'x1', courseId: 'os', date: '2026-11-16', start: '10:00', end: '11:00', room: '5' }
+    const timetable = withExtras({ extraClasses: [makeup] })
+    expect(ids(meetingsForDate(timetable, d(2026, 11, 16)))).toEqual(['ds', 'os', 'la'])
+    expect(meetingsForDate(timetable, d(2026, 11, 16))[1]).toMatchObject({ weekday: 1, start: '10:00', end: '11:00', room: '5' })
+    const inBreak = withExtras({ extraClasses: [makeup], breaks: [{ from: '2026-11-10', to: '2026-11-20', label: 'חופשה' }] })
+    expect(ids(meetingsForDate(inBreak, d(2026, 11, 16)))).toEqual(['os'])
+    const outside = withExtras({ extraClasses: [{ ...makeup, date: '2027-03-01' }] })
+    expect(ids(meetingsForDate(outside, d(2027, 3, 1)))).toEqual(['os'])
+  })
+
+  it('nextClass skips a cancelled class, and finds a class after a break longer than a week', () => {
+    const cancelled = withExtras({ exceptions: [cancelDs] })
+    expect(nextClass(cancelled, d(2026, 11, 16, 8, 0))?.meeting.courseId).toBe('la')
+    const longBreak = withExtras({ breaks: [{ from: '2026-11-16', to: '2026-11-29', label: 'חופשה ארוכה' }] })
+    const next = nextClass(longBreak, d(2026, 11, 16, 8, 0))
+    expect(next?.meeting.courseId).toBe('ds')
+    expect(next?.startsAt).toEqual(d(2026, 11, 30, 9, 0))
+  })
+
+  it('nextClass returns a makeup class that comes before the next regular class', () => {
+    const timetable = withExtras({ extraClasses: [{ id: 'x1', courseId: 'os', date: '2026-11-17', start: '08:00', end: '09:00' }] })
+    expect(nextClass(timetable, d(2026, 11, 16, 15, 0))?.meeting.courseId).toBe('os')
+  })
+
+  it('nextClass is null when nothing is left in the semester', () => {
+    expect(nextClass(SCHEDULE, d(2027, 2, 1, 8, 0))).toBeNull()
+  })
+})
+

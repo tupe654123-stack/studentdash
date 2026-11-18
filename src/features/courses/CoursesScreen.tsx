@@ -15,7 +15,13 @@ import styles from './Courses.module.css'
 
 /** "שני 09:00, כיתה 204, בניין B" for the course's next meeting. */
 function nextMeetingText(data: AppData, course: Course, now: Date) {
-  const timetable = { semester: data.semester, meetings: data.meetings.filter((m) => m.courseId === course.id) }
+  const timetable = {
+    semester: data.semester,
+    meetings: data.meetings.filter((m) => m.courseId === course.id),
+    exceptions: data.exceptions.filter((e) => e.courseId === course.id),
+    extraClasses: data.extraClasses.filter((e) => e.courseId === course.id),
+    breaks: data.breaks,
+  }
   const next = nextClass(timetable, now)
   if (!next) return 'אין מפגשים קרובים'
   return (
