@@ -1,6 +1,7 @@
 // Turns the events of a calendar file into the review rows shown on screen, and the chosen rows into app actions.
 import type { Action } from '../../data/reducer'
 import { guessKind, type IcsEvent } from '../../domain/icsImport'
+import { MAX_USER_ITEMS } from '../../domain/limits'
 import { startOfDay } from '../../domain/time'
 import type { AppData, Assignment, PersonalEvent } from '../../domain/types'
 
@@ -50,6 +51,8 @@ export interface ImportPlan {
   actions: Action[]
   added: { assignments: number; events: number }
   updated: number
+  /** New items left out because the list is full (see domain/limits.ts). */
+  skippedForLimit: number
 }
 
 function assignmentFrom(row: ReviewRow): Assignment {
@@ -80,26 +83,35 @@ function eventFrom(row: ReviewRow): PersonalEvent {
 
 /** Adds new items and updates the ones imported before (found by their id), keeping what the user changed, like "done". */
 export function planImport(rows: ReviewRow[], data: AppData): ImportPlan {
-  const plan: ImportPlan = { actions: [], added: { assignments: 0, events: 0 }, updated: 0 }
+  const plan: ImportPlan = { actions: [], added: { assignments: 0, events: 0 }, updated: 0, skippedForLimit: 0 }
+  // Ids already used by this import, so two events that hash to the same id are never added twice.
+  const knownAssignments = new Set(data.assignments.map((existing) => existing.id))
+  const knownEvents = new Set(data.personalEvents.map((existing) => existing.id))
   for (const row of rows.filter((candidate) => candidate.selected)) {
     if (row.kind === 'assignment' && row.courseId !== '') {
       const next = assignmentFrom(row)
-      if (data.assignments.some((existing) => existing.id === next.id)) {
+      if (knownAssignments.has(next.id)) {
         const { id, done: _done, source: _source, ...changes } = next
         plan.actions.push({ type: 'updateAssignment', id, changes: { ...changes, url: next.url } })
         plan.updated += 1
+      } else if (data.assignments.length + plan.added.assignments >= MAX_USER_ITEMS) {
+        plan.skippedForLimit += 1
       } else {
         plan.actions.push({ type: 'addAssignment', assignment: next })
+        knownAssignments.add(next.id)
         plan.added.assignments += 1
       }
     } else {
       const next = eventFrom(row)
-      if (data.personalEvents.some((existing) => existing.id === next.id)) {
+      if (knownEvents.has(next.id)) {
         const { id, ...changes } = next
         plan.actions.push({ type: 'updatePersonalEvent', id, changes: { start: undefined, end: undefined, note: undefined, ...changes } })
         plan.updated += 1
+      } else if (data.personalEvents.length + plan.added.events >= MAX_USER_ITEMS) {
+        plan.skippedForLimit += 1
       } else {
         plan.actions.push({ type: 'addPersonalEvent', event: next })
+        knownEvents.add(next.id)
         plan.added.events += 1
       }
     }

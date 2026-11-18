@@ -3,6 +3,7 @@
 // object from known fields only, so unknown keys (and "__proto__") are dropped.
 import { sanitizePreferences } from '../domain/preferences'
 import { isWebLink } from '../domain/links'
+import { MAX_LIST_ITEMS, MAX_USER_ITEMS } from '../domain/limits'
 import type { AppData, Assignment, ClassMeeting, Course, Exam, PersonalEvent, Semester } from '../domain/types'
 import { isRecord } from './guards'
 import { CURRENT_SCHEMA_VERSION, migrate } from './migrate'
@@ -14,7 +15,6 @@ const MAX_URL = 2000
 const MAX_NOTE = 1000
 /** The longest reminder we accept: 30 days, in minutes. */
 const MAX_REMIND_MINUTES = 30 * 24 * 60
-const MAX_ITEMS = 500
 const COLOR = /^#[0-9A-Fa-f]{6}$/
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -83,15 +83,15 @@ function optional<T>(src: Source, key: string, read: () => T | undefined): T | u
   return src[key] === undefined ? undefined : read()
 }
 
-function readList(src: Source, key: string, errors: string[]): unknown[] {
+function readList(src: Source, key: string, errors: string[], max = MAX_LIST_ITEMS): unknown[] {
   const value = src[key]
   if (value === undefined && key === 'personalEvents') return [] // older data has none: not an error
   if (!Array.isArray(value)) {
     errors.push(`${key}: expected a list`)
     return []
   }
-  if (value.length > MAX_ITEMS) {
-    errors.push(`${key}: more than ${MAX_ITEMS} items`)
+  if (value.length > max) {
+    errors.push(`${key}: more than ${max} items`)
     return []
   }
   return value
@@ -235,8 +235,8 @@ export function parseAppData(input: unknown): ParseResult {
   const courseIds = new Set(courses.map((course) => course.id))
   const meetings = parseAll(readList(raw, 'meetings', errors), (r, p) => parseMeeting(r, p, courseIds, errors), 'meetings')
   const exams = parseAll(readList(raw, 'exams', errors), (r, p) => parseExam(r, p, courseIds, errors), 'exams')
-  const assignments = parseAll(readList(raw, 'assignments', errors), (r, p) => parseAssignment(r, p, courseIds, errors), 'assignments')
-  const personalEvents = parseAll(readList(raw, 'personalEvents', errors), (r, p) => parsePersonalEvent(r, p, errors), 'personalEvents')
+  const assignments = parseAll(readList(raw, 'assignments', errors, MAX_USER_ITEMS), (r, p) => parseAssignment(r, p, courseIds, errors), 'assignments')
+  const personalEvents = parseAll(readList(raw, 'personalEvents', errors, MAX_USER_ITEMS), (r, p) => parsePersonalEvent(r, p, errors), 'personalEvents')
   checkUniqueIds(courses, 'courses', errors)
   checkUniqueIds(exams, 'exams', errors)
   checkUniqueIds(assignments, 'assignments', errors)

@@ -4,6 +4,7 @@ import { parseIcs } from '../../domain/icsImport'
 import { useActivity } from '../../hooks/useActivity'
 import { useNow } from '../../hooks/useNow'
 import { Reveal } from '../../ui/Reveal/Reveal'
+import { MAX_USER_ITEMS } from '../../domain/limits'
 import { buildRows, planImport, type ReviewRow, type RowKind } from './icsRows'
 import styles from './SettingsScreen.module.css'
 
@@ -57,6 +58,7 @@ export function IcsImportCard({ revealIndex }: { revealIndex: number }) {
     const parts = [
       plan.added.assignments + plan.added.events > 0 ? `נוספו ${plan.added.assignments} מטלות ו-${plan.added.events} אירועים` : '',
       plan.updated > 0 ? `עודכנו ${plan.updated}` : '',
+      plan.skippedForLimit > 0 ? `${plan.skippedForLimit} לא נוספו כי הרשימה מלאה (מקסימום ${MAX_USER_ITEMS})` : '',
     ].filter(Boolean)
     setDone(parts.join(', '))
     setRows([])

@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest'
+import { SAMPLE_DATA } from '../../data/sampleData'
+import type { IcsEvent } from '../../domain/icsImport'
+import { MAX_USER_ITEMS } from '../../domain/limits'
+import type { AppData } from '../../domain/types'
+import { assignmentIdFor, buildRows, eventIdFor, planImport } from './icsRows'
+
+const NOW = new Date('2026-11-22T12:00:00')
+
+function event(uid: string, summary: string): IcsEvent {
+  return { uid, summary, date: '2026-12-01', start: '10:00', allDay: false, categories: [], repeats: false }
+}
+
+function dataWith(assignmentCount: number, eventCount: number): AppData {
+  const data = structuredClone(SAMPLE_DATA)
+  data.assignments = Array.from({ length: assignmentCount }, (_, index) => ({ ...SAMPLE_DATA.assignments[0], id: `x-${index}` }))
+  data.personalEvents = Array.from({ length: eventCount }, (_, index) => ({ id: `p-${index}`, title: 'אירוע', date: '2026-12-01' }))
+  return data
+}
+
+describe('planImport and the list limit', () => {
+  it('adds new assignments only up to the limit, and counts the ones left out', () => {
+    const data = dataWith(MAX_USER_ITEMS - 3, 0)
+    const rows = buildRows(Array.from({ length: 10 }, (_, index) => event(`u${index}`, `הגשה ${index}`)), data, NOW)
+    const plan = planImport(rows, data)
+    expect(plan.added.assignments).toBe(3)
+    expect(plan.skippedForLimit).toBe(7)
+    expect(plan.actions.filter((action) => action.type === 'addAssignment')).toHaveLength(3)
+  })
+
+  it('adds new events only up to the limit', () => {
+    const data = dataWith(0, MAX_USER_ITEMS - 2)
+    const rows = buildRows(Array.from({ length: 5 }, (_, index) => event(`u${index}`, `פגישה ${index}`)), data, NOW)
+    const plan = planImport(rows, data)
+    expect(plan.added.events).toBe(2)
+    expect(plan.skippedForLimit).toBe(3)
+  })
+
+  it('still updates items imported before when the list is full (updating never grows the list)', () => {
+    const data = dataWith(MAX_USER_ITEMS, 0)
+    data.assignments[0] = { ...data.assignments[0], id: assignmentIdFor('known'), source: 'ical' }
+    const rows = buildRows([event('known', 'הגשה חדשה')], data, NOW)
+    const plan = planImport(rows, data)
+    expect(plan.updated).toBe(1)
+    expect(plan.skippedForLimit).toBe(0)
+  })
+
+  it('a file small enough to fit skips nothing', () => {
+    const data = dataWith(0, 0)
+    const rows = buildRows([event('a', 'הגשה א'), event('b', 'פגישה')], data, NOW)
+    expect(planImport(rows, data).skippedForLimit).toBe(0)
+    expect(eventIdFor('b')).not.toBe(assignmentIdFor('b'))
+  })
+
+  it('two events of one file that get the same id are added once, never twice', () => {
+    const data = dataWith(0, 0)
+    const rows = buildRows([event('same', 'הגשה א'), event('same', 'הגשה א')], data, NOW)
+    const plan = planImport(rows, data)
+    expect(plan.actions.filter((action) => action.type === 'addAssignment')).toHaveLength(1)
+  })
+})

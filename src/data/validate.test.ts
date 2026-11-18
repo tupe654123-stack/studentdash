@@ -136,6 +136,29 @@ describe('parseAppData: rejecting bad input', () => {
   })
 })
 
+describe('parseAppData: list sizes', () => {
+  const manyAssignments = (count: number) => (d: Raw) => {
+    d.assignments = Array.from({ length: count }, (_, index) => ({ ...d.assignments[0], id: `bulk-${index}` }))
+  }
+  const manyEvents = (count: number) => (d: Raw) => {
+    Object.assign(d, { personalEvents: Array.from({ length: count }, (_, index) => ({ id: `ev-${index}`, title: 'אירוע', date: '2026-12-01' })) })
+  }
+
+  it('accepts a big personal calendar: 1000 assignments and 1000 personal events', () => {
+    expect(parseAppData(changed(manyAssignments(1000))).ok).toBe(true)
+    expect(parseAppData(changed(manyEvents(1000))).ok).toBe(true)
+  })
+
+  it('still refuses lists past the limit', () => {
+    expectInvalid(changed(manyAssignments(1001)), 'assignments')
+    expectInvalid(changed(manyEvents(1001)), 'personalEvents')
+  })
+
+  it('keeps the smaller limit for courses, meetings and exams', () => {
+    expectInvalid(changed((d) => (d.courses = Array.from({ length: 501 }, (_, index) => ({ ...d.courses[0], id: `c${index}` })))), 'courses')
+  })
+})
+
 describe('parseAppData: hostile input', () => {
   it('drops unknown keys at every level', () => {
     const input = changed((d) => {

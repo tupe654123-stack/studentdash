@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { STORAGE_KEY } from '../../data/storage'
 import { d } from '../../domain/fixtures'
+import { MAX_USER_ITEMS } from '../../domain/limits'
 import { renderScreen } from '../../testing/renderScreen'
 import { storageWith } from '../../testing/storageWith'
 import { IcsImportCard } from './IcsImportCard'
@@ -77,6 +78,19 @@ describe('IcsImportCard', () => {
     })
     expect(data.personalEvents).toEqual([expect.objectContaining({ title: 'פגישה עם חברים', date: '2026-11-24', start: '14:00', end: '15:00' })])
     expect(data.personalEvents.some((e: { title: string }) => e.title === 'אירוע שעבר')).toBe(false)
+  })
+
+  it('says so when the list is full and some items could not be added, and never saves more than the limit', async () => {
+    const full = storageWith((data) => ({
+      ...data,
+      personalEvents: Array.from({ length: MAX_USER_ITEMS }, (_, index) => ({ id: `p-${index}`, title: 'אירוע', date: '2026-12-01' })),
+    }))
+    const { storage } = setup(full)
+    await upload()
+    await screen.findByText('נמצאו 3 אירועים')
+    await userEvent.click(screen.getByRole('button', { name: 'ייבא את המסומנים' }))
+    expect(screen.getByRole('status')).toHaveTextContent('1 לא נוספו כי הרשימה מלאה')
+    expect(saved(storage).personalEvents).toHaveLength(MAX_USER_ITEMS)
   })
 
   it('importing the same file again updates the items instead of duplicating them, and keeps "done"', async () => {
