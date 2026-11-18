@@ -157,6 +157,7 @@ describe('POST /api/sync', () => {
     const response = await sync(memoryRepository(), syncBody())
     expect(response.headers.get('Content-Type')).toContain('application/json')
     expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff')
   })
 })
 

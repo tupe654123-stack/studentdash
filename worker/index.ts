@@ -14,7 +14,7 @@ interface ScheduleContext {
 function serverError(): Response {
   return new Response(JSON.stringify({ error: 'Server error' }), {
     status: 500,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
   })
 }
 

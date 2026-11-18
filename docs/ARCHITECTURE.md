@@ -141,3 +141,21 @@ data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמ�
 - **תלויות:** `npm audit --omit=dev` נקי. פגיעויות שנשארות הן בכלי בנייה בלבד ולא נשלחות לדפדפן.
 - **סודות עתידיים (קישור יומן עם טוקן):** נשמר רק במכשיר; השרת המתווך חייב לקבל רק כתובות מרשימה מותרת ולדרוש מפתח, כדי שלא יהיה "פרוקסי פתוח".
 
+
+## 13. תזכורות שהאפליקציה שולחת בעצמה (Web Push)
+מסמך התכנון: `docs/superpowers/specs/2026-11-18-push-reminders-design.md`. תוכנית הבנייה: `docs/superpowers/plans/2026-11-18-push-reminders.md`.
+- **איך זה עובד:** האפליקציה מעלה לשרת (אותו Worker שמגיש את האתר) את מנוי ה-push שלה, אזור הזמן, השעה שנבחרה, ורשימת מטלות פתוחות עם **שמות מוצפנים**. כל דקה ה-cron של ה-Worker מוצא מכשירים ששעתם הגיעה ולא קיבלו היום, ושולח הודעת push אחת. ה-service worker (`src/sw.ts`) מפענח את השמות במכשיר ומציג התראה מרוכזת: מטלות שההגשה שלהן בתוך 4 ימים קדימה.
+- **הצפנה:** מפתח AES-GCM נוצר במכשיר, שמור ב-IndexedDB, **לא ניתן לייצוא** (`data/reminderCrypto.ts`). השרת מחזיק רק טקסט מוצפן, מועדי הגשה, אזור זמן, שעה וכתובת ההרשמה. אם המפתח אבד, ההתראה מציגה "הגשה — מחר 23:59" בלי שם.
+- **קוד:** `domain/reminders.ts` (חלון ימים, ניסוח ההתראה, פורמט ההודעה; משותף לאפליקציה ולשרת), `data/pushSync.ts` (הפעלה/כיבוי/סנכרון), `data/pushHandler.ts` (טקסט ההתראה), `hooks/useReminderSync.ts` (סנכרון אוטומטי 2 שניות אחרי שינוי), `features/settings/ReminderCard.tsx`, ובשרת `worker/` (`api.ts`, `cron.ts`, `repository.ts`, `webpush.ts`, `schema.sql`).
+- **אבטחת השרת:** אין חשבונות; כל מכשיר מזדהה בסוד אקראי (נשמר רק כגיבוב SHA-256). גוף בקשה עד 64KB, עד 200 תזכורות, רק ארבעת השדות המוצפנים (שם גלוי נדחה), כתובת הרשמה רק משירותי push מוכרים (מניעת SSRF), עד 30 סנכרונים בשעה למכשיר, עד 2000 מכשירים. **סיכון ידוע:** נקודת הרישום פתוחה, ולכן מומלץ להוסיף ב-Cloudflare כלל הגבלת קצב על `/api/*` אם האפליקציה תתפרסם.
+- **מגבלות החבילה החינמית:** 10 מילישניות מעבד ו-50 בקשות יוצאות להפעלה, ולכן ה-cron רץ כל דקה ושולח עד 5 מכשירים בכל הרצה (`DEFAULT_BATCH`), כלומר עד 300 התראות בשעה. אפשר להגדיל אחרי מדידה (`npx wrangler tail`).
+- **ה-service worker:** הוחלף מ-`generateSW` ל-`injectManifest` (`vite.config.ts`, `src/sw.ts`), ושומר על אותה התנהגות מטמון. `tsconfig.sw.json` בודק אותו עם טיפוסי WebWorker.
+- **בדיקות:** `worker/repository.test.ts` מריץ את `schema.sql` האמיתי על SQLite של Node. `pushSync.test.ts` מריץ את קוד ה-API האמיתי על מה שהאפליקציה שולחת (בדיקת חוזה). `webpush.test.ts` מוודא את הצפנת ה-push מול הדוגמה הרשמית של RFC 8291.
+
+### שלבי שחרור (כל שלב רק באישור של המשתמש)
+1. `npx wrangler d1 create unidash`, ואת ה-`database_id` שחוזר שמים ב-`wrangler.jsonc` (`d1_databases`, binding בשם `DB`).
+2. `npx wrangler d1 execute unidash --remote --file worker/schema.sql`.
+3. `node scripts/generate-vapid.mjs`: המפתח הציבורי נכנס ל-`src/data/pushConfig.ts` ול-`wrangler.jsonc` (`vars.VAPID_PUBLIC_KEY`, ו-`vars.VAPID_SUBJECT` עם `mailto:` של המשתמש). את המפתח הפרטי המשתמש מדביק בעצמו ב-`npx wrangler secret put VAPID_PRIVATE_KEY` בטרמינל שלו, לא בצ'אט ולא בגיט.
+4. ב-`wrangler.jsonc`: `"main": "worker/index.ts"`, `assets.binding: "ASSETS"` עם `"run_worker_first": ["/api/*"]`, ו-`"triggers": { "crons": ["* * * * *"] }`.
+5. `npm run build` ואז `npx wrangler deploy`. **אסור** להריץ auto-config של wrangler.
+6. באייפון: לסגור את האפליקציה לגמרי ולפתוח, הגדרות ← תזכורות להגשות ← הפעלה ← לאשר התראות. כדי לראות התראה מיד אפשר לבחור את השעה הקרובה. מעקב: `npx wrangler tail`.
