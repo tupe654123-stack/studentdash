@@ -4,6 +4,7 @@ import { useAppData } from '../../data/store'
 import { Reveal } from '../../ui/Reveal/Reveal'
 import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader'
 import { Sheet } from '../../ui/Sheet/Sheet'
+import { AdminAccessCard } from './AdminAccessCard'
 import { AppearanceCards } from './AppearanceCards'
 import { BackupCard } from './BackupCard'
 import { CalendarCard } from './CalendarCard'
@@ -47,6 +48,7 @@ export function SettingsScreen({ download = shareOrDownload, persist = requestPe
         <IcsImportCard revealIndex={12} />
         <FeedbackCard revealIndex={13} />
         <ScreenInfoCard revealIndex={14} />
+        <AdminAccessCard revealIndex={15} />
       </Sheet>
     </div>
   )
