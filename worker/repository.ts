@@ -18,6 +18,8 @@ export interface Repository {
   claimSend(id: string, localDate: string): Promise<boolean>
   /** Gives a claimed day back (the push could not be delivered), restoring the previous last-sent date. */
   releaseSend(id: string, previousDate: string | null): Promise<void>
+  /** Removes every device that has not synced since `cutoffMs` (epoch ms), with its reminders. Returns how many devices were removed. */
+  deleteStaleDevices(cutoffMs: number): Promise<number>
 }
 
 /** A repository that keeps everything in memory. Used by tests. */
@@ -58,6 +60,14 @@ export function memoryRepository(): Repository {
     async releaseSend(id, previousDate) {
       const device = devices.get(id)
       if (device) devices.set(id, { ...device, lastSentDate: previousDate })
+    },
+    async deleteStaleDevices(cutoffMs) {
+      const stale = [...devices.values()].filter((device) => device.updatedAt < cutoffMs)
+      for (const device of stale) {
+        devices.delete(device.id)
+        reminders.delete(device.id)
+      }
+      return stale.length
     },
   }
 }
@@ -182,6 +192,13 @@ export function d1Repository(db: D1Database): Repository {
     },
     async releaseSend(id, previousDate) {
       await db.prepare('UPDATE devices SET last_sent_date = ? WHERE id = ?').bind(previousDate, id).run()
+    },
+    async deleteStaleDevices(cutoffMs) {
+      const results = await db.batch([
+        db.prepare('DELETE FROM reminders WHERE device_id IN (SELECT id FROM devices WHERE updated_at < ?)').bind(cutoffMs),
+        db.prepare('DELETE FROM devices WHERE updated_at < ?').bind(cutoffMs),
+      ])
+      return results[1].meta.changes
     },
   }
 }

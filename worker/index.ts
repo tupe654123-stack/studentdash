@@ -3,7 +3,7 @@
 //   - everything else is the app itself, served from the built files (the ASSETS binding),
 //   - the cron trigger (every minute) sends the daily notifications (cron.ts).
 import { handleApi } from './api'
-import { runCron } from './cron'
+import { isCleanupTime, runCleanup, runCron } from './cron'
 import { d1Repository } from './repository'
 import type { Env } from './types'
 
@@ -36,13 +36,17 @@ export default {
       return
     }
     const vapid = { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY }
+    const repo = d1Repository(env.DB)
+    const now = Date.now()
     context.waitUntil(
-      runCron(d1Repository(env.DB), vapid, fetch, Date.now()).then(
-        (result) => {
-          if (result.sent + result.removed + result.retried > 0) console.info('Reminders cron:', JSON.stringify(result))
-        },
-        (error: unknown) => console.error('Reminders cron failed:', error instanceof Error ? error.message : 'unknown error'),
-      ),
+      (async () => {
+        if (isCleanupTime(now)) {
+          const removed = await runCleanup(repo, now)
+          if (removed > 0) console.info('Reminders cleanup removed phones:', removed)
+        }
+        const result = await runCron(repo, vapid, fetch, now)
+        if (result.sent + result.removed + result.retried > 0) console.info('Reminders cron:', JSON.stringify(result))
+      })().catch((error: unknown) => console.error('Reminders cron failed:', error instanceof Error ? error.message : 'unknown error')),
     )
   },
 }

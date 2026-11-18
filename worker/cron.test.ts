@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { parseReminderPayload } from '../src/domain/reminders'
-import { DEFAULT_BATCH, runCron } from './cron'
+import { DEFAULT_BATCH, DEVICE_RETENTION_DAYS, isCleanupTime, runCleanup, runCron } from './cron'
 import { memoryRepository, type Repository } from './repository'
 import { deviceRow } from './testSupport'
 import type { ReminderRow } from './types'
@@ -167,5 +167,24 @@ describe('runCron', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
     expect(await repo.findDevice('d1')).toBeDefined()
     expect((await repo.findDevice('d1'))?.lastSentDate).toBeNull()
+  })
+})
+
+describe('runCleanup', () => {
+  it(`forgets phones that have not synced for ${DEVICE_RETENTION_DAYS} days (their data is not kept forever) and keeps the others`, async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'abandoned', { updatedAt: NOW - (DEVICE_RETENTION_DAYS + 1) * DAY_MS })
+    await addDevice(repo, 'active', { updatedAt: NOW - (DEVICE_RETENTION_DAYS - 1) * DAY_MS })
+    expect(await runCleanup(repo, NOW)).toBe(1)
+    expect(await repo.findDevice('abandoned')).toBeUndefined()
+    expect(await repo.findDevice('active')).toBeDefined()
+  })
+})
+
+describe('isCleanupTime', () => {
+  it('is true only in the first minute of 03:00 UTC, so the daily cleanup runs once', () => {
+    expect(isCleanupTime(Date.parse('2026-11-22T03:00:10Z'))).toBe(true)
+    expect(isCleanupTime(Date.parse('2026-11-22T03:01:00Z'))).toBe(false)
+    expect(isCleanupTime(Date.parse('2026-11-22T04:00:00Z'))).toBe(false)
   })
 })

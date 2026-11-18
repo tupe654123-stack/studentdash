@@ -19,6 +19,22 @@ const LOOKUP_CHUNK = 20
 /** At most this many lookups per run, to stay far below the 50-requests-per-run limit. */
 const MAX_LOOKUPS = 10
 
+/** A phone that has not synced for this long is forgotten: reminders for an app nobody opens any more are not kept. */
+export const DEVICE_RETENTION_DAYS = 60
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** Removes abandoned phones and their data. Returns how many phones were removed. */
+export function runCleanup(repo: Repository, now: number): Promise<number> {
+  return repo.deleteStaleDevices(now - DEVICE_RETENTION_DAYS * DAY_MS)
+}
+
+/** True only in the first minute of 03:00 UTC. The job runs every minute, so the daily cleanup happens once a day. */
+export function isCleanupTime(now: number): boolean {
+  const moment = new Date(now)
+  return moment.getUTCHours() === 3 && moment.getUTCMinutes() === 0
+}
+
 type SendFn = typeof sendPush
 
 export interface CronResult {

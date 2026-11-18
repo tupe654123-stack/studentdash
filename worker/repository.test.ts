@@ -88,4 +88,22 @@ describe.each<[string, () => Repository]>([
   it('claimSend on an unknown device is false', async () => {
     expect(await create().claimSend('missing', '2026-11-22')).toBe(false)
   })
+
+  it('deleteStaleDevices removes devices not synced since the cutoff, with their reminders, and counts them', async () => {
+    const repo = create()
+    await repo.upsertDevice(deviceRow({ id: 'old', updatedAt: 1000 }))
+    await repo.upsertDevice(deviceRow({ id: 'edge', updatedAt: 5000 }))
+    await repo.upsertDevice(deviceRow({ id: 'new', updatedAt: 9000 }))
+    await repo.replaceReminders('old', [reminder('a')])
+    await repo.replaceReminders('new', [reminder('b')])
+    expect(await repo.deleteStaleDevices(5000)).toBe(1)
+    expect((await repo.listDevices()).map((device) => device.id).sort()).toEqual(['edge', 'new'])
+    const grouped = await repo.remindersForDevices(['old', 'new'])
+    expect(grouped.get('old') ?? []).toEqual([])
+    expect(grouped.get('new')?.map((item) => item.id)).toEqual(['b'])
+  })
+
+  it('deleteStaleDevices on an empty database deletes nothing', async () => {
+    expect(await create().deleteStaleDevices(5000)).toBe(0)
+  })
 })
