@@ -203,5 +203,60 @@ describe('appReducer', () => {
       expect(appReducer(state, { type: 'setSemester', semester: { start: '2027-01-01', end: '2029-01-01' } })).toBe(state)
     })
   })
+
+  describe('one-time changes and breaks', () => {
+    const fresh = () => deepFreeze(structuredClone(SAMPLE_DATA))
+    const cancel = { courseId: 'ds', weekday: 1 as const, start: '09:00', date: '2026-11-16', kind: 'cancelled' as const }
+
+    it('addException cancels a class on a date, and a second one for the same class and date replaces the first', () => {
+      const state = fresh()
+      const once = appReducer(state, { type: 'addException', exception: cancel })
+      expect(once.exceptions).toEqual([cancel])
+      const moved = { ...cancel, kind: 'changed' as const, room: '301' }
+      const twice = appReducer(once, { type: 'addException', exception: moved })
+      expect(twice.exceptions).toEqual([moved])
+      expect(appReducer(state, { type: 'addException', exception: { ...cancel, date: '2026-11-17' } })).toBe(state)
+    })
+
+    it('deleteException puts the class back for that date', () => {
+      const state = appReducer(fresh(), { type: 'addException', exception: cancel })
+      expect(appReducer(state, { type: 'deleteException', courseId: 'ds', weekday: 1, start: '09:00', date: '2026-11-16' }).exceptions).toEqual([])
+    })
+
+    it('addExtraClass and deleteExtraClass, with the rules', () => {
+      const state = fresh()
+      const extra = { id: 'x1', courseId: 'ds', date: '2026-11-27', start: '09:00', end: '11:00' }
+      const added = appReducer(state, { type: 'addExtraClass', extraClass: extra })
+      expect(added.extraClasses).toEqual([extra])
+      expect(appReducer(state, { type: 'addExtraClass', extraClass: { ...extra, end: '08:00' } })).toBe(state)
+      expect(appReducer(added, { type: 'deleteExtraClass', id: 'x1' }).extraClasses).toEqual([])
+    })
+
+    it('addBreak and deleteBreak', () => {
+      const state = fresh()
+      const holiday = { from: '2026-12-07', to: '2026-12-14', label: 'חנוכה' }
+      const added = appReducer(state, { type: 'addBreak', break: holiday })
+      expect(added.breaks).toEqual([holiday])
+      expect(appReducer(state, { type: 'addBreak', break: { ...holiday, to: '2026-12-01' } })).toBe(state)
+      expect(appReducer(added, { type: 'deleteBreak', from: '2026-12-07', to: '2026-12-14' }).breaks).toEqual([])
+    })
+
+    it('deleting a class removes its one-time changes, and deleting a course removes its makeup classes too', () => {
+      const withChanges = appReducer(
+        appReducer(fresh(), { type: 'addException', exception: cancel }),
+        { type: 'addExtraClass', extraClass: { id: 'x1', courseId: 'ds', date: '2026-11-27', start: '09:00', end: '11:00' } },
+      )
+      expect(appReducer(withChanges, { type: 'deleteMeeting', key: 'ds|1|09:00' }).exceptions).toEqual([])
+      const noCourse = appReducer(withChanges, { type: 'deleteCourse', id: 'ds' })
+      expect(noCourse.exceptions).toEqual([])
+      expect(noCourse.extraClasses).toEqual([])
+    })
+
+    it('moving a class to another slot drops the changes that belonged to the old slot, but changing only its room keeps them', () => {
+      const withChange = appReducer(fresh(), { type: 'addException', exception: cancel })
+      expect(appReducer(withChange, { type: 'updateMeeting', key: 'ds|1|09:00', changes: { room: '999' } }).exceptions).toEqual([cancel])
+      expect(appReducer(withChange, { type: 'updateMeeting', key: 'ds|1|09:00', changes: { weekday: 2, start: '15:00', end: '17:00' } }).exceptions).toEqual([])
+    })
+  })
 })
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ASSIGNMENTS, COURSES, EXAMS, MEETINGS, SEMESTER } from './fixtures'
 import { MAX_LIST_ITEMS } from './limits'
-import { checkCourse, checkExam, checkMeeting, checkSemester, meetingKey } from './timetableRules'
+import { checkBreak, checkCourse, checkException, checkExam, checkExtraClass, checkMeeting, checkSemester, meetingKey } from './timetableRules'
 import type { AppData, ClassMeeting, Course, Exam } from './types'
 
 const data = (): AppData =>
@@ -142,6 +142,66 @@ describe('checkSemester', () => {
     expect(checkSemester({ start: '2027-03-08', end: '' })).toContain('תאריך סיום לא תקין')
     expect(checkSemester({ start: '2027-06-30', end: '2027-03-08' })).toContain('הסמסטר חייב להסתיים אחרי שהוא מתחיל')
     expect(checkSemester({ start: '2027-01-01', end: '2029-01-01' })).toContain('הסמסטר ארוך מדי')
+  })
+})
+
+describe('checkException', () => {
+  // The sample class: data structures, Mondays (weekday 1) 09:00-11:00. 2026-11-16 is a Monday.
+  const cancel = { courseId: 'ds', weekday: 1 as const, start: '09:00', date: '2026-11-16', kind: 'cancelled' as const }
+
+  it('accepts cancelling a class on a day it happens, or moving it to another room', () => {
+    expect(checkException(data(), cancel)).toEqual([])
+    expect(checkException(data(), { ...cancel, kind: 'changed', room: '301' })).toEqual([])
+    expect(checkException(data(), { ...cancel, kind: 'changed', building: 'C' })).toEqual([])
+  })
+
+  it('refuses a class that does not exist, or a date that is not that weekday', () => {
+    expect(checkException(data(), { ...cancel, start: '15:00' })).toContain('השיעור הזה לא קיים')
+    expect(checkException(data(), { ...cancel, date: '2026-11-17' })).toContain('התאריך לא נופל ביום של השיעור')
+    expect(checkException(data(), { ...cancel, date: '2026-02-30' })).toContain('תאריך לא תקין')
+  })
+
+  it('a changed class needs a new room or building, and a valid one', () => {
+    expect(checkException(data(), { ...cancel, kind: 'changed' })).toContain('נא להזין חדר או בניין חדשים')
+    expect(checkException(data(), { ...cancel, kind: 'changed', building: 'Z' as 'A' })).toContain('בניין לא תקין')
+    expect(checkException(data(), { ...cancel, kind: 'changed', room: '' })).toContain('החדר לא יכול להיות ריק')
+  })
+})
+
+describe('checkExtraClass', () => {
+  const extra = { id: 'x1', courseId: 'ds', date: '2026-11-27', start: '09:00', end: '11:00' }
+
+  it('accepts a makeup class with or without a place', () => {
+    expect(checkExtraClass(data(), extra)).toEqual([])
+    expect(checkExtraClass(data(), { ...extra, room: '204', building: 'B' })).toEqual([])
+  })
+
+  it('refuses an unknown course, a missing date, times out of order or a bad place', () => {
+    expect(checkExtraClass(data(), { ...extra, courseId: 'nope' })).toContain('נא לבחור קורס')
+    expect(checkExtraClass(data(), { ...extra, date: '' })).toContain('תאריך לא תקין')
+    expect(checkExtraClass(data(), { ...extra, start: '12:00' })).toContain('שעת הסיום חייבת להיות אחרי ההתחלה')
+    expect(checkExtraClass(data(), { ...extra, building: 'Z' as 'A' })).toContain('בניין לא תקין')
+  })
+
+  it('refuses a second makeup class with the same id when adding', () => {
+    const base = data()
+    base.extraClasses = [extra]
+    expect(checkExtraClass(base, extra)).toContain('כבר יש שיעור השלמה עם המזהה הזה')
+    expect(checkExtraClass(base, extra, { editing: true })).toEqual([])
+  })
+})
+
+describe('checkBreak', () => {
+  it('accepts dates in order with a label', () => {
+    expect(checkBreak(data(), { from: '2026-12-07', to: '2026-12-14', label: 'חנוכה' })).toEqual([])
+    expect(checkBreak(data(), { from: '2026-12-07', to: '2026-12-07', label: 'יום שביתה' })).toEqual([])
+  })
+
+  it('refuses dates out of order or that do not exist, and an empty or long label', () => {
+    expect(checkBreak(data(), { from: '2026-12-14', to: '2026-12-07', label: 'חנוכה' })).toContain('החופשה חייבת להסתיים אחרי שהיא מתחילה')
+    expect(checkBreak(data(), { from: '2026-12-32', to: '2026-12-07', label: 'חנוכה' })).toContain('תאריך התחלה לא תקין')
+    expect(checkBreak(data(), { from: '2026-12-07', to: '2026-12-14', label: '  ' })).toContain('נא להזין שם לחופשה')
+    expect(checkBreak(data(), { from: '2026-12-07', to: '2026-12-14', label: 'א'.repeat(201) })).toContain('שם החופשה ארוך מדי')
   })
 })
 

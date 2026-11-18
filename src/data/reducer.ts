@@ -1,8 +1,8 @@
 // The one place where app data changes. Pure: it returns a NEW state, never edits the old one.
 // To add a new kind of change (say "add assignment"), add a case to Action and to appReducer.
 import { sanitizePreferences } from '../domain/preferences'
-import { checkCourse, checkExam, checkMeeting, checkSemester, meetingKey } from '../domain/timetableRules'
-import type { AppData, Assignment, ClassMeeting, Course, Exam, PersonalEvent, Preferences, Semester } from '../domain/types'
+import { checkBreak, checkCourse, checkException, checkExam, checkExtraClass, checkMeeting, checkSemester, meetingKey } from '../domain/timetableRules'
+import type { AppData, Assignment, Break, ClassException, ClassMeeting, Course, Exam, ExtraClass, PersonalEvent, Preferences, Semester } from '../domain/types'
 
 export type Action =
   | { type: 'toggleAssignment'; id: string }
@@ -28,6 +28,13 @@ export type Action =
   | { type: 'updateExam'; id: string; changes: Partial<Omit<Exam, 'id'>> }
   | { type: 'deleteExam'; id: string }
   | { type: 'setSemester'; semester: Semester }
+  /** Cancels or moves one date of a repeating class. A second change for the same class and date replaces the first. */
+  | { type: 'addException'; exception: ClassException }
+  | { type: 'deleteException'; courseId: string; weekday: ClassMeeting['weekday']; start: string; date: string }
+  | { type: 'addExtraClass'; extraClass: ExtraClass }
+  | { type: 'deleteExtraClass'; id: string }
+  | { type: 'addBreak'; break: Break }
+  | { type: 'deleteBreak'; from: string; to: string }
 
 /** A copy of `item` with `changes` applied; keys whose new value is undefined are dropped. */
 function applyChanges<T extends object>(item: T, changes: Partial<T>): T {
@@ -85,6 +92,8 @@ export function appReducer(state: AppData, action: Action): AppData {
         meetings: state.meetings.filter((meeting) => meeting.courseId !== action.id),
         exams: state.exams.filter((exam) => exam.courseId !== action.id),
         assignments: state.assignments.filter((assignment) => assignment.courseId !== action.id),
+        exceptions: state.exceptions.filter((exception) => exception.courseId !== action.id),
+        extraClasses: state.extraClasses.filter((extra) => extra.courseId !== action.id),
       }
     }
     case 'addMeeting':
@@ -94,11 +103,17 @@ export function appReducer(state: AppData, action: Action): AppData {
       if (!current) return state
       const next = applyChanges<ClassMeeting>(current, action.changes)
       if (checkMeeting(state, next, { replacing: action.key }).length > 0) return state
-      return { ...state, meetings: state.meetings.map((meeting) => (meetingKey(meeting) === action.key ? next : meeting)) }
+      // Moving the class to another slot makes its one-time changes meaningless: they belonged to the old slot.
+      const exceptions = meetingKey(next) === action.key ? state.exceptions : state.exceptions.filter((exception) => meetingKey(exception) !== action.key)
+      return { ...state, exceptions, meetings: state.meetings.map((meeting) => (meetingKey(meeting) === action.key ? next : meeting)) }
     }
     case 'deleteMeeting': {
       if (!state.meetings.some((meeting) => meetingKey(meeting) === action.key)) return state
-      return { ...state, meetings: state.meetings.filter((meeting) => meetingKey(meeting) !== action.key) }
+      return {
+        ...state,
+        meetings: state.meetings.filter((meeting) => meetingKey(meeting) !== action.key),
+        exceptions: state.exceptions.filter((exception) => meetingKey(exception) !== action.key),
+      }
     }
     case 'addExam':
       return checkExam(state, action.exam).length === 0 ? { ...state, exams: [...state.exams, action.exam] } : state
@@ -115,6 +130,29 @@ export function appReducer(state: AppData, action: Action): AppData {
     }
     case 'setSemester':
       return checkSemester(action.semester).length === 0 ? { ...state, semester: action.semester } : state
+    case 'addException': {
+      if (checkException(state, action.exception).length > 0) return state
+      const { exception } = action
+      const others = state.exceptions.filter((existing) => !(meetingKey(existing) === meetingKey(exception) && existing.date === exception.date))
+      return { ...state, exceptions: [...others, exception] }
+    }
+    case 'deleteException': {
+      const key = meetingKey(action)
+      const remaining = state.exceptions.filter((existing) => !(meetingKey(existing) === key && existing.date === action.date))
+      return remaining.length === state.exceptions.length ? state : { ...state, exceptions: remaining }
+    }
+    case 'addExtraClass':
+      return checkExtraClass(state, action.extraClass).length === 0 ? { ...state, extraClasses: [...state.extraClasses, action.extraClass] } : state
+    case 'deleteExtraClass': {
+      if (!state.extraClasses.some((extra) => extra.id === action.id)) return state
+      return { ...state, extraClasses: state.extraClasses.filter((extra) => extra.id !== action.id) }
+    }
+    case 'addBreak':
+      return checkBreak(state, action.break).length === 0 ? { ...state, breaks: [...state.breaks, action.break] } : state
+    case 'deleteBreak': {
+      const remaining = state.breaks.filter((period) => !(period.from === action.from && period.to === action.to))
+      return remaining.length === state.breaks.length ? state : { ...state, breaks: remaining }
+    }
     case 'replaceAll':
       return action.data
   }

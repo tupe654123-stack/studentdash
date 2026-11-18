@@ -2,7 +2,7 @@
 // (an empty list means fine), used both by the forms (to show what is wrong) and by the reducer (so invalid data can never
 // get in). They mirror what the loader (data/validate.ts) accepts: anything allowed here must load back.
 import { MAX_LIST_ITEMS, MAX_TEXT_LENGTH } from './limits'
-import type { AppData, ClassMeeting, Exam } from './types'
+import type { AppData, Break, ClassException, ClassMeeting, Exam, ExtraClass } from './types'
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 const COLOR = /^#[0-9A-Fa-f]{6}$/
@@ -21,6 +21,12 @@ function isRealDate(iso: string): boolean {
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
   const date = new Date(Date.UTC(year, month - 1, day))
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
+
+/** 0 = Sunday ... 6 = Saturday, for a calendar date like "2026-11-16". */
+function weekdayOf(iso: string): number {
+  const [year, month, day] = iso.split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay()
 }
 
 /** Problems with a room text, if it is present: it may be missing, but not empty or too long. */
@@ -96,5 +102,50 @@ export function checkExam(data: AppData, exam: Exam, options: { editing?: boolea
     if (data.exams.some((existing) => existing.id === exam.id)) problems.push('כבר יש מבחן עם המזהה הזה')
     if (data.exams.length >= MAX_LIST_ITEMS) problems.push('הגעת למספר המבחנים המרבי')
   }
+  return problems
+}
+
+export function checkException(data: AppData, exception: ClassException): string[] {
+  const problems: string[] = []
+  const target = data.meetings.find((meeting) => meetingKey(meeting) === meetingKey(exception))
+  if (!target) problems.push('השיעור הזה לא קיים')
+  if (!isRealDate(exception.date)) problems.push('תאריך לא תקין')
+  else if (target && weekdayOf(exception.date) !== exception.weekday) problems.push('התאריך לא נופל ביום של השיעור')
+  if (exception.kind === 'changed' && exception.room === undefined && exception.building === undefined) problems.push('נא להזין חדר או בניין חדשים')
+  if (exception.building !== undefined && !BUILDINGS.includes(exception.building)) problems.push('בניין לא תקין')
+  problems.push(...roomProblems(exception.room))
+  return problems
+}
+
+/** A one-time extra class, for example a makeup lesson. */
+export function checkExtraClass(data: AppData, extra: ExtraClass, options: { editing?: boolean } = {}): string[] {
+  const problems: string[] = []
+  if (!data.courses.some((course) => course.id === extra.courseId)) problems.push('נא לבחור קורס')
+  if (!isRealDate(extra.date)) problems.push('תאריך לא תקין')
+  const startOk = TIME.test(extra.start)
+  const endOk = TIME.test(extra.end)
+  if (!startOk) problems.push('שעת התחלה לא תקינה')
+  if (!endOk) problems.push('שעת סיום לא תקינה')
+  if (startOk && endOk && extra.start >= extra.end) problems.push('שעת הסיום חייבת להיות אחרי ההתחלה')
+  if (extra.building !== undefined && !BUILDINGS.includes(extra.building)) problems.push('בניין לא תקין')
+  problems.push(...roomProblems(extra.room))
+  if (!options.editing) {
+    if (data.extraClasses.some((existing) => existing.id === extra.id)) problems.push('כבר יש שיעור השלמה עם המזהה הזה')
+    if (data.extraClasses.length >= MAX_LIST_ITEMS) problems.push('הגעת למספר שיעורי ההשלמה המרבי')
+  }
+  return problems
+}
+
+/** A holiday or any period without classes. */
+export function checkBreak(data: AppData, period: Break): string[] {
+  const problems: string[] = []
+  const fromOk = isRealDate(period.from)
+  const toOk = isRealDate(period.to)
+  if (!fromOk) problems.push('תאריך התחלה לא תקין')
+  if (!toOk) problems.push('תאריך סיום לא תקין')
+  if (fromOk && toOk && period.from > period.to) problems.push('החופשה חייבת להסתיים אחרי שהיא מתחילה')
+  if (period.label.trim() === '') problems.push('נא להזין שם לחופשה')
+  else if (period.label.length > MAX_TEXT_LENGTH) problems.push('שם החופשה ארוך מדי')
+  if (data.breaks.length >= MAX_LIST_ITEMS) problems.push('הגעת למספר החופשות המרבי')
   return problems
 }
