@@ -181,6 +181,18 @@ describe('sendPush', () => {
     expect(await sendPush(subscriber.subscription, text('x'), vapid, fetchImpl as unknown as typeof fetch, 1_700_000_000)).toBe(expected)
   })
 
+  it('signs the request token once per push service when given a cache (saves CPU), and every time without one', async () => {
+    const { subscriber, vapid, fetchImpl } = await setup(201)
+    const authorizations = () => fetchImpl.mock.calls.map((call) => ((call as unknown as [string, RequestInit])[1].headers as Record<string, string>).Authorization)
+    const cache = new Map<string, string>()
+    await sendPush(subscriber.subscription, text('a'), vapid, fetchImpl as unknown as typeof fetch, 1_700_000_000, cache)
+    await sendPush(subscriber.subscription, text('b'), vapid, fetchImpl as unknown as typeof fetch, 1_700_000_100, cache)
+    const [first, second] = authorizations()
+    expect(second).toBe(first)
+    await sendPush(subscriber.subscription, text('c'), vapid, fetchImpl as unknown as typeof fetch, 1_700_000_200)
+    expect(authorizations()[2]).not.toBe(first)
+  })
+
   it('treats a network failure as retry instead of throwing', async () => {
     const { subscriber, vapid, fetchImpl } = await setup('throws')
     expect(await sendPush(subscriber.subscription, text('x'), vapid, fetchImpl as unknown as typeof fetch, 1_700_000_000)).toBe('retry')

@@ -78,6 +78,7 @@ export async function runCron(
   const send = options.send ?? sendPush
   // Broken server keys fail the whole run loudly, before anything is claimed, sent or deleted.
   if (!options.send) await assertVapidKeys(vapid)
+  const authorizations = new Map<string, string>() // one signed token per push service for this whole run
   const result: CronResult = { sent: 0, removed: 0, retried: 0, skipped: 0 }
 
   const candidates: { device: DeviceRow; localDate: string }[] = []
@@ -106,7 +107,7 @@ export async function runCron(
       )
       let outcome: PushResult
       try {
-        outcome = await send(device, payload, vapid, fetchImpl, Math.floor(now / 1000))
+        outcome = await send(device, payload, vapid, fetchImpl, Math.floor(now / 1000), authorizations)
       } catch (error) {
         // Only a phone whose own keys are unusable is forgotten (the app registers again the next time it opens).
         // Any other failure is OURS or temporary, and must never delete phones: give the day back and try again.

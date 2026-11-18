@@ -142,9 +142,16 @@ export async function sendPush(
   vapid: VapidKeys,
   fetchImpl: typeof fetch,
   nowSeconds: number,
+  authorizationCache?: Map<string, string>,
 ): Promise<PushResult> {
   const body = await encryptPayload(payload, subscription)
-  const authorization = await vapidAuthorization(subscription.endpoint, vapid.subject, vapid.publicKey, vapid.privateKey, nowSeconds)
+  // The signed token depends only on the push service (for example web.push.apple.com), so one run can reuse it for every phone.
+  const origin = new URL(subscription.endpoint).origin
+  let authorization = authorizationCache?.get(origin)
+  if (authorization === undefined) {
+    authorization = await vapidAuthorization(subscription.endpoint, vapid.subject, vapid.publicKey, vapid.privateKey, nowSeconds)
+    authorizationCache?.set(origin, authorization)
+  }
   let response: Response
   try {
     response = await fetchImpl(subscription.endpoint, {
