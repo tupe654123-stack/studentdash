@@ -26,7 +26,12 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 function initialView(env: PushEnvironment): View {
   if (!env.vapidPublicKey) return 'unavailable'
   if (!env.isSupported()) return 'unsupported'
-  return loadReminderSettings(env.storage).enabled ? 'on' : 'off'
+  return loadReminderSettings(env.storage).enabled && env.permission() === 'granted' ? 'on' : 'off'
+}
+
+/** Reminders were turned on, but notifications were blocked afterwards in the phone's settings: say so instead of "active". */
+function initialNotice(env: PushEnvironment, view: View): Notice {
+  return view === 'off' && loadReminderSettings(env.storage).enabled ? 'denied' : 'none'
 }
 
 const NOTICES: Record<Exclude<Notice, 'none'>, string> = {
@@ -40,7 +45,7 @@ export function ReminderCard({ revealIndex, env: providedEnv }: ReminderCardProp
   const { data } = useAppData()
   const env = useMemo(() => providedEnv ?? browserEnvironment(), [providedEnv])
   const [view, setView] = useState<View>(() => initialView(env))
-  const [notice, setNotice] = useState<Notice>('none')
+  const [notice, setNotice] = useState<Notice>(() => initialNotice(env, initialView(env)))
   const [busy, setBusy] = useState(false)
   const [hour, setHour] = useState(() => loadReminderSettings(env.storage).hour)
 

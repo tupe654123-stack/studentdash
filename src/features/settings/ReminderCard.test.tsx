@@ -100,4 +100,13 @@ describe('ReminderCard', () => {
     expect(await screen.findByText(/הכיבוי נשמר במכשיר/)).toBeInTheDocument()
     expect(loadReminderSettings(storage).enabled).toBe(false)
   })
+
+  it('does not claim reminders are active when notifications were later blocked in the phone settings', () => {
+    const { env, storage } = makeFakePushEnvironment({ permission: () => 'denied' })
+    saveReminderSettings({ ...loadReminderSettings(storage), enabled: true }, storage)
+    renderScreen(<ReminderCard revealIndex={0} env={env} />, { now })
+    expect(screen.queryByText('תזכורות פעילות')).not.toBeInTheDocument()
+    expect(screen.getByText(/ההתראות נחסמו/)).toBeInTheDocument()
+    expect(enableButton()).toBeInTheDocument()
+  })
 })
