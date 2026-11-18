@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { meetingKey } from '../domain/timetableRules'
 import { appReducer } from './reducer'
 import { SAMPLE_DATA } from './sampleData'
 
@@ -100,4 +101,107 @@ describe('appReducer', () => {
       expect(appReducer(SAMPLE_DATA, { type: 'deletePersonalEvent', id: 'nope' })).toBe(SAMPLE_DATA)
     })
   })
+
+  describe('courses', () => {
+    const fresh = () => deepFreeze(structuredClone(SAMPLE_DATA))
+    const newCourse = { id: 'net', code: 'NT', name: 'רשתות', color: '#AA5500' }
+
+    it('addCourse adds a valid course and ignores an invalid or duplicate one', () => {
+      const state = fresh()
+      expect(appReducer(state, { type: 'addCourse', course: newCourse }).courses.at(-1)).toEqual(newCourse)
+      expect(appReducer(state, { type: 'addCourse', course: { ...newCourse, name: '  ' } })).toBe(state)
+      expect(appReducer(state, { type: 'addCourse', course: { ...newCourse, id: 'ds' } })).toBe(state)
+    })
+
+    it('updateCourse changes a course, keeps its id, and ignores unknown ids and invalid changes', () => {
+      const state = fresh()
+      const next = appReducer(state, { type: 'updateCourse', id: 'ds', changes: { name: 'מבנים', color: '#112233' } })
+      expect(next.courses[0]).toMatchObject({ id: 'ds', name: 'מבנים', color: '#112233' })
+      expect(appReducer(state, { type: 'updateCourse', id: 'nope', changes: { name: 'x' } })).toBe(state)
+      expect(appReducer(state, { type: 'updateCourse', id: 'ds', changes: { color: 'red' } })).toBe(state)
+    })
+
+    it('deleteCourse removes the course and everything that belongs to it, and nothing else', () => {
+      const state = fresh()
+      const next = appReducer(state, { type: 'deleteCourse', id: 'ds' })
+      expect(next.courses.map((c) => c.id)).not.toContain('ds')
+      expect(next.meetings.some((m) => m.courseId === 'ds')).toBe(false)
+      expect(next.exams.some((e) => e.courseId === 'ds')).toBe(false)
+      expect(next.assignments.some((a) => a.courseId === 'ds')).toBe(false)
+      expect(next.meetings.length).toBe(state.meetings.filter((m) => m.courseId !== 'ds').length)
+      expect(next.courses.length).toBe(state.courses.length - 1)
+      expect(appReducer(state, { type: 'deleteCourse', id: 'nope' })).toBe(state)
+    })
+  })
+
+  describe('classes', () => {
+    const fresh = () => deepFreeze(structuredClone(SAMPLE_DATA))
+    const tuesday = { courseId: 'ds', weekday: 2 as const, start: '08:00', end: '10:00' }
+
+    it('addMeeting adds a class (room and building are optional) and refuses a clash or bad times', () => {
+      const state = fresh()
+      expect(appReducer(state, { type: 'addMeeting', meeting: tuesday }).meetings.at(-1)).toEqual(tuesday)
+      const clash = { ...tuesday, weekday: state.meetings[0].weekday, start: state.meetings[0].start }
+      expect(appReducer(state, { type: 'addMeeting', meeting: clash })).toBe(state)
+      expect(appReducer(state, { type: 'addMeeting', meeting: { ...tuesday, end: '07:00' } })).toBe(state)
+      expect(appReducer(state, { type: 'addMeeting', meeting: { ...tuesday, courseId: 'nope' } })).toBe(state)
+    })
+
+    it('updateMeeting changes a class found by its key, can move it, and can remove the room with undefined', () => {
+      const state = fresh()
+      const first = state.meetings[0]
+      const key = meetingKey(first)
+      const longer = appReducer(state, { type: 'updateMeeting', key, changes: { end: '11:30' } })
+      expect(longer.meetings[0].end).toBe('11:30')
+      const moved = appReducer(state, { type: 'updateMeeting', key, changes: { weekday: 2, start: '15:00', end: '17:00' } })
+      expect(moved.meetings.some((m) => meetingKey(m) === key)).toBe(false)
+      expect(moved.meetings.some((m) => m.weekday === 2 && m.start === '15:00')).toBe(true)
+      const noRoom = appReducer(state, { type: 'updateMeeting', key, changes: { room: undefined } })
+      expect(noRoom.meetings[0]).not.toHaveProperty('room')
+    })
+
+    it('updateMeeting refuses a change that would clash with another class, or an unknown key', () => {
+      const state = fresh()
+      const [first, second] = state.meetings
+      const key = meetingKey(first)
+      expect(appReducer(state, { type: 'updateMeeting', key, changes: { weekday: second.weekday, start: second.start, end: second.end } })).toBe(state)
+      expect(appReducer(state, { type: 'updateMeeting', key: 'nope|1|00:00', changes: { end: '11:30' } })).toBe(state)
+    })
+
+    it('deleteMeeting removes the class with that key only', () => {
+      const state = fresh()
+      const next = appReducer(state, { type: 'deleteMeeting', key: meetingKey(state.meetings[0]) })
+      expect(next.meetings).toHaveLength(state.meetings.length - 1)
+      expect(appReducer(state, { type: 'deleteMeeting', key: 'nope|1|00:00' })).toBe(state)
+    })
+  })
+
+  describe('exams', () => {
+    const fresh = () => deepFreeze(structuredClone(SAMPLE_DATA))
+    const exam = { id: 'x9', courseId: 'la', date: '2027-02-20', moed: 'A' as const }
+
+    it('addExam, updateExam and deleteExam work, and refuse invalid input', () => {
+      const state = fresh()
+      const added = appReducer(state, { type: 'addExam', exam })
+      expect(added.exams.at(-1)).toEqual(exam)
+      expect(appReducer(state, { type: 'addExam', exam: { ...exam, date: '2027-02-30' } })).toBe(state)
+      const changed = appReducer(added, { type: 'updateExam', id: 'x9', changes: { start: '09:00', moed: undefined } })
+      expect(changed.exams.at(-1)).toMatchObject({ id: 'x9', start: '09:00' })
+      expect(changed.exams.at(-1)).not.toHaveProperty('moed')
+      expect(appReducer(added, { type: 'updateExam', id: 'x9', changes: { date: 'nope' } })).toBe(added)
+      expect(appReducer(added, { type: 'deleteExam', id: 'x9' }).exams.some((e) => e.id === 'x9')).toBe(false)
+      expect(appReducer(state, { type: 'deleteExam', id: 'nope' })).toBe(state)
+    })
+  })
+
+  describe('semester', () => {
+    it('setSemester sets real dates in order, and refuses anything else', () => {
+      const state = deepFreeze(structuredClone(SAMPLE_DATA))
+      expect(appReducer(state, { type: 'setSemester', semester: { start: '2027-03-08', end: '2027-06-30' } }).semester).toEqual({ start: '2027-03-08', end: '2027-06-30' })
+      expect(appReducer(state, { type: 'setSemester', semester: { start: '2027-06-30', end: '2027-03-08' } })).toBe(state)
+      expect(appReducer(state, { type: 'setSemester', semester: { start: '2027-02-30', end: '2027-06-30' } })).toBe(state)
+      expect(appReducer(state, { type: 'setSemester', semester: { start: '2027-01-01', end: '2029-01-01' } })).toBe(state)
+    })
+  })
 })
+

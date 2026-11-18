@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ASSIGNMENTS, COURSES, EXAMS, MEETINGS, SEMESTER } from './fixtures'
 import { MAX_LIST_ITEMS } from './limits'
-import { checkCourse, checkExam, checkMeeting, meetingKey } from './timetableRules'
+import { checkCourse, checkExam, checkMeeting, checkSemester, meetingKey } from './timetableRules'
 import type { AppData, ClassMeeting, Course, Exam } from './types'
 
 const data = (): AppData =>
@@ -127,3 +127,18 @@ describe('checkExam', () => {
     expect(checkExam(full, exam({ id: 'one-more' }))).toContain('הגעת למספר המבחנים המרבי')
   })
 })
+
+describe('checkSemester', () => {
+  it('accepts two real dates in order, a day or a year apart', () => {
+    expect(checkSemester({ start: '2027-03-08', end: '2027-03-08' })).toEqual([])
+    expect(checkSemester({ start: '2027-03-08', end: '2027-06-30' })).toEqual([])
+  })
+
+  it('refuses dates that do not exist, are in the wrong order, or are more than 400 days apart', () => {
+    expect(checkSemester({ start: '2027-02-30', end: '2027-06-30' })).toContain('תאריך התחלה לא תקין')
+    expect(checkSemester({ start: '2027-03-08', end: '' })).toContain('תאריך סיום לא תקין')
+    expect(checkSemester({ start: '2027-06-30', end: '2027-03-08' })).toContain('הסמסטר חייב להסתיים אחרי שהוא מתחיל')
+    expect(checkSemester({ start: '2027-01-01', end: '2029-01-01' })).toContain('הסמסטר ארוך מדי')
+  })
+})
+

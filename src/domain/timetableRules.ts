@@ -30,6 +30,23 @@ function roomProblems(room: string | undefined): string[] {
   return room.length > MAX_TEXT_LENGTH ? ['שם החדר ארוך מדי'] : []
 }
 
+/** The longest semester accepted, in days. */
+const MAX_SEMESTER_DAYS = 400
+
+export function checkSemester(semester: { start: string; end: string }): string[] {
+  const problems: string[] = []
+  const startOk = isRealDate(semester.start)
+  const endOk = isRealDate(semester.end)
+  if (!startOk) problems.push('תאריך התחלה לא תקין')
+  if (!endOk) problems.push('תאריך סיום לא תקין')
+  if (startOk && endOk) {
+    const days = (Date.parse(`${semester.end}T00:00:00Z`) - Date.parse(`${semester.start}T00:00:00Z`)) / 86_400_000
+    if (days < 0) problems.push('הסמסטר חייב להסתיים אחרי שהוא מתחיל')
+    else if (days > MAX_SEMESTER_DAYS) problems.push('הסמסטר ארוך מדי')
+  }
+  return problems
+}
+
 export function checkCourse(data: AppData, course: { id: string; code: string; name: string; color: string }, options: { editing?: boolean } = {}): string[] {
   const problems: string[] = []
   if (course.name.trim() === '') problems.push('נא להזין שם לקורס')
