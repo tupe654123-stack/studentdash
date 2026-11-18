@@ -1,0 +1,48 @@
+// The one Cloudflare Worker behind <your-worker>.workers.dev:
+//   - requests to /api/* go to the reminders API (api.ts),
+//   - everything else is the app itself, served from the built files (the ASSETS binding),
+//   - the cron trigger (every minute) sends the daily notifications (cron.ts).
+import { handleApi } from './api'
+import { runCron } from './cron'
+import { d1Repository } from './repository'
+import type { Env } from './types'
+
+interface ScheduleContext {
+  waitUntil(promise: Promise<unknown>): void
+}
+
+function serverError(): Response {
+  return new Response(JSON.stringify({ error: 'Server error' }), {
+    status: 500,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  })
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (!new URL(request.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
+    try {
+      return await handleApi(request, d1Repository(env.DB), Date.now())
+    } catch (error) {
+      // The details go to the server log only (never the request body, which holds the device secret).
+      console.error('Reminders API failed:', error instanceof Error ? error.message : 'unknown error')
+      return serverError()
+    }
+  },
+
+  async scheduled(_event: unknown, env: Env, context: ScheduleContext): Promise<void> {
+    if (!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY) {
+      console.error('Reminders cron skipped: the VAPID keys are not configured')
+      return
+    }
+    const vapid = { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY }
+    context.waitUntil(
+      runCron(d1Repository(env.DB), vapid, fetch, Date.now()).then(
+        (result) => {
+          if (result.sent + result.removed + result.retried > 0) console.info('Reminders cron:', JSON.stringify(result))
+        },
+        (error: unknown) => console.error('Reminders cron failed:', error instanceof Error ? error.message : 'unknown error'),
+      ),
+    )
+  },
+}

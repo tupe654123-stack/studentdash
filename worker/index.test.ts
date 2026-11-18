@@ -1,0 +1,82 @@
+// @vitest-environment node
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { toBase64Url } from '../src/domain/base64url'
+import worker from './index'
+import { sqliteD1 } from './testSupport'
+import type { Env } from './types'
+
+const publicKey = new Uint8Array(65).fill(7)
+publicKey[0] = 4
+
+function makeEnv(overrides: Partial<Env> = {}): Env {
+  return {
+    DB: sqliteD1(),
+    ASSETS: { fetch: vi.fn(async () => new Response('<html>app</html>', { headers: { 'Content-Type': 'text/html' } })) },
+    VAPID_PUBLIC_KEY: 'pub',
+    VAPID_PRIVATE_KEY: 'priv',
+    VAPID_SUBJECT: 'mailto:owner@example.com',
+    ...overrides,
+  }
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('worker fetch', () => {
+  it('serves the app files for everything that is not /api', async () => {
+    const env = makeEnv()
+    const response = await worker.fetch(new Request('https://unidash.example/#/tasks'), env)
+    expect(await response.text()).toBe('<html>app</html>')
+    expect(env.ASSETS.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends /api requests to the API and not to the app files', async () => {
+    const env = makeEnv()
+    const response = await worker.fetch(new Request('https://unidash.example/api/sync', { method: 'POST', body: '{}' }), env)
+    expect(response.status).toBe(400)
+    expect(env.ASSETS.fetch).not.toHaveBeenCalled()
+  })
+
+  it('answers 404 for an unknown /api path', async () => {
+    const response = await worker.fetch(new Request('https://unidash.example/api/unknown'), makeEnv())
+    expect(response.status).toBe(404)
+  })
+
+  it('turns a database failure into a plain 500 without leaking details', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const broken = {
+      prepare: () => {
+        throw new Error('secret database detail')
+      },
+      batch: async () => [],
+    }
+    const body = {
+      deviceId: 'ab'.repeat(16),
+      secret: 'S'.repeat(40),
+      subscription: { endpoint: 'https://web.push.apple.com/x', p256dh: toBase64Url(publicKey), auth: toBase64Url(new Uint8Array(16).fill(9)) },
+      timeZone: 'Asia/Jerusalem',
+      hour: 18,
+      reminders: [],
+    }
+    const response = await worker.fetch(new Request('https://unidash.example/api/sync', { method: 'POST', body: JSON.stringify(body) }), makeEnv({ DB: broken }))
+    expect(response.status).toBe(500)
+    expect(await response.text()).not.toContain('secret database detail')
+  })
+})
+
+describe('worker scheduled', () => {
+  it('runs without error on an empty database', async () => {
+    const waiting: Promise<unknown>[] = []
+    await worker.scheduled({}, makeEnv(), { waitUntil: (promise) => void waiting.push(promise) })
+    await expect(Promise.all(waiting)).resolves.toBeDefined()
+  })
+
+  it('does not crash when the push keys are not configured; it just reports it', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const waiting: Promise<unknown>[] = []
+    await worker.scheduled({}, makeEnv({ VAPID_PRIVATE_KEY: '' }), { waitUntil: (promise) => void waiting.push(promise) })
+    await expect(Promise.all(waiting)).resolves.toBeDefined()
+    expect(error).toHaveBeenCalled()
+  })
+})

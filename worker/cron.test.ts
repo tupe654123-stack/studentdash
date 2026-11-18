@@ -1,0 +1,152 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from 'vitest'
+import { parseReminderPayload } from '../src/domain/reminders'
+import { DEFAULT_BATCH, runCron } from './cron'
+import { memoryRepository, type Repository } from './repository'
+import { deviceRow } from './testSupport'
+import type { ReminderRow } from './types'
+import { MAX_PAYLOAD_BYTES, type PushResult, type VapidKeys } from './webpush'
+
+/** Sunday 22 November 2026, 18:05 in Jerusalem (UTC+2). */
+const NOW = Date.parse('2026-11-22T18:05:00+02:00')
+const DAY_MS = 24 * 60 * 60 * 1000
+const VAPID: VapidKeys = { subject: 'mailto:owner@example.com', publicKey: 'pub', privateKey: 'priv' }
+
+const reminder = (id: string, dueUtc = NOW + 2 * DAY_MS, cipher = `cipher-${id}`): ReminderRow => ({ id, dueUtc, cipher, iv: `iv-${id}` })
+
+async function addDevice(repo: Repository, id: string, overrides = {}, reminders: ReminderRow[] = [reminder('a')]): Promise<void> {
+  await repo.upsertDevice(deviceRow({ id, ...overrides }))
+  await repo.replaceReminders(id, reminders)
+}
+
+function fakeSend(result: PushResult | Error = 'ok') {
+  const calls: { endpoint: string; payload: Uint8Array<ArrayBuffer> }[] = []
+  const send = vi.fn(async (sub: { endpoint: string }, payload: Uint8Array<ArrayBuffer>) => {
+    calls.push({ endpoint: sub.endpoint, payload })
+    if (result instanceof Error) throw result
+    return result
+  })
+  return { send, calls }
+}
+
+const run = (repo: Repository, send: ReturnType<typeof fakeSend>['send'], options: { batch?: number } = {}, now = NOW) =>
+  runCron(repo, VAPID, fetch, now, { ...options, send })
+
+describe('runCron', () => {
+  it('sends one notification to a device whose hour has come, with only the encrypted fields', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'd1')
+    const { send, calls } = fakeSend()
+    const result = await run(repo, send)
+    expect(result).toMatchObject({ sent: 1, removed: 0, retried: 0 })
+    expect(send).toHaveBeenCalledTimes(1)
+    const payload = JSON.parse(new TextDecoder().decode(calls[0].payload))
+    expect(Object.keys(payload).sort()).toEqual(['hidden', 'items', 'v'])
+    expect(payload.items).toEqual([{ d: NOW + 2 * DAY_MS, c: 'cipher-a', i: 'iv-a' }])
+    expect(parseReminderPayload(payload)).toBeDefined()
+    expect((await repo.findDevice('d1'))?.lastSentDate).toBe('2026-11-22')
+  })
+
+  it('sends only once a day even when the job runs again and again', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'd1')
+    const { send } = fakeSend()
+    await run(repo, send)
+    await run(repo, send, {}, NOW + 60_000)
+    await run(repo, send, {}, NOW + 30 * 60_000)
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends again on the next day', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'd1')
+    const { send } = fakeSend()
+    await run(repo, send)
+    await run(repo, send, {}, NOW + DAY_MS)
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  it('two jobs running at the same moment still send once', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'd1')
+    const { send } = fakeSend()
+    await Promise.all([run(repo, send), run(repo, send)])
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('uses the device’s own time zone: it is only 11:05 in New York', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'ny', { timeZone: 'America/New_York' })
+    const { send } = fakeSend()
+    await run(repo, send)
+    expect(send).not.toHaveBeenCalled()
+    expect((await repo.findDevice('ny'))?.lastSentDate).toBeNull()
+  })
+
+  it('stays quiet when nothing is due within the window (and does not use up the day)', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'd1', {}, [reminder('far', NOW + 10 * DAY_MS)])
+    const { send } = fakeSend()
+    expect(await run(repo, send)).toMatchObject({ sent: 0 })
+    expect(send).not.toHaveBeenCalled()
+    expect((await repo.findDevice('d1'))?.lastSentDate).toBeNull()
+  })
+
+  it('removes a device whose push subscription is gone', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'd1')
+    const { send } = fakeSend('gone')
+    expect(await run(repo, send)).toMatchObject({ sent: 0, removed: 1 })
+    expect(await repo.findDevice('d1')).toBeUndefined()
+  })
+
+  it('removes a device whose stored keys cannot be used at all', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'd1')
+    const { send } = fakeSend(new Error('Invalid subscription public key'))
+    expect(await run(repo, send)).toMatchObject({ removed: 1 })
+    expect(await repo.findDevice('d1')).toBeUndefined()
+  })
+
+  it('gives the day back after a temporary failure so the next run tries again', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'd1', { lastSentDate: '2026-11-21' })
+    const failing = fakeSend('retry')
+    expect(await run(repo, failing.send)).toMatchObject({ sent: 0, retried: 1 })
+    expect((await repo.findDevice('d1'))?.lastSentDate).toBe('2026-11-21')
+    const working = fakeSend('ok')
+    expect(await run(repo, working.send, {}, NOW + 60_000)).toMatchObject({ sent: 1 })
+  })
+
+  it('handles only a few devices per run and leaves the rest for the next run', async () => {
+    const repo = memoryRepository()
+    for (let index = 0; index < 8; index += 1) await addDevice(repo, `d${index}`)
+    const { send } = fakeSend()
+    expect(DEFAULT_BATCH).toBe(5)
+    await run(repo, send, { batch: 5 })
+    expect(send).toHaveBeenCalledTimes(5)
+    await run(repo, send, { batch: 5 }, NOW + 60_000)
+    expect(send).toHaveBeenCalledTimes(8)
+  })
+
+  it('moves reminders that would not fit in one push message into the "and N more" count', async () => {
+    const repo = memoryRepository()
+    const bulky = Array.from({ length: 12 }, (_, index) => reminder(`r${index}`, NOW + DAY_MS + index * 1000, 'c'.repeat(1024)))
+    await addDevice(repo, 'd1', {}, bulky)
+    const { send, calls } = fakeSend()
+    await run(repo, send)
+    expect(calls[0].payload.length).toBeLessThanOrEqual(MAX_PAYLOAD_BYTES)
+    const payload = parseReminderPayload(JSON.parse(new TextDecoder().decode(calls[0].payload)))
+    expect(payload).toBeDefined()
+    expect((payload?.items.length ?? 0) + (payload?.hidden ?? 0)).toBe(12)
+    expect(payload?.hidden).toBeGreaterThan(0)
+  })
+
+  it('skips a device with an unusable stored time zone instead of failing the whole run', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'bad', { timeZone: 'Mars/Olympus' })
+    await addDevice(repo, 'good')
+    const { send } = fakeSend()
+    expect(await run(repo, send)).toMatchObject({ sent: 1 })
+  })
+})
