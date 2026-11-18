@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
+import { isWebLink } from '../../domain/links'
 import type { Assignment, Course } from '../../domain/types'
 import { Dialog } from '../../ui/Dialog/Dialog'
 import styles from './FormFields.module.css'
@@ -33,7 +34,7 @@ function check(values: { title: string; courseId: string; date: string; url: str
   if (values.title.trim() === '') problems.push('נא להזין שם למטלה')
   if (values.courseId === '') problems.push('נא לבחור קורס')
   if (values.date === '') problems.push('נא להזין תאריך הגשה')
-  if (values.url.trim() !== '' && !/^https?:\/\//i.test(values.url.trim())) problems.push('קישור חייב להתחיל ב-http או https')
+  if (values.url.trim() !== '' && !isWebLink(values.url.trim())) problems.push('קישור חייב להתחיל ב-http או https ולא לכלול רווחים')
   return problems
 }
 

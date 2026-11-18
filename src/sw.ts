@@ -54,7 +54,8 @@ self.addEventListener('notificationclick', (event) => {
       const open = windows[0]
       if (open) {
         await open.focus()
-        if ('navigate' in open) await open.navigate(target)
+        // navigate() is refused for windows this worker does not control; focusing them is enough then.
+        if ('navigate' in open) await open.navigate(target).catch(() => undefined)
       } else {
         await self.clients.openWindow(target)
       }

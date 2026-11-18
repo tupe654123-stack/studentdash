@@ -123,6 +123,11 @@ describe('parseAppData: rejecting bad input', () => {
     expectInvalid(changed((d) => (d.courses[0].name = 'א'.repeat(5000))), 'name')
   })
 
+  it('rejects a link with a line break or a space in it (it could inject lines into the exported calendar file)', () => {
+    expectInvalid(changed((d) => Object.assign(d.assignments[0], { url: 'https://moodle.example/a\r\nATTENDEE:evil' })), 'url')
+    expectInvalid(changed((d) => Object.assign(d.assignments[0], { pdfUrl: 'https://moodle.example/a b.pdf' })), 'pdfUrl')
+  })
+
   it('rejects a javascript: link on an assignment', () => {
     expectInvalid(
       changed((d) => Object.assign(d.assignments[0], { url: 'javascript:alert(1)' })),

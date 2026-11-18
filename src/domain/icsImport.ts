@@ -1,6 +1,7 @@
 // Reads a calendar file (.ics, the standard every college, Moodle and Google Calendar can export) into plain events.
 // Pure: no clock, no storage. What to do with the events (assignment or event, which course) is decided on screen.
 // It never throws: a bad file gives no events, and a file that is too big or has too many events gives an error message.
+import { isWebLink } from './links'
 
 const MAX_CHARS = 3_000_000
 const MAX_EVENTS = 2000
@@ -112,7 +113,7 @@ function buildEvent(properties: Property[]): IcsEvent | null {
     ...(start.time !== undefined && end?.time !== undefined && end.date === start.date && { end: end.time }),
     ...(location !== '' && { location: location.slice(0, MAX_TITLE) }),
     ...(description !== '' && { description: description.slice(0, MAX_NOTE) }),
-    ...(/^https?:\/\//i.test(link) && { url: link }),
+    ...(isWebLink(link) && { url: link }),
     categories,
     repeats: find('RRULE') !== undefined,
   }

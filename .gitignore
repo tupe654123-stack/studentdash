@@ -10,3 +10,8 @@ coverage
 
 # Cloudflare CLI scratch
 .wrangler
+
+# Local secrets for wrangler / Vite (never commit)
+.dev.vars
+.env
+.env.*

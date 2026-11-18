@@ -2,6 +2,7 @@
 // Hand-written on purpose: no schema library to learn. Every parser builds a NEW
 // object from known fields only, so unknown keys (and "__proto__") are dropped.
 import { sanitizePreferences } from '../domain/preferences'
+import { isWebLink } from '../domain/links'
 import type { AppData, Assignment, ClassMeeting, Course, Exam, PersonalEvent, Semester } from '../domain/types'
 import { isRecord } from './guards'
 import { CURRENT_SCHEMA_VERSION, migrate } from './migrate'
@@ -70,7 +71,7 @@ function readChoice<T extends string>(src: Source, key: string, path: string, er
 
 function readUrl(src: Source, key: string, path: string, errors: string[]): string | undefined {
   const value = readText(src, key, path, errors, MAX_URL)
-  if (value !== undefined && !/^https?:\/\//i.test(value)) {
+  if (value !== undefined && !isWebLink(value)) {
     errors.push(`${path}.${key}: only http(s) links are allowed`)
     return undefined
   }
