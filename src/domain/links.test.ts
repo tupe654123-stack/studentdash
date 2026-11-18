@@ -22,4 +22,10 @@ describe('isWebLink', () => {
   ])('rejects %j', (link) => {
     expect(isWebLink(link)).toBe(false)
   })
+
+  it('accepts a link of exactly the longest size the loader accepts (2000) and rejects one more character', () => {
+    const prefix = 'https://x.example/'
+    expect(isWebLink(prefix + 'a'.repeat(2000 - prefix.length))).toBe(true)
+    expect(isWebLink(prefix + 'a'.repeat(2001 - prefix.length))).toBe(false)
+  })
 })

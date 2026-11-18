@@ -2,7 +2,7 @@
 // Hand-written on purpose: no schema library to learn. Every parser builds a NEW
 // object from known fields only, so unknown keys (and "__proto__") are dropped.
 import { sanitizePreferences } from '../domain/preferences'
-import { isWebLink } from '../domain/links'
+import { MAX_LINK_LENGTH, isWebLink } from '../domain/links'
 import { MAX_LIST_ITEMS, MAX_USER_ITEMS } from '../domain/limits'
 import type { AppData, Assignment, ClassMeeting, Course, Exam, PersonalEvent, Semester } from '../domain/types'
 import { isRecord } from './guards'
@@ -11,7 +11,6 @@ import { CURRENT_SCHEMA_VERSION, migrate } from './migrate'
 export type ParseResult = { ok: true; data: AppData } | { ok: false; errors: string[] }
 
 const MAX_TEXT = 200
-const MAX_URL = 2000
 const MAX_NOTE = 1000
 /** The longest reminder we accept: 30 days, in minutes. */
 const MAX_REMIND_MINUTES = 30 * 24 * 60
@@ -70,7 +69,7 @@ function readChoice<T extends string>(src: Source, key: string, path: string, er
 }
 
 function readUrl(src: Source, key: string, path: string, errors: string[]): string | undefined {
-  const value = readText(src, key, path, errors, MAX_URL)
+  const value = readText(src, key, path, errors, MAX_LINK_LENGTH)
   if (value !== undefined && !isWebLink(value)) {
     errors.push(`${path}.${key}: only http(s) links are allowed`)
     return undefined
