@@ -8,6 +8,7 @@ import { AppearanceCards } from './AppearanceCards'
 import { BackupCard } from './BackupCard'
 import { CalendarCard } from './CalendarCard'
 import { IcsImportCard } from './IcsImportCard'
+import { FeedbackCard } from './FeedbackCard'
 import { ImportCard } from './ImportCard'
 import { ReminderCard } from './ReminderCard'
 import { ScreenInfoCard } from './ScreenInfoCard'
@@ -44,7 +45,8 @@ export function SettingsScreen({ download = shareOrDownload, persist = requestPe
         <ImportCard revealIndex={10} />
         <ReminderCard revealIndex={11} />
         <IcsImportCard revealIndex={12} />
-        <ScreenInfoCard revealIndex={13} />
+        <FeedbackCard revealIndex={13} />
+        <ScreenInfoCard revealIndex={14} />
       </Sheet>
     </div>
   )
