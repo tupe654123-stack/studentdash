@@ -3,14 +3,14 @@
 // object from known fields only, so unknown keys (and "__proto__") are dropped.
 import { sanitizePreferences } from '../domain/preferences'
 import { MAX_LINK_LENGTH, isWebLink } from '../domain/links'
-import { MAX_LIST_ITEMS, MAX_USER_ITEMS } from '../domain/limits'
+import { MAX_LIST_ITEMS, MAX_TEXT_LENGTH, MAX_USER_ITEMS } from '../domain/limits'
 import type { AppData, Assignment, ClassMeeting, Course, Exam, PersonalEvent, Semester } from '../domain/types'
 import { isRecord } from './guards'
 import { CURRENT_SCHEMA_VERSION, migrate } from './migrate'
 
 export type ParseResult = { ok: true; data: AppData } | { ok: false; errors: string[] }
 
-const MAX_TEXT = 200
+const MAX_TEXT = MAX_TEXT_LENGTH
 const MAX_NOTE = 1000
 /** The longest reminder we accept: 30 days, in minutes. */
 const MAX_REMIND_MINUTES = 30 * 24 * 60
