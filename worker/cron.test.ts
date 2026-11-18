@@ -5,7 +5,7 @@ import { DEFAULT_BATCH, runCron } from './cron'
 import { memoryRepository, type Repository } from './repository'
 import { deviceRow } from './testSupport'
 import type { ReminderRow } from './types'
-import { MAX_PAYLOAD_BYTES, type PushResult, type VapidKeys } from './webpush'
+import { InvalidSubscriptionError, MAX_PAYLOAD_BYTES, type PushResult, type VapidKeys } from './webpush'
 
 /** Sunday 22 November 2026, 18:05 in Jerusalem (UTC+2). */
 const NOW = Date.parse('2026-11-22T18:05:00+02:00')
@@ -103,7 +103,7 @@ describe('runCron', () => {
   it('removes a device whose stored keys cannot be used at all', async () => {
     const repo = memoryRepository()
     await addDevice(repo, 'd1')
-    const { send } = fakeSend(new Error('Invalid subscription public key'))
+    const { send } = fakeSend(new InvalidSubscriptionError('Invalid subscription public key'))
     expect(await run(repo, send)).toMatchObject({ removed: 1 })
     expect(await repo.findDevice('d1')).toBeUndefined()
   })
@@ -148,5 +148,24 @@ describe('runCron', () => {
     await addDevice(repo, 'good')
     const { send } = fakeSend()
     expect(await run(repo, send)).toMatchObject({ sent: 1 })
+  })
+
+  it('keeps the phone and gives the day back when sending fails for any other reason (a server problem must never delete phones)', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'd1')
+    const { send } = fakeSend(new Error('crypto exploded'))
+    expect(await run(repo, send)).toMatchObject({ sent: 0, removed: 0, retried: 1 })
+    expect(await repo.findDevice('d1')).toBeDefined()
+    expect((await repo.findDevice('d1'))?.lastSentDate).toBeNull()
+  })
+
+  it('refuses to run at all when the server push keys are broken, and touches nothing', async () => {
+    const repo = memoryRepository()
+    await addDevice(repo, 'd1')
+    const fetchSpy = vi.fn()
+    await expect(runCron(repo, { subject: 'mailto:a@b.c', publicKey: 'x', privateKey: 'y' }, fetchSpy as unknown as typeof fetch, NOW)).rejects.toThrow()
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(await repo.findDevice('d1')).toBeDefined()
+    expect((await repo.findDevice('d1'))?.lastSentDate).toBeNull()
   })
 })

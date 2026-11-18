@@ -6,7 +6,7 @@
 import { MAX_DIGEST_ITEMS, localDateAndHour, pickDigest, type ReminderPayload } from '../src/domain/reminders'
 import type { Repository } from './repository'
 import type { DeviceRow } from './types'
-import { MAX_PAYLOAD_BYTES, sendPush, type PushResult, type VapidKeys } from './webpush'
+import { InvalidSubscriptionError, MAX_PAYLOAD_BYTES, assertVapidKeys, sendPush, type PushResult, type VapidKeys } from './webpush'
 
 /**
  * Phones handled per run. The free Cloudflare plan allows few CPU milliseconds and 50 outgoing requests per run, and every push
@@ -60,6 +60,8 @@ export async function runCron(
 ): Promise<CronResult> {
   const batch = options.batch ?? DEFAULT_BATCH
   const send = options.send ?? sendPush
+  // Broken server keys fail the whole run loudly, before anything is claimed, sent or deleted.
+  if (!options.send) await assertVapidKeys(vapid)
   const result: CronResult = { sent: 0, removed: 0, retried: 0, skipped: 0 }
 
   const candidates: { device: DeviceRow; localDate: string }[] = []
@@ -89,8 +91,10 @@ export async function runCron(
       let outcome: PushResult
       try {
         outcome = await send(device, payload, vapid, fetchImpl, Math.floor(now / 1000))
-      } catch {
-        outcome = 'gone' // the stored keys cannot be used at all; the app registers again the next time it opens
+      } catch (error) {
+        // Only a phone whose own keys are unusable is forgotten (the app registers again the next time it opens).
+        // Any other failure is OURS or temporary, and must never delete phones: give the day back and try again.
+        outcome = error instanceof InvalidSubscriptionError ? 'gone' : 'retry'
       }
       if (outcome === 'ok') {
         result.sent += 1

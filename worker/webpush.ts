@@ -36,6 +36,25 @@ async function hkdf(secret: Uint8Array<ArrayBuffer>, salt: Uint8Array<ArrayBuffe
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, key, bytes * 8))
 }
 
+/**
+ * The phone's own keys are unusable (damaged or not on the curve). Only THIS error means "forget that phone";
+ * any other failure (our own keys, a crypto problem) must never lead to deleting phones.
+ */
+export class InvalidSubscriptionError extends Error {}
+
+async function readSubscriptionKeys(subscription: PushSubscriptionInput) {
+  try {
+    const receiverPublic = fromBase64Url(subscription.p256dh)
+    if (receiverPublic.length !== PUBLIC_KEY_BYTES || receiverPublic[0] !== 0x04) throw new InvalidSubscriptionError('Invalid subscription public key')
+    const authSecret = fromBase64Url(subscription.auth)
+    if (authSecret.length !== 16) throw new InvalidSubscriptionError('Invalid subscription auth secret')
+    const receiverKey = await crypto.subtle.importKey('raw', receiverPublic, ECDH, false, [])
+    return { receiverPublic, authSecret, receiverKey }
+  } catch (error) {
+    throw error instanceof InvalidSubscriptionError ? error : new InvalidSubscriptionError('Unusable subscription keys')
+  }
+}
+
 function join(...parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
   const joined = new Uint8Array(parts.reduce((total, part) => total + part.length, 0))
   let offset = 0
@@ -56,15 +75,11 @@ export async function encryptPayload(
   options: { salt?: Uint8Array<ArrayBuffer>; ephemeral?: CryptoKeyPair } = {},
 ): Promise<Uint8Array<ArrayBuffer>> {
   if (payload.length > MAX_PAYLOAD_BYTES) throw new RangeError(`Push payload is ${payload.length} bytes; the limit is ${MAX_PAYLOAD_BYTES}`)
-  const receiverPublic = fromBase64Url(subscription.p256dh)
-  if (receiverPublic.length !== PUBLIC_KEY_BYTES || receiverPublic[0] !== 0x04) throw new Error('Invalid subscription public key')
-  const authSecret = fromBase64Url(subscription.auth)
-  if (authSecret.length !== 16) throw new Error('Invalid subscription auth secret')
+  const { receiverPublic, authSecret, receiverKey } = await readSubscriptionKeys(subscription)
 
   const salt = options.salt ?? crypto.getRandomValues(new Uint8Array(SALT_BYTES))
   const sender = options.ephemeral ?? (await crypto.subtle.generateKey(ECDH, true, ['deriveBits']))
   const senderPublic = new Uint8Array(await crypto.subtle.exportKey('raw', sender.publicKey))
-  const receiverKey = await crypto.subtle.importKey('raw', receiverPublic, ECDH, false, [])
   const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: receiverKey }, sender.privateKey, 256))
 
   const keyInfo = join(encoder.encode('WebPush: info\0'), receiverPublic, senderPublic)
@@ -98,6 +113,23 @@ export async function vapidAuthorization(endpoint: string, subject: string, publ
   )
   const signature = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, encoder.encode(`${header}.${claims}`)))
   return `vapid t=${header}.${claims}.${toBase64Url(signature)}, k=${publicKey}`
+}
+
+/**
+ * Checks OUR push keys before any message is sent: the right sizes, a contact address, and a private key that really belongs to
+ * the public key. A wrong secret (for example pasted with a stray character) is then a loud failure of the whole run instead
+ * of a quiet failure for every phone. Throws when something is wrong.
+ */
+export async function assertVapidKeys(vapid: VapidKeys): Promise<void> {
+  if (!vapid.subject) throw new Error('The VAPID contact address is missing')
+  const publicBytes = fromBase64Url(vapid.publicKey)
+  if (publicBytes.length !== PUBLIC_KEY_BYTES || publicBytes[0] !== 0x04) throw new Error('The VAPID public key has the wrong size')
+  if (fromBase64Url(vapid.privateKey).length !== 32) throw new Error('The VAPID private key has the wrong size')
+  const authorization = await vapidAuthorization('https://web.push.apple.com/', vapid.subject, vapid.publicKey, vapid.privateKey, 0)
+  const [head, claims, signature] = (/^vapid t=([^,]+),/.exec(authorization)?.[1] ?? '').split('.')
+  const verifyKey = await crypto.subtle.importKey('raw', publicBytes, ECDSA, false, ['verify'])
+  const valid = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, verifyKey, fromBase64Url(signature), encoder.encode(`${head}.${claims}`))
+  if (!valid) throw new Error('The VAPID private key does not match the public key')
 }
 
 /** ok = accepted; gone = the phone unsubscribed (stop sending to it); retry = try again later. */

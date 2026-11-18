@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { fromBase64Url, toBase64Url } from '../src/domain/base64url'
-import { MAX_PAYLOAD_BYTES, encryptPayload, isAllowedPushEndpoint, sendPush, vapidAuthorization } from './webpush'
+import { InvalidSubscriptionError, MAX_PAYLOAD_BYTES, assertVapidKeys, encryptPayload, isAllowedPushEndpoint, sendPush, vapidAuthorization } from './webpush'
 
 /** The worked example from RFC 8291, section 5 (public example keys, not secrets). */
 const RFC = {
@@ -96,7 +96,18 @@ describe('encryptPayload', () => {
   })
 
   it('rejects a subscription whose keys are not valid', async () => {
-    await expect(encryptPayload(text('x'), { endpoint: 'https://web.push.apple.com/x', p256dh: 'AAAA', auth: 'AAAA' })).rejects.toThrow()
+    await expect(encryptPayload(text('x'), { endpoint: 'https://web.push.apple.com/x', p256dh: 'AAAA', auth: 'AAAA' })).rejects.toBeInstanceOf(InvalidSubscriptionError)
+  })
+
+  it('reports damaged text in the keys as an invalid subscription too (not as some other failure)', async () => {
+    await expect(encryptPayload(text('x'), { endpoint: 'https://web.push.apple.com/x', p256dh: '***', auth: '***' })).rejects.toBeInstanceOf(InvalidSubscriptionError)
+  })
+
+  it('a payload that is too big is NOT an invalid subscription', async () => {
+    const subscriber = await newSubscriber()
+    const error = await encryptPayload(new Uint8Array(MAX_PAYLOAD_BYTES + 1), subscriber.subscription).catch((caught: unknown) => caught)
+    expect(error).toBeInstanceOf(RangeError)
+    expect(error).not.toBeInstanceOf(InvalidSubscriptionError)
   })
 })
 
@@ -199,5 +210,38 @@ describe('isAllowedPushEndpoint', () => {
     '',
   ])('rejects %s', (endpoint) => {
     expect(isAllowedPushEndpoint(endpoint)).toBe(false)
+  })
+})
+
+describe('assertVapidKeys', () => {
+  async function newKeys() {
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
+    return {
+      subject: 'mailto:owner@example.com',
+      publicKey: toBase64Url(new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey))),
+      privateKey: (await crypto.subtle.exportKey('jwk', pair.privateKey)).d as string,
+    }
+  }
+
+  it('accepts a matching key pair', async () => {
+    await expect(assertVapidKeys(await newKeys())).resolves.toBeUndefined()
+  })
+
+  it('rejects keys that are not valid text or the wrong size (for example a secret pasted with extra characters)', async () => {
+    const keys = await newKeys()
+    await expect(assertVapidKeys({ ...keys, privateKey: 'not a key' })).rejects.toThrow()
+    await expect(assertVapidKeys({ ...keys, privateKey: `${keys.privateKey}\n` })).rejects.toThrow()
+    await expect(assertVapidKeys({ ...keys, publicKey: 'AAAA' })).rejects.toThrow()
+    await expect(assertVapidKeys({ ...keys, privateKey: '' })).rejects.toThrow()
+  })
+
+  it('rejects a private key that does not belong to the public key', async () => {
+    const first = await newKeys()
+    const second = await newKeys()
+    await expect(assertVapidKeys({ ...first, privateKey: second.privateKey })).rejects.toThrow()
+  })
+
+  it('rejects a missing contact address', async () => {
+    await expect(assertVapidKeys({ ...(await newKeys()), subject: '' })).rejects.toThrow()
   })
 })
