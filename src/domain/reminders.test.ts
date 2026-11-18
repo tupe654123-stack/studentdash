@@ -139,7 +139,7 @@ describe('digestText', () => {
 
   it('one titled item: singular headline and "tomorrow 23:59" line', () => {
     expect(digestText([{ title: 'תרגיל 2', dueUtc: at('2026-11-23T23:59:00') }], 0, now, JERUSALEM)).toEqual({
-      title: 'UniDash: הגשה בימים הקרובים',
+      title: 'הגשה בימים הקרובים',
       body: 'תרגיל 2 — מחר 23:59',
     })
   })
@@ -154,7 +154,7 @@ describe('digestText', () => {
       now,
       JERUSALEM,
     )
-    expect(result.title).toBe('UniDash: 2 הגשות בימים הקרובים')
+    expect(result.title).toBe('2 הגשות בימים הקרובים')
     expect(result.body).toBe('א — היום 23:00\nב — בעוד 3 ימים 08:30')
   })
 
@@ -165,7 +165,7 @@ describe('digestText', () => {
   it('adds "and N more" when some items were left out', () => {
     const result = digestText([{ title: 'א', dueUtc: at('2026-11-23T10:00:00') }], 3, now, JERUSALEM)
     expect(result.body.split('\n').at(-1)).toBe('ועוד 3')
-    expect(result.title).toBe('UniDash: 4 הגשות בימים הקרובים')
+    expect(result.title).toBe('4 הגשות בימים הקרובים')
   })
 
   it('with no entries at all, falls back to a generic message', () => {

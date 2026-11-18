@@ -114,7 +114,8 @@ export function digestText(
   if (total === 0) return { title: 'UniDash', body: 'יש לך הגשות בקרוב' }
   const lines = entries.map((entry) => `${entry.title ?? 'הגשה'} — ${whenText(entry.dueUtc, nowMs, timeZone)}`)
   if (hidden > 0) lines.push(`ועוד ${hidden}`)
-  const title = total === 1 ? 'UniDash: הגשה בימים הקרובים' : `UniDash: ${total} הגשות בימים הקרובים`
+  // No "UniDash:" prefix: the phone already shows the app name above the notification.
+  const title = total === 1 ? 'הגשה בימים הקרובים' : `${total} הגשות בימים הקרובים`
   return { title, body: lines.join('\n') }
 }
 
