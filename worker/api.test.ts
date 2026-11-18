@@ -83,6 +83,22 @@ describe('POST /api/sync', () => {
     expect(await repo.countDevices()).toBe(0)
   })
 
+  it('stops reading an oversized streamed body early instead of loading all of it into memory', async () => {
+    const repo = memoryRepository()
+    let pulled = 0
+    const chunk = new Uint8Array(10 * 1024).fill(120)
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1
+        if (pulled > 200) controller.close()
+        else controller.enqueue(chunk)
+      },
+    })
+    const request = new Request('https://unidash.example/api/sync', { method: 'POST', body: stream, duplex: 'half' } as RequestInit)
+    expect((await handleApi(request, repo, NOW)).status).toBe(413)
+    expect(pulled).toBeLessThan(20)
+  })
+
   it('refuses more than 200 reminders', async () => {
     const many = Array.from({ length: 201 }, (_, index) => reminder(`r${index}`))
     expect((await sync(memoryRepository(), syncBody({ reminders: many }))).status).toBe(400)

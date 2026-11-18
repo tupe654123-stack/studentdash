@@ -45,11 +45,36 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/** The body as text, or undefined when it is bigger than MAX_BODY_BYTES. Stops reading as soon as the limit is passed. */
+async function readLimitedText(request: Request): Promise<string | undefined> {
+  if (!request.body) return ''
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.length
+    if (total > MAX_BODY_BYTES) {
+      await reader.cancel()
+      return undefined
+    }
+    chunks.push(value)
+  }
+  const bytes = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.length
+  }
+  return new TextDecoder().decode(bytes)
+}
+
 async function readJsonObject(request: Request): Promise<Parsed<Record<string, unknown>>> {
   const declared = Number(request.headers.get('Content-Length'))
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return fail(413, 'Request body is too large')
-  const text = await request.text()
-  if (encoder.encode(text).length > MAX_BODY_BYTES) return fail(413, 'Request body is too large')
+  const text = await readLimitedText(request)
+  if (text === undefined) return fail(413, 'Request body is too large')
   let parsed: unknown
   try {
     parsed = JSON.parse(text)
