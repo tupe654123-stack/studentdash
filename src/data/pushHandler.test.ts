@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest'
+import { describePush } from './pushHandler'
+import { encryptTitle, generateTitleKey } from './reminderCrypto'
+
+const JERUSALEM = 'Asia/Jerusalem'
+const NOW = new Date('2026-11-22T18:05:00').getTime()
+const TOMORROW_2359 = new Date('2026-11-23T23:59:00').getTime()
+const IN_THREE_DAYS_0830 = new Date('2026-11-25T08:30:00').getTime()
+
+async function item(key: CryptoKey, title: string, dueUtc: number) {
+  const { cipher, iv } = await encryptTitle(key, title)
+  return { d: dueUtc, c: cipher, i: iv }
+}
+
+describe('describePush', () => {
+  it('opens the encrypted titles with the device key and words the notification', async () => {
+    const key = await generateTitleKey()
+    const payload = { v: 1, items: [await item(key, 'תרגיל 2', TOMORROW_2359), await item(key, 'פרויקט', IN_THREE_DAYS_0830)], hidden: 0 }
+    expect(await describePush(payload, key, NOW, JERUSALEM)).toEqual({
+      title: 'UniDash: 2 הגשות בימים הקרובים',
+      body: 'תרגיל 2 — מחר 23:59\nפרויקט — בעוד 3 ימים 08:30',
+    })
+  })
+
+  it('still shows the due times when there is no key (for example after reinstalling the app)', async () => {
+    const key = await generateTitleKey()
+    const payload = { v: 1, items: [await item(key, 'secret', TOMORROW_2359)], hidden: 0 }
+    expect(await describePush(payload, undefined, NOW, JERUSALEM)).toEqual({ title: 'UniDash: הגשה בימים הקרובים', body: 'הגשה — מחר 23:59' })
+  })
+
+  it('shows a generic line for a title that cannot be opened and keeps the others', async () => {
+    const key = await generateTitleKey()
+    const good = await item(key, 'תרגיל 2', TOMORROW_2359)
+    const damaged = { ...(await item(key, 'x', IN_THREE_DAYS_0830)), c: 'AAAA' }
+    const result = await describePush({ v: 1, items: [good, damaged], hidden: 0 }, key, NOW, JERUSALEM)
+    expect(result.body).toBe('תרגיל 2 — מחר 23:59\nהגשה — בעוד 3 ימים 08:30')
+  })
+
+  it('adds the number of assignments that did not fit', async () => {
+    const key = await generateTitleKey()
+    const result = await describePush({ v: 1, items: [await item(key, 'א', TOMORROW_2359)], hidden: 4 }, key, NOW, JERUSALEM)
+    expect(result.title).toBe('UniDash: 5 הגשות בימים הקרובים')
+    expect(result.body.endsWith('ועוד 4')).toBe(true)
+  })
+
+  it.each([[undefined], [null], ['text'], [{ v: 9, items: [], hidden: 0 }], [{ v: 1, items: 'x', hidden: 0 }]])(
+    'falls back to a generic message for data that is not ours (%j)',
+    async (data) => {
+      expect(await describePush(data, await generateTitleKey(), NOW, JERUSALEM)).toEqual({ title: 'UniDash', body: 'יש לך הגשות בקרוב' })
+    },
+  )
+})
