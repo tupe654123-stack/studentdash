@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { toBase64Url } from '../src/domain/base64url'
-import { MAX_BODY_BYTES, MAX_DEVICES, MAX_SYNCS_PER_HOUR, handleApi } from './api'
+import { MAX_BODY_BYTES, MAX_DEVICES, MAX_NEW_DEVICES_PER_HOUR, MAX_SYNCS_PER_HOUR, handleApi } from './api'
 import { memoryRepository, type Repository } from './repository'
 
 const NOW = Date.UTC(2026, 10, 22, 12, 0, 0)
@@ -167,6 +167,22 @@ describe('POST /api/sync', () => {
     const other = syncBody({ deviceId: 'cd'.repeat(16) })
     expect((await sync(full, other)).status).toBe(503)
     expect((await sync(full, syncBody(), NOW + 1000)).status).toBe(200)
+  })
+
+  it(`allows ${MAX_NEW_DEVICES_PER_HOUR} new devices an hour from one client and answers 429 to the next, but never limits syncing an existing device`, async () => {
+    const repo = memoryRepository()
+    const idFor = (index: number) => index.toString(16).padStart(32, '0')
+    for (let index = 0; index < MAX_NEW_DEVICES_PER_HOUR; index += 1) {
+      expect((await handleApi(post(syncBody({ deviceId: idFor(index + 1) })), repo, NOW + index, 'client-1')).status).toBe(200)
+    }
+    const blocked = await handleApi(post(syncBody({ deviceId: idFor(999) })), repo, NOW + 100, 'client-1')
+    expect(blocked.status).toBe(429)
+    expect(blocked.headers.get('Retry-After')).toBe('3600')
+    expect(await repo.findDevice(idFor(999))).toBeUndefined()
+    // an already registered device is not a new registration
+    expect((await handleApi(post(syncBody({ deviceId: idFor(1) })), repo, NOW + 200, 'client-1')).status).toBe(200)
+    // another client is not affected
+    expect((await handleApi(post(syncBody({ deviceId: idFor(999) })), repo, NOW + 300, 'client-2')).status).toBe(200)
   })
 
   it('answers with JSON that must not be cached', async () => {

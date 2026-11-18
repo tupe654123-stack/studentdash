@@ -13,6 +13,10 @@ import { isAllowedPushEndpoint, type PushSubscriptionInput } from './webpush'
 export const MAX_BODY_BYTES = 64 * 1024
 /** A device may sync this many times in one hour. */
 export const MAX_SYNCS_PER_HOUR = 30
+/** One client (a hash of its address) may make this many API requests in an hour. Generous: a whole campus can share one address. */
+export const MAX_API_REQUESTS_PER_HOUR = 600
+/** One client may register this many NEW devices in an hour. */
+export const MAX_NEW_DEVICES_PER_HOUR = 30
 /** The free Cloudflare plan runs the cron job over every device each minute, so the number of devices is capped. */
 export const MAX_DEVICES = 2000
 
@@ -179,7 +183,7 @@ function sameText(a: string, b: string): boolean {
   return difference === 0
 }
 
-async function handleSync(request: Request, repo: Repository, now: number): Promise<Response> {
+async function handleSync(request: Request, repo: Repository, now: number, client: string): Promise<Response> {
   const body = await readJsonObject(request)
   if (!body.ok) return failResponse(body)
   const parsed = parseSync(body.value)
@@ -189,7 +193,10 @@ async function handleSync(request: Request, repo: Repository, now: number): Prom
   const secretHash = await sha256Hex(sync.secret)
   const existing = await repo.findDevice(sync.deviceId)
   if (existing && !sameText(existing.secretHash, secretHash)) return json(401, { error: 'Wrong secret for this device' })
-  if (!existing && (await repo.countDevices()) >= MAX_DEVICES) return json(503, { error: 'Too many devices right now' })
+  if (!existing) {
+    if ((await repo.countDevices()) >= MAX_DEVICES) return json(503, { error: 'Too many devices right now' })
+    if (!(await repo.hitRateLimit(`new:${client}`, now, HOUR_MS, MAX_NEW_DEVICES_PER_HOUR))) return rateLimited()
+  }
 
   const newWindow = !existing || now - existing.syncWindowStart >= HOUR_MS
   const syncCount = newWindow ? 1 : existing.syncCount + 1
@@ -225,11 +232,25 @@ async function handleDelete(request: Request, repo: Repository): Promise<Respons
   return json(200, { ok: true })
 }
 
-/** Routes one /api request. `now` is the current time in epoch milliseconds. */
-export async function handleApi(request: Request, repo: Repository, now: number): Promise<Response> {
+/** The answer when a client has used up its allowance. */
+export function rateLimited(): Response {
+  return json(429, { error: 'Too many requests, try again later' }, { 'Retry-After': '3600' })
+}
+
+/**
+ * A stable, anonymous id for the client of this request: a hash of its address, the day and an optional secret salt.
+ * The address itself is never stored, and the id changes every day.
+ */
+export async function clientKeyFor(request: Request, now: number, salt = ''): Promise<string> {
+  const address = request.headers.get('CF-Connecting-IP') ?? 'unknown'
+  return (await sha256Hex(`${address}|${new Date(now).toISOString().slice(0, 10)}|${salt}`)).slice(0, 32)
+}
+
+/** Routes one /api request. `now` is the current time in epoch milliseconds; `client` is clientKeyFor(...) (anonymous). */
+export async function handleApi(request: Request, repo: Repository, now: number, client = 'unknown'): Promise<Response> {
   const { pathname } = new URL(request.url)
   if (pathname === '/api/sync') {
-    return request.method === 'POST' ? handleSync(request, repo, now) : json(405, { error: 'Use POST' }, { Allow: 'POST' })
+    return request.method === 'POST' ? handleSync(request, repo, now, client) : json(405, { error: 'Use POST' }, { Allow: 'POST' })
   }
   if (pathname === '/api/device') {
     return request.method === 'DELETE' ? handleDelete(request, repo) : json(405, { error: 'Use DELETE' }, { Allow: 'DELETE' })

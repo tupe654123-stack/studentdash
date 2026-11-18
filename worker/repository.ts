@@ -20,12 +20,20 @@ export interface Repository {
   releaseSend(id: string, previousDate: string | null): Promise<void>
   /** Removes every device that has not synced since `cutoffMs` (epoch ms), with its reminders. Returns how many devices were removed. */
   deleteStaleDevices(cutoffMs: number): Promise<number>
+  /**
+   * Counts one hit for `key` in a window of `windowMs` that starts at the first hit. True while the count is within `limit`.
+   * One atomic step, so concurrent requests cannot slip past the limit.
+   */
+  hitRateLimit(key: string, now: number, windowMs: number, limit: number): Promise<boolean>
+  /** Removes counters whose window started before `cutoffMs`. Returns how many were removed. */
+  deleteStaleRateLimits(cutoffMs: number): Promise<number>
 }
 
 /** A repository that keeps everything in memory. Used by tests. */
 export function memoryRepository(): Repository {
   const devices = new Map<string, DeviceRow>()
   const reminders = new Map<string, ReminderRow[]>()
+  const counters = new Map<string, { windowStart: number; count: number }>()
   return {
     async findDevice(id) {
       const device = devices.get(id)
@@ -67,6 +75,17 @@ export function memoryRepository(): Repository {
         devices.delete(device.id)
         reminders.delete(device.id)
       }
+      return stale.length
+    },
+    async hitRateLimit(key, now, windowMs, limit) {
+      const current = counters.get(key)
+      const next = !current || current.windowStart + windowMs <= now ? { windowStart: now, count: 1 } : { windowStart: current.windowStart, count: current.count + 1 }
+      counters.set(key, next)
+      return next.count <= limit
+    },
+    async deleteStaleRateLimits(cutoffMs) {
+      const stale = [...counters].filter(([, counter]) => counter.windowStart < cutoffMs)
+      for (const [key] of stale) counters.delete(key)
       return stale.length
     },
   }
@@ -199,6 +218,23 @@ export function d1Repository(db: D1Database): Repository {
         db.prepare('DELETE FROM devices WHERE updated_at < ?').bind(cutoffMs),
       ])
       return results[1].meta.changes
+    },
+    async hitRateLimit(key, now, windowMs, limit) {
+      const row = await db
+        .prepare(
+          `INSERT INTO rate_limits (key, window_start, count) VALUES (?1, ?2, 1)
+           ON CONFLICT(key) DO UPDATE SET
+             count = CASE WHEN window_start + ?3 <= ?2 THEN 1 ELSE count + 1 END,
+             window_start = CASE WHEN window_start + ?3 <= ?2 THEN ?2 ELSE window_start END
+           RETURNING count`,
+        )
+        .bind(key, now, windowMs)
+        .first<{ count: number }>()
+      return (row?.count ?? 1) <= limit
+    },
+    async deleteStaleRateLimits(cutoffMs) {
+      const result = await db.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(cutoffMs).run()
+      return result.meta.changes
     },
   }
 }

@@ -106,4 +106,31 @@ describe.each<[string, () => Repository]>([
   it('deleteStaleDevices on an empty database deletes nothing', async () => {
     expect(await create().deleteStaleDevices(5000)).toBe(0)
   })
+
+  it('hitRateLimit allows up to the limit inside a window and then says no', async () => {
+    const repo = create()
+    const hour = 3_600_000
+    for (let index = 0; index < 3; index += 1) expect(await repo.hitRateLimit('k', 1000 + index, hour, 3)).toBe(true)
+    expect(await repo.hitRateLimit('k', 2000, hour, 3)).toBe(false)
+    expect(await repo.hitRateLimit('k', 2001, hour, 3)).toBe(false)
+  })
+
+  it('hitRateLimit starts a new window after the old one ended, and keeps keys apart', async () => {
+    const repo = create()
+    const hour = 3_600_000
+    expect(await repo.hitRateLimit('a', 0, hour, 1)).toBe(true)
+    expect(await repo.hitRateLimit('a', 10, hour, 1)).toBe(false)
+    expect(await repo.hitRateLimit('b', 10, hour, 1)).toBe(true)
+    expect(await repo.hitRateLimit('a', hour + 1, hour, 1)).toBe(true)
+  })
+
+  it('deleteStaleRateLimits removes counters whose window started before the cutoff', async () => {
+    const repo = create()
+    await repo.hitRateLimit('old', 1000, 3_600_000, 5)
+    await repo.hitRateLimit('new', 9000, 3_600_000, 5)
+    expect(await repo.deleteStaleRateLimits(5000)).toBe(1)
+    // 'new' still counts: three more hits with limit 5 starting from its existing count of 1
+    expect(await repo.hitRateLimit('new', 9100, 3_600_000, 2)).toBe(true)
+    expect(await repo.hitRateLimit('new', 9200, 3_600_000, 2)).toBe(false)
+  })
 })

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { toBase64Url } from '../src/domain/base64url'
+import { MAX_API_REQUESTS_PER_HOUR } from './api'
 import worker from './index'
 import { sqliteD1 } from './testSupport'
 import type { Env } from './types'
@@ -80,3 +81,41 @@ describe('worker scheduled', () => {
     expect(error).toHaveBeenCalled()
   })
 })
+
+describe('worker rate limit per client', () => {
+  const call = (env: Env, ip: string) =>
+    worker.fetch(new Request('https://unidash.example/api/nothing', { headers: { 'CF-Connecting-IP': ip } }), env)
+
+  it('answers 429 once a client passes its hourly allowance, without affecting other clients', async () => {
+    const env = makeEnv()
+    for (let index = 0; index < MAX_API_REQUESTS_PER_HOUR; index += 1) expect((await call(env, '203.0.113.5')).status).toBe(404)
+    const limited = await call(env, '203.0.113.5')
+    expect(limited.status).toBe(429)
+    expect(limited.headers.get('Retry-After')).toBe('3600')
+    expect((await call(env, '203.0.113.6')).status).toBe(404)
+  })
+
+  it('never stores the visitor address itself, only a hash', async () => {
+    const env = makeEnv()
+    await call(env, '203.0.113.77')
+    const rows = await env.DB.prepare('SELECT key FROM rate_limits').all<{ key: string }>()
+    expect(rows.results.length).toBeGreaterThan(0)
+    expect(JSON.stringify(rows.results)).not.toContain('203.0.113.77')
+  })
+
+  it('does not count requests for the app files', async () => {
+    const env = makeEnv()
+    for (let index = 0; index < 5; index += 1) await worker.fetch(new Request('https://unidash.example/', { headers: { 'CF-Connecting-IP': '203.0.113.9' } }), env)
+    const rows = await env.DB.prepare('SELECT COUNT(*) AS total FROM rate_limits').first<{ total: number }>()
+    expect(rows?.total).toBe(0)
+  })
+
+  it('lets the request through (and logs) when the limiter itself fails, instead of taking the service down', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const env = makeEnv()
+    const failing = { ...env.DB, prepare: (query: string) => (query.includes('rate_limits') ? (() => { throw new Error('db down') })() : env.DB.prepare(query)) }
+    const response = await worker.fetch(new Request('https://unidash.example/api/nothing'), { ...env, DB: failing })
+    expect(response.status).toBe(404)
+  })
+})
+

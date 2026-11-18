@@ -2,9 +2,9 @@
 //   - requests to /api/* go to the reminders API (api.ts),
 //   - everything else is the app itself, served from the built files (the ASSETS binding),
 //   - the cron trigger (every minute) sends the daily notifications (cron.ts).
-import { handleApi } from './api'
+import { MAX_API_REQUESTS_PER_HOUR, clientKeyFor, handleApi, rateLimited } from './api'
 import { isCleanupTime, runCleanup, runCron } from './cron'
-import { d1Repository } from './repository'
+import { d1Repository, type Repository } from './repository'
 import type { Env } from './types'
 
 interface ScheduleContext {
@@ -18,11 +18,25 @@ function serverError(): Response {
   })
 }
 
+/** Counts this request against the client's hourly allowance. If the counter itself breaks, the request goes through (and is logged). */
+async function withinAllowance(repo: Repository, client: string, now: number): Promise<boolean> {
+  try {
+    return await repo.hitRateLimit(`api:${client}`, now, 60 * 60 * 1000, MAX_API_REQUESTS_PER_HOUR)
+  } catch (error) {
+    console.error('Rate limiter failed:', error instanceof Error ? error.message : 'unknown error')
+    return true
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (!new URL(request.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
     try {
-      return await handleApi(request, d1Repository(env.DB), Date.now())
+      const repo = d1Repository(env.DB)
+      const now = Date.now()
+      const client = await clientKeyFor(request, now, env.RATE_LIMIT_SALT)
+      if (!(await withinAllowance(repo, client, now))) return rateLimited()
+      return await handleApi(request, repo, now, client)
     } catch (error) {
       // The details go to the server log only (never the request body, which holds the device secret).
       console.error('Reminders API failed:', error instanceof Error ? error.message : 'unknown error')

@@ -30,6 +30,8 @@ export interface Env {
   VAPID_PUBLIC_KEY: string
   VAPID_PRIVATE_KEY: string
   VAPID_SUBJECT: string
+  /** Optional secret mixed into the hash of a visitor address (see api.ts clientKeyFor). */
+  RATE_LIMIT_SALT?: string
 }
 
 /** One phone that asked for reminders. The secret is stored only as a hash. */

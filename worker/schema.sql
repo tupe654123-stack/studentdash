@@ -16,6 +16,13 @@ CREATE TABLE IF NOT EXISTS devices (
   updated_at INTEGER NOT NULL
 );
 
+-- Counts requests per client (a hash of the visitor address, never the address) so one source cannot flood the API.
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key TEXT PRIMARY KEY,
+  window_start INTEGER NOT NULL,
+  count INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS reminders (
   device_id TEXT NOT NULL,
   id TEXT NOT NULL,

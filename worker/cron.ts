@@ -25,7 +25,8 @@ export const DEVICE_RETENTION_DAYS = 60
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** Removes abandoned phones and their data. Returns how many phones were removed. */
-export function runCleanup(repo: Repository, now: number): Promise<number> {
+export async function runCleanup(repo: Repository, now: number): Promise<number> {
+  await repo.deleteStaleRateLimits(now - 2 * DAY_MS) // request counters are only needed for an hour; keep none for long
   return repo.deleteStaleDevices(now - DEVICE_RETENTION_DAYS * DAY_MS)
 }
 
