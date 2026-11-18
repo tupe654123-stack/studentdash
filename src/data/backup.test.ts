@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { backupFilename, exportJson, requestPersistence, shareOrDownload, triggerDownload, unreadableFilename, calendarFilename } from './backup'
+import { backupFilename, exportJson, requestPersistence, shareOrDownload, triggerDownload, unreadableFilename, calendarFilename, assignmentFilename } from './backup'
 import { SAMPLE_DATA } from './sampleData'
 import { parseAppData } from './validate'
 
@@ -150,5 +150,14 @@ describe('shareOrDownload', () => {
     setNavigator(vi.fn().mockRejectedValue(new Error('boom')), () => true)
     await shareOrDownload('a.json', '{}')
     expect(URL.createObjectURL).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('assignmentFilename', () => {
+  it('is "UniDash - <title>.ics" with characters that file names cannot hold removed', () => {
+    expect(assignmentFilename('תרגיל 1: גבולות/נגזרות?')).toBe('UniDash - תרגיל 1 גבולות נגזרות.ics')
+  })
+  it('falls back to a plain name when the title is empty after cleaning', () => {
+    expect(assignmentFilename('???')).toBe('UniDash - מטלה.ics')
   })
 })

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { shareOrDownload } from '../../data/backup'
+import { useEffect, useState } from 'react'
+import { assignmentFilename, shareOrDownload } from '../../data/backup'
 import { useAppData } from '../../data/store'
 import { dueDate, isOverdue, sortAssignments } from '../../domain/assignments'
 import { buildAssignmentIcs } from '../../domain/calendar'
@@ -74,6 +74,9 @@ function sortEvents(events: PersonalEvent[]): PersonalEvent[] {
 /** What is being edited in the open form: nothing, or an assignment/event (no id = a new one). */
 type Editing = { kind: 'assignment' | 'event'; id?: string } | null
 
+/** How long the "the calendar app does the reminding" note stays on screen. */
+const CALENDAR_NOTICE_MS = 12_000
+
 /** Assignments by due date. Press the box to mark one as submitted; add, edit and delete assignments and personal events. */
 export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
   const { data, dispatch } = useAppData()
@@ -85,6 +88,12 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
   })
   const open = data.assignments.filter((assignment) => !assignment.done).length
   const [editing, setEditing] = useState<Editing>(null)
+  const [calendarNotice, setCalendarNotice] = useState(false)
+  useEffect(() => {
+    if (!calendarNotice) return
+    const timer = setTimeout(() => setCalendarNotice(false), CALENDAR_NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [calendarNotice])
   const events = sortEvents(data.personalEvents)
   const editedAssignment = editing?.kind === 'assignment' ? data.assignments.find((a) => a.id === editing.id) : undefined
   const editedEvent = editing?.kind === 'event' ? data.personalEvents.find((e) => e.id === editing.id) : undefined
@@ -101,6 +110,11 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
           הוספת אירוע
         </button>
       </div>
+      {calendarNotice && (
+        <p role="status" className={styles.notice} onClick={() => setCalendarNotice(false)}>
+          התזכורת נשלחת מהיומן של האייפון, לא מהאפליקציה. בחלון שנפתח לחץ על "הוספה ליומן", ומאותו רגע היומן יזכיר לך.
+        </p>
+      )}
       <Sheet top={300} revealIndex={3}>
         {rows.length > 0 ? (
           <ul className={styles.list} aria-label="מטלות">
@@ -151,7 +165,10 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
                       type="button"
                       className={styles.edit}
                       aria-label={`הוספה ליומן: ${assignment.title}`}
-                      onClick={() => void download(`studentdash-assignment-${assignment.id}.ics`, buildAssignmentIcs(data, assignment, now))}
+                      onClick={() => {
+                        void download(assignmentFilename(assignment.title), buildAssignmentIcs(data, assignment, now))
+                        setCalendarNotice(true)
+                      }}
                     >
                       <BellIcon />
                     </button>

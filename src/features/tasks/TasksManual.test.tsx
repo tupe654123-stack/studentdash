@@ -256,6 +256,15 @@ describe('reminders', () => {
     expect(text).toContain('TRIGGER:-P1D')
   })
 
+  it('names the calendar file after the task (not the app internals) and says the calendar app does the reminding', async () => {
+    const download = vi.fn()
+    renderScreen(<TasksScreen download={download} />, { now, storage: storageWith((data) => data) })
+    await userEvent.click(screen.getByRole('button', { name: 'הוספה ליומן: תרגיל 1 (דוגמה)' }))
+    expect(download.mock.calls[0][0]).toBe('UniDash - תרגיל 1 (דוגמה).ics')
+    expect(screen.getByRole('status')).toHaveTextContent('היומן של האייפון')
+    expect(screen.getByRole('status')).toHaveTextContent('הוספה ליומן')
+  })
+
   it('a finished task has no add-to-calendar button', () => {
     renderScreen(<TasksScreen download={vi.fn()} />, {
       now,

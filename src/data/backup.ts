@@ -24,6 +24,12 @@ export function calendarFilename(now: Date): string {
   return datedFilename('calendar', now).replace(/\.json$/, '.ics')
 }
 
+/** "UniDash - תרגיל 2.ics": the one-task calendar file; the name is what the phone shows when it opens the file. */
+export function assignmentFilename(title: string): string {
+  const cleaned = title.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim()
+  return `UniDash - ${cleaned || 'מטלה'}.ics`
+}
+
 /** The file type for a file name: calendar files are text/calendar, everything else here is JSON. */
 function mimeType(filename: string): string {
   return filename.endsWith('.ics') ? 'text/calendar' : 'application/json'
