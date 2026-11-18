@@ -1,6 +1,6 @@
 // All reading and writing of the reminders database goes through this interface, so the API and the cron job can be
 // tested against an in-memory version while production uses Cloudflare D1 (SQLite).
-import type { D1Database, DeviceRow, ReminderRow } from './types'
+import type { AnnouncementRow, D1Database, DeviceRow, FeedbackRow, ReminderRow } from './types'
 
 export interface Repository {
   findDevice(id: string): Promise<DeviceRow | undefined>
@@ -27,6 +27,24 @@ export interface Repository {
   hitRateLimit(key: string, now: number, windowMs: number, limit: number): Promise<boolean>
   /** Removes counters whose window started before `cutoffMs`. Returns how many were removed. */
   deleteStaleRateLimits(cutoffMs: number): Promise<number>
+  addAnnouncement(title: string, body: string, now: number): Promise<AnnouncementRow>
+  latestAnnouncement(): Promise<AnnouncementRow | undefined>
+  listAnnouncements(limit: number): Promise<AnnouncementRow[]>
+  /** Devices that opted in and have not yet received announcement `announcementId` (or a newer one). */
+  devicesAwaitingAnnouncement(announcementId: number, limit: number): Promise<DeviceRow[]>
+  /** Atomically marks the announcement as received. True for the one caller that got it. */
+  claimAnnouncement(deviceId: string, announcementId: number): Promise<boolean>
+  releaseAnnouncement(deviceId: string, previousId: number): Promise<void>
+  addFeedback(message: string, sender: string, now: number): Promise<void>
+  listFeedback(limit: number): Promise<FeedbackRow[]>
+  deleteFeedback(id: number): Promise<boolean>
+  countFeedback(): Promise<number>
+  stats(): Promise<{ devices: number; announcementOptIns: number; reminders: number }>
+  /** How many reminders each device has. */
+  reminderCounts(): Promise<Map<string, number>>
+  findDevicesByPrefix(prefix: string): Promise<DeviceRow[]>
+  getMeta(key: string): Promise<string | undefined>
+  setMeta(key: string, value: string): Promise<void>
 }
 
 /** A repository that keeps everything in memory. Used by tests. */
@@ -34,6 +52,9 @@ export function memoryRepository(): Repository {
   const devices = new Map<string, DeviceRow>()
   const reminders = new Map<string, ReminderRow[]>()
   const counters = new Map<string, { windowStart: number; count: number }>()
+  const announcements: AnnouncementRow[] = []
+  const feedback: FeedbackRow[] = []
+  const meta = new Map<string, string>()
   return {
     async findDevice(id) {
       const device = devices.get(id)
@@ -44,7 +65,9 @@ export function memoryRepository(): Repository {
     },
     async upsertDevice(device) {
       const existing = devices.get(device.id)
-      devices.set(device.id, existing ? { ...device, secretHash: existing.secretHash, lastSentDate: existing.lastSentDate } : { ...device })
+      devices.set(device.id, existing
+          ? { ...device, secretHash: existing.secretHash, lastSentDate: existing.lastSentDate, lastAnnouncementId: existing.lastAnnouncementId }
+          : { ...device })
     },
     async replaceReminders(deviceId, rows) {
       reminders.set(deviceId, rows.map((row) => ({ ...row })))
@@ -88,6 +111,66 @@ export function memoryRepository(): Repository {
       for (const [key] of stale) counters.delete(key)
       return stale.length
     },
+    async addAnnouncement(title, body, now) {
+      const row = { id: announcements.length + 1, title, body, createdAt: now }
+      announcements.push(row)
+      return { ...row }
+    },
+    async latestAnnouncement() {
+      const row = announcements.at(-1)
+      return row ? { ...row } : undefined
+    },
+    async listAnnouncements(limit) {
+      return [...announcements].reverse().slice(0, limit).map((row) => ({ ...row }))
+    },
+    async devicesAwaitingAnnouncement(announcementId, limit) {
+      return [...devices.values()]
+        .filter((device) => device.announcements && device.lastAnnouncementId < announcementId)
+        .slice(0, limit)
+        .map((device) => ({ ...device }))
+    },
+    async claimAnnouncement(deviceId, announcementId) {
+      const device = devices.get(deviceId)
+      if (!device || device.lastAnnouncementId >= announcementId) return false
+      devices.set(deviceId, { ...device, lastAnnouncementId: announcementId })
+      return true
+    },
+    async releaseAnnouncement(deviceId, previousId) {
+      const device = devices.get(deviceId)
+      if (device) devices.set(deviceId, { ...device, lastAnnouncementId: previousId })
+    },
+    async addFeedback(message, sender, now) {
+      feedback.push({ id: (feedback.at(-1)?.id ?? 0) + 1, message, sender, createdAt: now })
+    },
+    async listFeedback(limit) {
+      return [...feedback].reverse().slice(0, limit).map((row) => ({ ...row }))
+    },
+    async deleteFeedback(id) {
+      const index = feedback.findIndex((row) => row.id === id)
+      if (index === -1) return false
+      feedback.splice(index, 1)
+      return true
+    },
+    async countFeedback() {
+      return feedback.length
+    },
+    async stats() {
+      let reminderTotal = 0
+      for (const rows of reminders.values()) reminderTotal += rows.length
+      return { devices: devices.size, announcementOptIns: [...devices.values()].filter((device) => device.announcements).length, reminders: reminderTotal }
+    },
+    async reminderCounts() {
+      return new Map([...reminders].map(([id, rows]) => [id, rows.length]))
+    },
+    async findDevicesByPrefix(prefix) {
+      return [...devices.values()].filter((device) => device.id.startsWith(prefix)).slice(0, 5).map((device) => ({ ...device }))
+    },
+    async getMeta(key) {
+      return meta.get(key)
+    },
+    async setMeta(key, value) {
+      meta.set(key, value)
+    },
   }
 }
 
@@ -100,6 +183,8 @@ interface DeviceRecord {
   hour: number
   secret_hash: string
   last_sent_date: string | null
+  announcements: number
+  last_announcement_id: number
   sync_window_start: number
   sync_count: number
   updated_at: number
@@ -113,6 +198,24 @@ interface ReminderRecord {
   iv: string
 }
 
+interface AnnouncementRecord {
+  id: number
+  title: string
+  body: string
+  created_at: number
+}
+
+interface FeedbackRecord {
+  id: number
+  message: string
+  sender: string
+  created_at: number
+}
+
+function toAnnouncement(record: AnnouncementRecord): AnnouncementRow {
+  return { id: record.id, title: record.title, body: record.body, createdAt: record.created_at }
+}
+
 function toDevice(record: DeviceRecord): DeviceRow {
   return {
     id: record.id,
@@ -123,6 +226,8 @@ function toDevice(record: DeviceRecord): DeviceRow {
     hour: record.hour,
     secretHash: record.secret_hash,
     lastSentDate: record.last_sent_date,
+    announcements: record.announcements === 1,
+    lastAnnouncementId: record.last_announcement_id,
     syncWindowStart: record.sync_window_start,
     syncCount: record.sync_count,
     updatedAt: record.updated_at,
@@ -146,10 +251,10 @@ export function d1Repository(db: D1Database): Repository {
     async upsertDevice(device) {
       await db
         .prepare(
-          `INSERT INTO devices (id, endpoint, p256dh, auth, time_zone, hour, secret_hash, last_sent_date, sync_window_start, sync_count, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `INSERT INTO devices (id, endpoint, p256dh, auth, time_zone, hour, secret_hash, last_sent_date, announcements, last_announcement_id, sync_window_start, sync_count, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET endpoint = excluded.endpoint, p256dh = excluded.p256dh, auth = excluded.auth,
-             time_zone = excluded.time_zone, hour = excluded.hour, sync_window_start = excluded.sync_window_start,
+             time_zone = excluded.time_zone, hour = excluded.hour, announcements = excluded.announcements, sync_window_start = excluded.sync_window_start,
              sync_count = excluded.sync_count, updated_at = excluded.updated_at`,
         )
         .bind(
@@ -161,6 +266,8 @@ export function d1Repository(db: D1Database): Repository {
           device.hour,
           device.secretHash,
           device.lastSentDate,
+          device.announcements ? 1 : 0,
+          device.lastAnnouncementId,
           device.syncWindowStart,
           device.syncCount,
           device.updatedAt,
@@ -235,6 +342,73 @@ export function d1Repository(db: D1Database): Repository {
     async deleteStaleRateLimits(cutoffMs) {
       const result = await db.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(cutoffMs).run()
       return result.meta.changes
+    },
+    async addAnnouncement(title, body, now) {
+      const row = await db.prepare('INSERT INTO announcements (title, body, created_at) VALUES (?, ?, ?) RETURNING id').bind(title, body, now).first<{ id: number }>()
+      return { id: row?.id ?? 0, title, body, createdAt: now }
+    },
+    async latestAnnouncement() {
+      const row = await db.prepare('SELECT * FROM announcements ORDER BY id DESC LIMIT 1').first<AnnouncementRecord>()
+      return row ? toAnnouncement(row) : undefined
+    },
+    async listAnnouncements(limit) {
+      const { results } = await db.prepare('SELECT * FROM announcements ORDER BY id DESC LIMIT ?').bind(limit).all<AnnouncementRecord>()
+      return results.map(toAnnouncement)
+    },
+    async devicesAwaitingAnnouncement(announcementId, limit) {
+      const { results } = await db
+        .prepare('SELECT * FROM devices WHERE announcements = 1 AND last_announcement_id < ? ORDER BY id LIMIT ?')
+        .bind(announcementId, limit)
+        .all<DeviceRecord>()
+      return results.map(toDevice)
+    },
+    async claimAnnouncement(deviceId, announcementId) {
+      const result = await db
+        .prepare('UPDATE devices SET last_announcement_id = ? WHERE id = ? AND last_announcement_id < ?')
+        .bind(announcementId, deviceId, announcementId)
+        .run()
+      return result.meta.changes > 0
+    },
+    async releaseAnnouncement(deviceId, previousId) {
+      await db.prepare('UPDATE devices SET last_announcement_id = ? WHERE id = ?').bind(previousId, deviceId).run()
+    },
+    async addFeedback(message, sender, now) {
+      await db.prepare('INSERT INTO feedback (message, sender, created_at) VALUES (?, ?, ?)').bind(message, sender, now).run()
+    },
+    async listFeedback(limit) {
+      const { results } = await db.prepare('SELECT * FROM feedback ORDER BY id DESC LIMIT ?').bind(limit).all<FeedbackRecord>()
+      return results.map((row) => ({ id: row.id, message: row.message, sender: row.sender, createdAt: row.created_at }))
+    },
+    async deleteFeedback(id) {
+      const result = await db.prepare('DELETE FROM feedback WHERE id = ?').bind(id).run()
+      return result.meta.changes > 0
+    },
+    async countFeedback() {
+      const row = await db.prepare('SELECT COUNT(*) AS total FROM feedback').first<{ total: number }>()
+      return row?.total ?? 0
+    },
+    async stats() {
+      const row = await db
+        .prepare(
+          'SELECT (SELECT COUNT(*) FROM devices) AS devices, (SELECT COUNT(*) FROM devices WHERE announcements = 1) AS opt, (SELECT COUNT(*) FROM reminders) AS reminders',
+        )
+        .first<{ devices: number; opt: number; reminders: number }>()
+      return { devices: row?.devices ?? 0, announcementOptIns: row?.opt ?? 0, reminders: row?.reminders ?? 0 }
+    },
+    async reminderCounts() {
+      const { results } = await db.prepare('SELECT device_id, COUNT(*) AS total FROM reminders GROUP BY device_id').all<{ device_id: string; total: number }>()
+      return new Map(results.map((row) => [row.device_id, row.total]))
+    },
+    async findDevicesByPrefix(prefix) {
+      const { results } = await db.prepare('SELECT * FROM devices WHERE id LIKE ? LIMIT 5').bind(`${prefix}%`).all<DeviceRecord>()
+      return results.map(toDevice)
+    },
+    async getMeta(key) {
+      const row = await db.prepare('SELECT value FROM meta WHERE key = ?').bind(key).first<{ value: string }>()
+      return row?.value
+    },
+    async setMeta(key, value) {
+      await db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(key, value).run()
     },
   }
 }

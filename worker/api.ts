@@ -152,6 +152,8 @@ interface SyncRequest extends Credentials {
   subscription: PushSubscriptionInput
   timeZone: string
   hour: number
+  /** The phone wants announcements from the developer (older apps do not send this: no). */
+  announcements: boolean
   reminders: ReminderRow[]
 }
 
@@ -162,11 +164,12 @@ function parseSync(body: Record<string, unknown>): Parsed<SyncRequest> {
   if (!subscription.ok) return subscription
   if (!isValidTimeZone(body.timeZone)) return fail(400, 'Invalid timeZone')
   if (typeof body.hour !== 'number' || !Number.isInteger(body.hour) || body.hour < 0 || body.hour > 23) return fail(400, 'Invalid hour')
+  if (body.announcements !== undefined && typeof body.announcements !== 'boolean') return fail(400, 'Invalid announcements flag')
   const reminders = readReminders(body.reminders)
   if (!reminders.ok) return reminders
   return {
     ok: true,
-    value: { ...credentials.value, subscription: subscription.value, timeZone: body.timeZone, hour: body.hour, reminders: reminders.value },
+    value: { ...credentials.value, subscription: subscription.value, timeZone: body.timeZone, hour: body.hour, announcements: body.announcements === true, reminders: reminders.value },
   }
 }
 
@@ -211,6 +214,8 @@ async function handleSync(request: Request, repo: Repository, now: number, clien
     hour: sync.hour,
     secretHash,
     lastSentDate: existing?.lastSentDate ?? null,
+    announcements: sync.announcements,
+    lastAnnouncementId: existing?.lastAnnouncementId ?? 0,
     syncWindowStart: newWindow ? now : existing.syncWindowStart,
     syncCount,
     updatedAt: now,

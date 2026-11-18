@@ -71,6 +71,8 @@ export function deviceRow(overrides: Partial<DeviceRow> = {}): DeviceRow {
     hour: 18,
     secretHash: 'hash',
     lastSentDate: null,
+    announcements: false,
+    lastAnnouncementId: 0,
     syncWindowStart: 0,
     syncCount: 0,
     updatedAt: 0,

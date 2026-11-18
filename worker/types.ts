@@ -32,6 +32,8 @@ export interface Env {
   VAPID_SUBJECT: string
   /** Optional secret mixed into the hash of a visitor address (see api.ts clientKeyFor). */
   RATE_LIMIT_SALT?: string
+  /** SHA-256 (hex) of the admin key. Without it the admin API does not exist. */
+  ADMIN_KEY_HASH?: string
 }
 
 /** One phone that asked for reminders. The secret is stored only as a hash. */
@@ -46,10 +48,30 @@ export interface DeviceRow {
   secretHash: string
   /** The local date ("YYYY-MM-DD") of the last notification, or null if none was sent yet. */
   lastSentDate: string | null
+  /** The phone asked for announcements from the developer. */
+  announcements: boolean
+  /** The id of the newest announcement this phone already received. */
+  lastAnnouncementId: number
   /** Start (epoch ms) of the current hour used to rate-limit syncs, and how many syncs happened in it. */
   syncWindowStart: number
   syncCount: number
   updatedAt: number
+}
+
+/** A message the developer sent to everyone who opted in. */
+export interface AnnouncementRow {
+  id: number
+  title: string
+  body: string
+  createdAt: number
+}
+
+/** A short message from a friend. `sender` is whatever name they typed (may be empty). */
+export interface FeedbackRow {
+  id: number
+  message: string
+  sender: string
+  createdAt: number
 }
 
 /** One upcoming assignment of a device. The title exists only as ciphertext. */
