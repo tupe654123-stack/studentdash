@@ -6,6 +6,7 @@
 export const MAX_LINK_LENGTH = 2000
 
 // Not whitespace and not a control character, after "http://" or "https://" and at least one character.
+// oxlint-disable-next-line no-control-regex -- the control characters are exactly what this rule must reject
 const WEB_LINK = /^https?:\/\/[^\s\u0000-\u001f\u007f]+$/i
 
 export function isWebLink(value: string): boolean {

@@ -84,6 +84,8 @@ export function AdminScreen({ fetchImpl, storage }: AdminScreenProps) {
   }, [call])
 
   useEffect(() => {
+    // Loading the data when the screen opens is a sync with the server, which is what an effect is for.
+    // oxlint-disable-next-line react/set-state-in-effect
     if (key) void load()
   }, [key, load])
 
