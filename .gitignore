@@ -15,3 +15,6 @@ coverage
 .dev.vars
 .env
 .env.*
+
+# Local AI-assistant instructions (personal)
+CLAUDE.md
