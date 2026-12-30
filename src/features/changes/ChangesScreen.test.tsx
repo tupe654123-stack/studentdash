@@ -34,7 +34,7 @@ describe('ChangesScreen', () => {
     await press('שמור')
     expect(screen.getByRole('list', { name: 'שינויים בשיעורים' })).toHaveTextContent('בוטל')
     reopenToday()
-    expect(document.body).not.toHaveTextContent('מבני נתונים')
+    expect(document.body).not.toHaveTextContent('כיתה 204') // the course name alone can also come from its assignment
     expect(document.body).toHaveTextContent('אלגברה לינארית')
   })
 
@@ -92,7 +92,7 @@ describe('ChangesScreen', () => {
     await add()
     expect(screen.getByRole('alert')).toHaveTextContent('כבר יש חופשה בתאריכים האלה')
     reopenToday()
-    expect(document.body).not.toHaveTextContent('מבני נתונים')
+    expect(document.body).not.toHaveTextContent('כיתה 204') // the course name alone can also come from its assignment
     expect(document.body).toHaveTextContent('מערכות הפעלה') // Wednesday's class is next
   })
 

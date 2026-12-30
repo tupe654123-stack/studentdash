@@ -12,7 +12,6 @@ import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
 import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader'
 import { Sheet } from '../../ui/Sheet/Sheet'
 import courseStyles from '../courses/Courses.module.css'
-import listStyles from '../tasks/TasksScreen.module.css'
 import { BreakForm, ClassChangeForm, ExtraClassForm } from './ChangeForms'
 import styles from './ChangesScreen.module.css'
 
@@ -54,13 +53,13 @@ function upcomingFirst<T>(items: T[], today: string, lastDay: (item: T) => strin
 function Section({ title, empty, children }: { title: string; empty: string; children: ReactNode[] }) {
   return (
     <>
-      <h2 className={listStyles.sectionTitle}>{title}</h2>
+      <h2 className={styles.sectionTitle}>{title}</h2>
       {children.length > 0 ? (
-        <ul className={listStyles.list} aria-label={title}>
+        <ul className={styles.list} aria-label={title}>
           {children}
         </ul>
       ) : (
-        <p className={listStyles.empty}>{empty}</p>
+        <p className={styles.empty}>{empty}</p>
       )}
     </>
   )
@@ -79,11 +78,11 @@ interface ChangeRowProps {
 function ChangeRow({ color, index, title, deleteLabel, onDelete, children }: ChangeRowProps) {
   return (
     <ListRow color={color} revealIndex={4 + index}>
-      <div className={listStyles.text}>
-        <span className={listStyles.title}>{title}</span>
+      <div className={styles.text}>
+        <span className={styles.title}>{title}</span>
         {children}
       </div>
-      <button type="button" className={listStyles.edit} aria-label={deleteLabel} onClick={onDelete}>
+      <button type="button" className={styles.edit} aria-label={deleteLabel} onClick={onDelete}>
         <TrashIcon />
       </button>
     </ListRow>
@@ -105,19 +104,19 @@ export function ChangesScreen() {
   const breaks = upcomingFirst(data.breaks, today, (item) => item.to)
 
   return (
-    <div className={listStyles.screen}>
-      <Link to="/courses" className={courseStyles.back}>
-        ‹ קורסים
+    <div className={styles.screen}>
+      <Link to="/timetable" className={courseStyles.back}>
+        ‹ מערכת
       </Link>
       <ScreenHeader kicker="לפעם אחת" title="שינויים וחופשות" />
-      <div className={styles.addBar}>
-        <button type="button" className={listStyles.add} onClick={() => setForm('change')}>
+      <div className={`${courseStyles.bar} ${courseStyles.barLow}`}>
+        <button type="button" className={courseStyles.barButton} onClick={() => setForm('change')}>
           ביטול או חדר
         </button>
-        <button type="button" className={listStyles.add} onClick={() => setForm('extra')}>
+        <button type="button" className={courseStyles.barButton} onClick={() => setForm('extra')}>
           שיעור השלמה
         </button>
-        <button type="button" className={listStyles.add} onClick={() => setForm('break')}>
+        <button type="button" className={courseStyles.barButton} onClick={() => setForm('break')}>
           חופשה
         </button>
       </div>
@@ -138,10 +137,10 @@ export function ChangesScreen() {
                   dispatch({ type: 'deleteException', courseId: item.courseId, weekday: item.weekday, start: item.start, date: item.date })
                 }}
               >
-                <span className={listStyles.due}>
+                <span className={styles.due}>
                   {heading(item.date)}, <bdi className="mono">{item.start}</bdi>
                 </span>
-                <span className={listStyles.due} data-urgent={item.kind === 'cancelled'}>
+                <span className={styles.due} data-urgent={item.kind === 'cancelled'}>
                   {item.kind === 'cancelled' ? 'בוטל' : <Place room={item.room} building={item.building} />}
                 </span>
               </ChangeRow>
@@ -163,14 +162,14 @@ export function ChangesScreen() {
                   if (window.confirm('למחוק את שיעור ההשלמה?')) dispatch({ type: 'deleteExtraClass', id: item.id })
                 }}
               >
-                <span className={listStyles.due}>
+                <span className={styles.due}>
                   {heading(item.date)},{' '}
                   <bdi className="mono">
                     {item.start}-{item.end}
                   </bdi>
                 </span>
                 {(item.room || item.building) && (
-                  <span className={listStyles.due}>
+                  <span className={styles.due}>
                     <Place room={item.room} building={item.building} />
                   </span>
                 )}
@@ -190,7 +189,7 @@ export function ChangesScreen() {
                 if (window.confirm('למחוק את החופשה? השיעורים בתאריכים האלה יחזרו.')) dispatch({ type: 'deleteBreak', from: item.from, to: item.to })
               }}
             >
-              <span className={listStyles.due}>{item.from === item.to ? heading(item.from) : `${heading(item.from)} עד ${heading(item.to)}`}</span>
+              <span className={styles.due}>{item.from === item.to ? heading(item.from) : `${heading(item.from)} עד ${heading(item.to)}`}</span>
             </ChangeRow>
           ))}
         </Section>

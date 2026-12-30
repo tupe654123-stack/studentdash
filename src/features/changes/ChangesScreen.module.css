@@ -1,15 +1,69 @@
-/* The changes screen shares its rows and buttons with the tasks screen; only what differs is here. */
-.addBar {
-  position: absolute;
-  top: calc(var(--header-top) + 178px);
-  inset-inline: var(--space-screen);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+/* The one-time changes and holidays screen: its rows, and the choice inside the form. The buttons come from Courses.module.css. */
+.due {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
 }
 
-.addBar > button {
-  padding: 0 14px;
+.due[data-urgent='true'] {
+  color: var(--urgent);
+}
+
+.edit {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin-inline-end: -8px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+
+.edit:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.empty {
+  margin: 0;
+  padding: 14px 4px;
+  color: var(--muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.screen {
+  position: relative;
+  min-height: 100dvh;
+}
+
+.sectionTitle {
+  margin: 8px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .kinds {

@@ -46,7 +46,12 @@ export function TimetableScreen() {
         subtitle={`הסמסטר: ${from} עד ${to}`}
         action={<EditButton label="עריכת תאריכי הסמסטר" onClick={() => setEditingSemester(true)} />}
       />
-      <Sheet top={240} revealIndex={3}>
+      <div className={`${styles.bar} ${styles.barLow}`}>
+        <Link to="/changes" className={styles.barButton}>
+          שינויים וחופשות
+        </Link>
+      </div>
+      <Sheet top={300} revealIndex={3}>
         <div className={styles.week}>
           {days.map((weekday) => {
             const name = weekdayNameByIndex(weekday)
