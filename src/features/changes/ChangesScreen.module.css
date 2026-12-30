@@ -1,0 +1,57 @@
+/* The changes screen shares its rows and buttons with the tasks screen; only what differs is here. */
+.addBar {
+  position: absolute;
+  top: calc(var(--header-top) + 178px);
+  inset-inline: var(--space-screen);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.addBar > button {
+  padding: 0 14px;
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.kinds legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap-min);
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+
+.kind:has(:checked) {
+  border-color: var(--ink);
+}
+
+.kind input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.kind:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

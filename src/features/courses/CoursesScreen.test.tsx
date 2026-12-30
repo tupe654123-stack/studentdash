@@ -7,6 +7,7 @@ import { renderScreen } from '../../testing/renderScreen'
 import { storageWith } from '../../testing/storageWith'
 import { CourseDetailScreen } from './CourseDetailScreen'
 import { CoursesScreen } from './CoursesScreen'
+import { TimetableScreen } from './TimetableScreen'
 
 const now = d(2026, 11, 16, 8, 18)
 
@@ -15,6 +16,7 @@ function renderCourses(path: string, storage?: Storage) {
     <Routes>
       <Route path="/courses" element={<CoursesScreen />} />
       <Route path="/courses/:id" element={<CourseDetailScreen />} />
+      <Route path="/timetable" element={<TimetableScreen />} />
     </Routes>,
     { now, path, storage },
   )
@@ -24,6 +26,11 @@ function renderCourses(path: string, storage?: Storage) {
 const courseCards = () => screen.getAllByRole('link').filter((link) => link.getAttribute('href')?.startsWith('/courses/'))
 
 describe('CoursesScreen', () => {
+  it('links from the weekly timetable to the one-time changes and holidays', () => {
+    renderCourses('/timetable')
+    expect(screen.getByRole('link', { name: 'שינויים וחופשות' })).toHaveAttribute('href', '/changes')
+  })
+
   it('shows one card per course, in data order, each linking to its detail page', () => {
     renderCourses('/courses')
     const cards = courseCards()

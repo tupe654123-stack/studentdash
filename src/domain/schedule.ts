@@ -97,3 +97,21 @@ export function nextClass(timetable: Timetable, now: Date): NextClass | null {
   }
   return null
 }
+
+/**
+ * The dates ("YYYY-MM-DD", soonest first) on which this weekly class is still planned: from today to the end of the semester,
+ * without breaks. A class of today counts until it ends. One-time changes are ignored, so a cancelled date can be picked again.
+ */
+export function remainingDates(timetable: Timetable, meeting: ClassMeeting, now: Date): string[] {
+  const plain: Timetable = { semester: timetable.semester, meetings: [meeting], breaks: timetable.breaks }
+  const today = startOfDay(now)
+  const semesterStart = parseLocalDate(timetable.semester.start)
+  const semesterEnd = parseLocalDate(timetable.semester.end)
+  const firstDay = today < semesterStart ? semesterStart : today
+  const dates: string[] = []
+  for (let offset = 0; ; offset++) {
+    const day = new Date(firstDay.getFullYear(), firstDay.getMonth(), firstDay.getDate() + offset)
+    if (day > semesterEnd) return dates
+    if (meetingsForDate(plain, day).length > 0 && atTime(day, meeting.end) > now) dates.push(isoDate(day))
+  }
+}

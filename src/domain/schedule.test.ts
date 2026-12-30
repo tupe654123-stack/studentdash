@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { d, MEETINGS, SCHEDULE } from './fixtures'
-import { meetingsForDate, nextClass } from './schedule'
+import { meetingsForDate, nextClass, remainingDates } from './schedule'
 import type { Break, ClassException, ExtraClass } from './types'
 
 const ids = (list: { courseId: string }[]) => list.map((m) => m.courseId)
@@ -140,3 +140,27 @@ describe('one-time changes, makeup classes and breaks', () => {
   })
 })
 
+
+describe('remainingDates', () => {
+  const [ds] = MEETINGS // Mondays 09:00-11:00; the semester ends on Friday 2027-01-29
+
+  it('lists the class days from today to the end of the semester', () => {
+    expect(remainingDates(SCHEDULE, ds, d(2027, 1, 6))).toEqual(['2027-01-11', '2027-01-18', '2027-01-25'])
+  })
+
+  it('includes today until the class ends', () => {
+    expect(remainingDates(SCHEDULE, ds, d(2027, 1, 18, 10, 59))).toEqual(['2027-01-18', '2027-01-25'])
+    expect(remainingDates(SCHEDULE, ds, d(2027, 1, 18, 11, 0))).toEqual(['2027-01-25'])
+  })
+
+  it('skips breaks but keeps a cancelled date, so it can be changed again', () => {
+    const breaks: Break[] = [{ from: '2027-01-10', to: '2027-01-12', label: 'חופשה' }]
+    const exceptions: ClassException[] = [{ courseId: 'ds', weekday: 1, start: '09:00', date: '2027-01-18', kind: 'cancelled' }]
+    expect(remainingDates({ ...SCHEDULE, breaks, exceptions }, ds, d(2027, 1, 6))).toEqual(['2027-01-18', '2027-01-25'])
+  })
+
+  it('starts at the semester start before it, and is empty after it', () => {
+    expect(remainingDates(SCHEDULE, ds, d(2026, 9, 1))[0]).toBe('2026-10-26')
+    expect(remainingDates(SCHEDULE, ds, d(2027, 3, 1))).toEqual([])
+  })
+})
