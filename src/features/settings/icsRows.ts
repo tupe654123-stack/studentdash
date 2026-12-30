@@ -1,6 +1,6 @@
 // Turns the events of a calendar file into the review rows shown on screen, and the chosen rows into app actions.
 import type { Action } from '../../data/reducer'
-import { collegeDeadline, findCourse } from '../../domain/collegeCalendar'
+import { collegeDeadline, findCourse, UNKNOWN_COURSE } from '../../domain/collegeCalendar'
 import { guessKind, type IcsEvent } from '../../domain/icsImport'
 import { MAX_USER_ITEMS } from '../../domain/limits'
 import { startOfDay } from '../../domain/time'
@@ -47,7 +47,9 @@ export function buildRows(events: IcsEvent[], data: AppData, now: Date): ReviewR
   const today = startOfDay(now)
   return events.map((original) => {
     // In the college's own calendar the title is the course, the assignment's name is in the text and the END is the deadline.
-    const deadline = collegeDeadline(original)
+    // Without a course in the title it is another kind of calendar file, which keeps its own title and time.
+    const college = collegeDeadline(original)
+    const deadline = college?.course === UNKNOWN_COURSE ? undefined : college
     const event = deadline ? asDeadlineEvent(original, deadline.title, deadline.due) : original
     const [year, month, day] = event.date.split('-').map(Number)
     const upcoming = new Date(year, month - 1, day) >= today

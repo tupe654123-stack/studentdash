@@ -12,15 +12,22 @@ import { checkCourse } from './timetableRules'
 import type { AppData, Assignment, Course } from './types'
 
 export interface CollegeAssignment {
-  /** Course and name in a plain form: the same for every reading of the same assignment. */
+  /** Course and name in a plain form: the same for every reading of the same assignment. Without a name, course and deadline. */
   key: string
   course: string
   title: string
   /** Local time, "YYYY-MM-DDTHH:mm:00". */
   due: string
+  /** The calendar gave no readable name: `title` is a general one, and the deadline tells it apart. */
+  nameless?: true
 }
 
-const MARKER = /תאריך אחרון להגשת (?:עבודה|מטלה)\s*:\s*([^\n]+)/
+const MARKER = /תאריך אחרון להגשת (?:עבודה|מטלה)[^\S\n]*:[^\S\n]*([^\n]+)/
+/** Says that an event is a deadline, also when no name can be read from it. */
+const DEADLINE = /(?:תאריך|מועד) אחרון להגש|ניתן להגיש את (?:המטלה|העבודה)/
+const NAMELESS_TITLE = 'מטלה להגשה'
+/** The course of an assignment whose event does not say which course it belongs to. */
+export const UNKNOWN_COURSE = 'קורס לא ידוע'
 /** What the calendar may write after the name, on the same line. */
 const STATUS = /\s*(?:ניתן להגיש את המטלה|מועד אחרון להגשה עבר).*$/
 /** A lecturer's title starts the part of the event title that is not the course. */
@@ -39,19 +46,21 @@ function plain(text: string): string {
 const keyFor = (course: string, title: string): string => `${plain(course)}|${plain(title)}`
 
 function courseName(event: IcsEvent): string {
-  const beforeMarker = event.summary.split(MARKER)[0]!.trim()
-  const text = beforeMarker || (event.description ?? '').split('\n').find((line) => line.trim() !== '' && !MARKER.test(line)) || ''
+  const beforeMarker = event.summary.split(DEADLINE)[0]!.trim()
+  const text = beforeMarker || (event.description ?? '').split('\n').find((line) => line.trim() !== '' && !DEADLINE.test(line)) || ''
   return text.replace(LECTURER, '').replace(/^\d+\s+/, '').replace(/[\s,:-]+$/, '').trim().slice(0, MAX_TEXT_LENGTH)
 }
 
 /** The assignment an event of the college calendar stands for, or undefined for a class, an exam or anything else. */
 export function collegeDeadline(event: IcsEvent): CollegeAssignment | undefined {
   const named = MARKER.exec(event.summary) ?? MARKER.exec(event.description ?? '')
+  if (!named && !DEADLINE.test(event.summary) && !DEADLINE.test(event.description ?? '')) return undefined
+  // The course and the deadline matter most, so a missing name never drops an assignment.
   const title = named?.[1]?.replace(STATUS, '').trim().slice(0, MAX_TEXT_LENGTH)
-  const course = courseName(event)
-  if (!title || !course) return undefined
-  const due = event.endsAt ?? `${event.date}T${event.start ?? DEFAULT_DUE_TIME}`
-  return { key: keyFor(course, title), course, title, due: `${due}:00` }
+  const course = courseName(event) || UNKNOWN_COURSE
+  const due = `${event.endsAt ?? `${event.date}T${event.start ?? DEFAULT_DUE_TIME}`}:00`
+  if (!title || plain(title) === '') return { key: `${plain(course)}|?${due}`, course, title: NAMELESS_TITLE, due, nameless: true }
+  return { key: keyFor(course, title), course, title, due }
 }
 
 /** Every assignment of the calendar, once each. If one appears twice, the later deadline counts. */
@@ -96,6 +105,7 @@ export interface CalendarSyncResult {
  *   - "done", the reminder and the course the student chose are never touched: they belong to this student only.
  *   - An assignment that is new here but already past is left out, so connecting does not bring back the whole semester.
  *   - An assignment that is no longer in the calendar stays: a calendar that breaks or shrinks never deletes anything.
+ *   - An assignment without a name is matched by course and deadline, so postponing it adds a second one.
  *   - A course the student does not have yet is created, so no assignment is lost. Sample data is replaced.
  */
 export function applyCollegeAssignments(data: AppData, found: readonly CollegeAssignment[], now: string): CalendarSyncResult {
@@ -115,7 +125,9 @@ export function applyCollegeAssignments(data: AppData, found: readonly CollegeAs
     const course = findCourse(working.courses, item.course)
     const existing =
       working.assignments.find((assignment) => assignment.id === id) ??
-      working.assignments.find((assignment) => assignment.courseId === course?.id && plain(assignment.title) === plain(item.title))
+      working.assignments.find(
+        (assignment) => assignment.courseId === course?.id && (item.nameless ? assignment.due === item.due : plain(assignment.title) === plain(item.title)),
+      )
     if (existing) {
       if (existing.due === item.due) continue
       working = { ...working, assignments: working.assignments.map((assignment) => (assignment === existing ? { ...assignment, due: item.due } : assignment)) }

@@ -47,6 +47,15 @@ describe('collegeDeadline', () => {
     expect(collegeDeadline({ ...base, summary: 'בחינה במבוא לתכנות' })).toBeUndefined()
   })
 
+  it('keeps the course and the deadline when the name cannot be read', () => {
+    const event = { uid: 'a', date: '2026-12-01', start: '07:00', endsAt: '2026-12-01T09:00', allDay: false, categories: [], repeats: false, summary: 'מבוא לתכנות ד"ר ישראלה ישראלי' }
+    const expected = { course: 'מבוא לתכנות', title: 'מטלה להגשה', due: '2026-12-01T09:00:00', nameless: true }
+    for (const description of ['תאריך אחרון להגשת עבודה:\nניתן להגיש את המטלה', 'תאריך אחרון להגשת עבודה: ניתן להגיש את המטלה', 'מועד אחרון להגשה עבר', 'ניתן להגיש את המטלה']) {
+      expect(collegeDeadline({ ...event, description })).toMatchObject(expected)
+    }
+    expect(collegeDeadline({ ...event, summary: 'תאריך אחרון להגשת עבודה: תרגיל 1' })).toMatchObject({ course: 'קורס לא ידוע', title: 'תרגיל 1' })
+  })
+
   it('lists an assignment once, with the later deadline', () => {
     const found = read({ title: 'תרגיל 1', day: '20261201' }, { title: 'תרגיל 1', day: '20261208' })
     expect(found.map((item) => item.due)).toEqual(['2026-12-08T09:00:00'])
@@ -108,6 +117,16 @@ describe('applyCollegeAssignments', () => {
     expect(applyCollegeAssignments(sample, read({ title: 'ישן', day: '20261101' }), NOW).data).toBe(sample)
     const { data } = applyCollegeAssignments(sample, read({ title: 'תרגיל 1' }), NOW)
     expect(data).toMatchObject({ isSample: false, meetings: [], assignments: { length: 1 }, courses: { length: 1 } })
+  })
+
+  it('keeps nameless assignments of one course apart by deadline, without copying one that is already there', () => {
+    const nameless = (day: string) => ({ key: `x|?${day}`, course: 'מבוא לתכנות', title: 'מטלה להגשה', due: `${day}T09:00:00`, nameless: true as const })
+    const manual = { id: 'manual', courseId: 'prog', title: 'שם שלי', due: '2026-12-01T09:00:00', done: true, source: 'manual' as const }
+    const found = [nameless('2026-12-01'), nameless('2026-12-08'), nameless('2026-12-15')]
+    const first = applyCollegeAssignments(dataWith({ assignments: [manual] }), found, NOW)
+    expect(first.added).toBe(2)
+    expect(first.data.assignments[0]).toEqual(manual)
+    expect(applyCollegeAssignments(first.data, found, NOW).data).toBe(first.data)
   })
 
   it('stops at the list limit', () => {
