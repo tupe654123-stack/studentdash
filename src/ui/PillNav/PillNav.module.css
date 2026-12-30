@@ -178,6 +178,19 @@
   color: var(--bg);
 }
 
+/* CALM SCREENS: a flat pill, and the current item is a quiet tone instead of a bright one. */
+.nav[data-quiet='true'] .pill {
+  background: var(--calm-fill);
+  border-color: transparent;
+  box-shadow: none;
+  animation: none;
+}
+
+.nav[data-quiet='true'] .item[aria-current='page'] {
+  background: var(--calm-on);
+  color: var(--ink);
+}
+
 .item:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;

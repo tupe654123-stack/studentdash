@@ -36,6 +36,18 @@
   min-height: 100lvh;
 }
 
+/* CALM SCREENS: a flat page. The coloured light turns into a soft fade, so the text dissolves before it meets the nav. */
+.shell[data-calm='true']::before {
+  inset-block: auto 0;
+  z-index: 2;
+  height: calc(104px + var(--safe-bottom));
+  background: linear-gradient(transparent, var(--bg) 42%);
+}
+
+.shell[data-calm='true']::after {
+  display: none;
+}
+
 /* Settings gear: top corner at the end of the line (left side in Hebrew). */
 .gear {
   position: absolute;
@@ -49,6 +61,11 @@
   height: var(--tap-min);
   border-radius: 50%;
   color: var(--muted);
+}
+
+/* On the calm tasks screen this corner belongs to the add button (one corner button per screen). */
+.gear[data-hidden='true'] {
+  display: none;
 }
 
 .gear:focus-visible {

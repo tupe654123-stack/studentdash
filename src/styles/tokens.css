@@ -87,6 +87,11 @@
   --kick: color-mix(in srgb, var(--p1) 55%, #fff);
   --handle: rgba(255, 255, 255, 0.22);
   --urgent: #ff7a59;
+  /* Calm screens (docs/DESIGN.md section 11): the nav pill, its current item, a soft deadline colour, the one thin line. */
+  --calm-fill: #14161c;
+  --calm-on: #2a2d36;
+  --calm-urgent: #dda48f;
+  --calm-line: rgba(255, 255, 255, 0.13);
   --success: #4ade80;
   --orb-backdrop-opacity: 0.38;
   --wash:
@@ -116,6 +121,11 @@
   --kick: color-mix(in srgb, var(--p1) 70%, #000);
   --handle: rgba(22, 24, 31, 0.18);
   --urgent: #c2410c;
+  /* Calm screens (docs/DESIGN.md section 11): the nav pill, its current item, a soft deadline colour, the one thin line. */
+  --calm-fill: #e6e3de;
+  --calm-on: #fdfcfa;
+  --calm-urgent: #a5492c;
+  --calm-line: rgba(22, 24, 31, 0.14);
   --success: #15803d;
   --orb-backdrop-opacity: 0.3;
   --wash:

@@ -1,5 +1,8 @@
 import type { Assignment } from './types'
 
+/** From this many days or fewer, something due is shown as urgent. */
+export const URGENT_DAYS = 1
+
 /** The due moment of an assignment. "2026-11-23T23:59:00" (no zone) is read as local time. */
 export function dueDate(assignment: Assignment): Date {
   return new Date(assignment.due)

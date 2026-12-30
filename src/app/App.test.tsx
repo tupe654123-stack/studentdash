@@ -27,6 +27,13 @@ describe('App shell', () => {
     expect(container.querySelectorAll('canvas[data-variant="backdrop"]')).toHaveLength(1)
   })
 
+  it.each(['#/', '#/tasks'])('the calm screen %s has no orb and no border light', (hash) => {
+    window.location.hash = hash
+    const { container } = render(<App />)
+    expect(container.querySelectorAll('canvas')).toHaveLength(0)
+    expect(container.querySelectorAll('[data-beam]')).toHaveLength(0)
+  })
+
   it('draws a real gear for the settings link (not a sun)', () => {
     render(<App />)
     const icon = screen.getByRole('link', { name: 'הגדרות' }).querySelector('svg')

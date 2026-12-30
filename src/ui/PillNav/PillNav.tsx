@@ -70,8 +70,8 @@ const ITEMS: NavItem[] = [
   },
 ]
 
-/** The floating pill at the bottom of the screen. */
-export function PillNav() {
+/** The floating pill at the bottom of the screen. `quiet` (calm screens) is a flat pill without the border light. */
+export function PillNav({ quiet = false }: { quiet?: boolean }) {
   const { working } = useActivity()
   const [splashTo, setSplashTo] = useState<string | null>(null)
   const splashTimer = useRef<number | undefined>(undefined)
@@ -93,20 +93,25 @@ export function PillNav() {
       className={styles.nav}
       aria-label="ניווט ראשי"
       data-working={working}
+      data-quiet={quiet}
       style={{ '--pour-arrive': `${POUR_ARRIVE_SECONDS}s` } as CSSProperties}
     >
       <div className={styles.pill}>
-        <span data-beam="glow" className={styles.beamGlow} aria-hidden="true">
-          <span className={styles.beamGlowRing} />
-        </span>
-        <span data-beam="line" className={styles.beamLine} aria-hidden="true" />
+        {!quiet && (
+          <>
+            <span data-beam="glow" className={styles.beamGlow} aria-hidden="true">
+              <span className={styles.beamGlowRing} />
+            </span>
+            <span data-beam="line" className={styles.beamLine} aria-hidden="true" />
+          </>
+        )}
         {ITEMS.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             end={item.end}
             className={styles.item}
-            data-splash={splashTo === item.to}
+            data-splash={!quiet && splashTo === item.to}
             onClick={(event) => onTap(event, item.to)}
           >
             {item.icon}

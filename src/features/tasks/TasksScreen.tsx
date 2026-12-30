@@ -1,22 +1,20 @@
 import { useEffect, useState } from 'react'
 import { assignmentFilename, shareOrDownload } from '../../data/backup'
 import { useAppData } from '../../data/store'
-import { dueDate, isOverdue, sortAssignments } from '../../domain/assignments'
+import { dueDate, isOverdue, sortAssignments, URGENT_DAYS } from '../../domain/assignments'
 import { buildAssignmentIcs } from '../../domain/calendar'
 import { calendarDaysBetween, parseLocalDate } from '../../domain/time'
-import type { Assignment, PersonalEvent } from '../../domain/types'
+import type { Assignment, Course, PersonalEvent } from '../../domain/types'
+import { useLinger } from '../../hooks/useLinger'
 import { useNow } from '../../hooks/useNow'
+import { Dialog } from '../../ui/Dialog/Dialog'
+import { DoneButton } from '../../ui/DoneButton/DoneButton'
 import { formatDateHeading, formatDaysLeft } from '../../ui/format'
-import { ListRow } from '../../ui/ListRow/ListRow'
+import { Reveal } from '../../ui/Reveal/Reveal'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
-import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader'
-import { Sheet } from '../../ui/Sheet/Sheet'
 import { AssignmentForm } from './AssignmentForm'
 import { PersonalEventForm } from './PersonalEventForm'
 import styles from './TasksScreen.module.css'
-
-/** From this many days or fewer, an open assignment is shown as urgent. */
-const URGENT_DAYS = 1
 
 function summary(total: number, open: number): string {
   if (total === 0) return 'אין מטלות'
@@ -41,29 +39,9 @@ function describeDue(assignment: Assignment, now: Date): { label: string; time?:
   }
 }
 
-/** A small bell: the "add to calendar with a reminder" button of a task. */
-function BellIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-    </svg>
-  )
-}
-
 interface TasksScreenProps {
   /** How a calendar file is handed to the user (share sheet or download). Tests pass a spy. */
   download?: (filename: string, text: string) => void | Promise<void>
-}
-
-/** A small pencil: the "edit" button of a row. */
-function PencilIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-    </svg>
-  )
 }
 
 /** Soonest first: by date, then by start time (events without a time come first on their day). */
@@ -71,13 +49,96 @@ function sortEvents(events: PersonalEvent[]): PersonalEvent[] {
   return [...events].sort((a, b) => a.date.localeCompare(b.date) || (a.start ?? '').localeCompare(b.start ?? ''))
 }
 
-/** What is being edited in the open form: nothing, or an assignment/event (no id = a new one). */
-type Editing = { kind: 'assignment' | 'event'; id?: string } | null
+/**
+ * The open window: the "what to add" question, the actions of one assignment, or a form for an assignment/event
+ * (no id = a new one).
+ */
+type Open = { kind: 'add' } | { kind: 'actions'; id: string } | { kind: 'assignment' | 'event'; id?: string } | null
 
 /** How long the "the calendar app does the reminding" note stays on screen. */
 const CALENDAR_NOTICE_MS = 12_000
 
-/** Assignments by due date. Press the box to mark one as submitted; add, edit and delete assignments and personal events. */
+interface TaskRowProps {
+  assignment: Assignment
+  course: Course
+  now: Date
+  index: number
+  /** Just marked as submitted: it folds away in a moment. */
+  leaving?: boolean
+  onToggle: () => void
+  onOpen: () => void
+}
+
+/** One assignment: the ring marks it as submitted, and a press anywhere else opens its actions. */
+function TaskRow({ assignment, course, now, index, leaving = false, onToggle, onOpen }: TaskRowProps) {
+  const due = describeDue(assignment, now)
+  return (
+    <Reveal as="li" index={index}>
+      <div className={styles.row} data-leaving={leaving}>
+        <DoneButton done={assignment.done} onToggle={onToggle} />
+        <button type="button" className={styles.open} onClick={onOpen}>
+          <span className={styles.text}>
+            <span className={styles.title} data-done={assignment.done}>
+              {assignment.title}
+            </span>
+            <span className={styles.sub}>{course.name}</span>
+          </span>
+          <span className={styles.due} data-urgent={due.urgent}>
+            {due.label}
+          </span>
+        </button>
+      </div>
+    </Reveal>
+  )
+}
+
+interface AssignmentActionsProps {
+  assignment: Assignment
+  course: Course
+  now: Date
+  onClose: () => void
+  onEdit: () => void
+  onAddToCalendar: () => void
+}
+
+/** What can be done with one assignment: open its links, add it to the calendar, edit it. */
+function AssignmentActions({ assignment, course, now, onClose, onEdit, onAddToCalendar }: AssignmentActionsProps) {
+  const due = describeDue(assignment, now)
+  return (
+    <Dialog title={assignment.title} onClose={onClose}>
+      <p className={styles.details}>
+        {course.name} · {due.label}
+        {due.time && (
+          <>
+            , <bdi className="mono">{due.time}</bdi>
+          </>
+        )}
+      </p>
+      <div className={styles.actions}>
+        {assignment.url && (
+          <a className={styles.action} href={assignment.url} target="_blank" rel="noopener noreferrer">
+            פתח את המטלה
+          </a>
+        )}
+        {assignment.pdfUrl && (
+          <a className={styles.action} href={assignment.pdfUrl} target="_blank" rel="noopener noreferrer">
+            קובץ המטלה (PDF)
+          </a>
+        )}
+        {!assignment.done && (
+          <button type="button" className={styles.action} onClick={onAddToCalendar}>
+            תזכורת ביומן
+          </button>
+        )}
+        <button type="button" className={styles.action} onClick={onEdit}>
+          עריכה
+        </button>
+      </div>
+    </Dialog>
+  )
+}
+
+/** Assignments by due date, submitted ones folded below them, then personal events. */
 export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
   const { data, dispatch } = useAppData()
   const now = useNow()
@@ -87,150 +148,150 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
     return course ? [{ assignment, course }] : []
   })
   const open = data.assignments.filter((assignment) => !assignment.done).length
-  const [editing, setEditing] = useState<Editing>(null)
+  const [opened, setOpened] = useState<Open>(null)
   const [calendarNotice, setCalendarNotice] = useState(false)
   useEffect(() => {
     if (!calendarNotice) return
     const timer = setTimeout(() => setCalendarNotice(false), CALENDAR_NOTICE_MS)
     return () => clearTimeout(timer)
   }, [calendarNotice])
+  const { held, hold, release } = useLinger()
+  const [showSubmitted, setShowSubmitted] = useState(false)
+  // A row that was just marked keeps its place for a moment, among the open ones.
+  const openRows = rows.filter(({ assignment }) => !assignment.done || held.includes(assignment.id))
+  openRows.sort((a, b) => a.assignment.due.localeCompare(b.assignment.due))
+  const submittedRows = rows.filter(({ assignment }) => assignment.done && !held.includes(assignment.id))
+  const toggle = (assignment: Assignment): void => {
+    dispatch({ type: 'toggleAssignment', id: assignment.id })
+    if (assignment.done) release(assignment.id)
+    else hold(assignment.id)
+  }
   const events = sortEvents(data.personalEvents)
-  const editedAssignment = editing?.kind === 'assignment' ? data.assignments.find((a) => a.id === editing.id) : undefined
-  const editedEvent = editing?.kind === 'event' ? data.personalEvents.find((e) => e.id === editing.id) : undefined
+  const editedAssignment = opened?.kind === 'assignment' ? data.assignments.find((a) => a.id === opened.id) : undefined
+  const chosen = opened?.kind === 'actions' ? rows.find(({ assignment }) => assignment.id === opened.id) : undefined
+  const editedEvent = opened?.kind === 'event' ? data.personalEvents.find((e) => e.id === opened.id) : undefined
 
   return (
     <div className={styles.screen}>
-      <ScreenHeader kicker="להגשה" title="מטלות" subtitle={summary(data.assignments.length, open)} />
-      {/* The add buttons live OUTSIDE the glass card, between the title and the card. */}
-      <div className={styles.addBar}>
-        <button type="button" className={styles.add} onClick={() => setEditing({ kind: 'assignment' })}>
-          הוספת מטלה
-        </button>
-        <button type="button" className={styles.add} onClick={() => setEditing({ kind: 'event' })}>
-          הוספת אירוע
-        </button>
-      </div>
+      <button type="button" className={styles.add} aria-label="הוספה" onClick={() => setOpened({ kind: 'add' })}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+      <Reveal as="h1" index={0} className={styles.heading}>
+        מטלות
+      </Reveal>
+      <Reveal as="p" index={1} className={styles.summary}>
+        {summary(data.assignments.length, open)}
+      </Reveal>
       {calendarNotice && (
         <p role="status" className={styles.notice} onClick={() => setCalendarNotice(false)}>
           התזכורת נשלחת מהיומן של האייפון, לא מהאפליקציה. בחלון שנפתח לחץ על "הוספה ליומן", ומאותו רגע היומן יזכיר לך.
         </p>
       )}
-      <Sheet top={300} revealIndex={3}>
-        {rows.length > 0 ? (
-          <ul className={styles.list} aria-label="מטלות">
-            {rows.map(({ assignment, course }, index) => {
-              const due = describeDue(assignment, now)
-              return (
-                <ListRow key={assignment.id} color={course.color} revealIndex={4 + index}>
-                  <button
-                    type="button"
-                    className={styles.check}
-                    aria-label={assignment.done ? 'סמן כלא הוגש' : 'סמן כהוגש'}
-                    onClick={() => dispatch({ type: 'toggleAssignment', id: assignment.id })}
-                  >
-                    <span className={styles.box} data-done={assignment.done} />
-                  </button>
-                  <div className={styles.text}>
-                    <span className={styles.titleLine}>
-                      <span className={`${styles.code} mono`}>{course.code}</span>
-                      <span className={styles.title} data-done={assignment.done}>
-                        {assignment.title}
-                      </span>
-                    </span>
-                    <span className={styles.due} data-urgent={due.urgent}>
-                      {due.label}
-                      {due.time && (
-                        <>
-                          , <bdi className="mono">{due.time}</bdi>
-                        </>
-                      )}
-                    </span>
-                    {(assignment.url || assignment.pdfUrl) && (
-                      <span className={styles.links}>
-                        {assignment.url && (
-                          <a href={assignment.url} target="_blank" rel="noopener noreferrer">
-                            פתח את המטלה
-                          </a>
-                        )}
-                        {assignment.pdfUrl && (
-                          <a href={assignment.pdfUrl} target="_blank" rel="noopener noreferrer">
-                            קובץ המטלה (PDF)
-                          </a>
-                        )}
-                      </span>
-                    )}
-                  </div>
-                  {!assignment.done && (
-                    <button
-                      type="button"
-                      className={styles.edit}
-                      aria-label={`הוספה ליומן: ${assignment.title}`}
-                      onClick={() => {
-                        void download(assignmentFilename(assignment.title), buildAssignmentIcs(data, assignment, now))
-                        setCalendarNotice(true)
-                      }}
-                    >
-                      <BellIcon />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className={styles.edit}
-                    aria-label={`עריכת ${assignment.title}`}
-                    onClick={() => setEditing({ kind: 'assignment', id: assignment.id })}
-                  >
-                    <PencilIcon />
-                  </button>
-                </ListRow>
-              )
-            })}
-          </ul>
-        ) : (
-          <p className={styles.empty}>אין מטלות</p>
-        )}
+      {openRows.length > 0 && (
+        <ul className={styles.list} aria-label="מטלות">
+          {openRows.map(({ assignment, course }, index) => (
+            <TaskRow
+              key={assignment.id}
+              assignment={assignment}
+              course={course}
+              now={now}
+              index={2 + index}
+              leaving={assignment.done}
+              onToggle={() => toggle(assignment)}
+              onOpen={() => setOpened({ kind: 'actions', id: assignment.id })}
+            />
+          ))}
+        </ul>
+      )}
+      {submittedRows.length > 0 && (
+        <>
+          <button type="button" className={styles.fold} aria-expanded={showSubmitted} onClick={() => setShowSubmitted(!showSubmitted)}>
+            <span>הוגשו · {submittedRows.length}</span>
+            <span>{showSubmitted ? 'הסתרה' : 'הצגה'}</span>
+          </button>
+          {showSubmitted && (
+            <ul className={styles.submitted} aria-label="מטלות שהוגשו">
+              {submittedRows.map(({ assignment, course }, index) => (
+                <TaskRow
+                  key={assignment.id}
+                  assignment={assignment}
+                  course={course}
+                  now={now}
+                  index={index}
+                  onToggle={() => toggle(assignment)}
+                  onOpen={() => setOpened({ kind: 'actions', id: assignment.id })}
+                />
+              ))}
+            </ul>
+          )}
+        </>
+      )}
 
-        <h2 className={styles.sectionTitle}>אירועים אישיים</h2>
-        {events.length > 0 ? (
-          <ul className={styles.list} aria-label="אירועים אישיים">
-            {events.map((event, index) => (
-              <ListRow key={event.id} color="var(--p1)" revealIndex={4 + rows.length + index}>
-                <div className={styles.text}>
-                  <span className={styles.title}>{event.title}</span>
+      {events.length > 0 && (
+        <section className={styles.events} aria-labelledby="events-title">
+          <h2 id="events-title" className={styles.sectionTitle}>
+            אירועים אישיים
+          </h2>
+          <ul className={styles.eventList} aria-label="אירועים אישיים">
+            {events.map((event) => (
+              <li key={event.id}>
+                <button type="button" className={styles.open} onClick={() => setOpened({ kind: 'event', id: event.id })}>
+                  <span className={styles.text}>
+                    <span className={styles.title}>{event.title}</span>
+                    <span className={styles.sub}>{formatDateHeading(parseLocalDate(event.date))}</span>
+                    {event.note && <span className={styles.sub}>{event.note}</span>}
+                  </span>
                   <span className={styles.due}>
-                    {formatDateHeading(parseLocalDate(event.date))},{' '}
                     {event.start ? (
                       <bdi className="mono">
                         {event.start}
                         {event.end && `-${event.end}`}
                       </bdi>
                     ) : (
-                      <span>כל היום</span>
+                      'כל היום'
                     )}
                   </span>
-                  {event.note && <span className={styles.note}>{event.note}</span>}
-                </div>
-                <button
-                  type="button"
-                  className={styles.edit}
-                  aria-label={`עריכת ${event.title}`}
-                  onClick={() => setEditing({ kind: 'event', id: event.id })}
-                >
-                  <PencilIcon />
                 </button>
-              </ListRow>
+              </li>
             ))}
           </ul>
-        ) : (
-          <p className={styles.empty}>אין אירועים אישיים</p>
-        )}
-        <SampleBadge />
-      </Sheet>
+        </section>
+      )}
+      <SampleBadge />
 
-      {editing?.kind === 'assignment' && (
+      {opened?.kind === 'add' && (
+        <Dialog title="מה להוסיף?" onClose={() => setOpened(null)}>
+          <div className={styles.actions}>
+            <button type="button" className={styles.action} onClick={() => setOpened({ kind: 'assignment' })}>
+              מטלה
+            </button>
+            <button type="button" className={styles.action} onClick={() => setOpened({ kind: 'event' })}>
+              אירוע אישי
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {chosen && (
+        <AssignmentActions
+          assignment={chosen.assignment}
+          course={chosen.course}
+          now={now}
+          onClose={() => setOpened(null)}
+          onEdit={() => setOpened({ kind: 'assignment', id: chosen.assignment.id })}
+          onAddToCalendar={() => {
+            void download(assignmentFilename(chosen.assignment.title), buildAssignmentIcs(data, chosen.assignment, now))
+            setCalendarNotice(true)
+            setOpened(null)
+          }}
+        />
+      )}
+      {opened?.kind === 'assignment' && (
         <AssignmentForm
           courses={data.courses}
           assignment={editedAssignment}
-          onClose={() => setEditing(null)}
+          onClose={() => setOpened(null)}
           onSave={(assignment) => {
             if (editedAssignment) {
               const { id: _id, ...changes } = assignment
@@ -238,23 +299,23 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
             } else {
               dispatch({ type: 'addAssignment', assignment })
             }
-            setEditing(null)
+            setOpened(null)
           }}
           onDelete={
             editedAssignment
               ? () => {
                   if (!window.confirm('למחוק את המטלה? אי אפשר לשחזר אותה.')) return
                   dispatch({ type: 'deleteAssignment', id: editedAssignment.id })
-                  setEditing(null)
+                  setOpened(null)
                 }
               : undefined
           }
         />
       )}
-      {editing?.kind === 'event' && (
+      {opened?.kind === 'event' && (
         <PersonalEventForm
           event={editedEvent}
-          onClose={() => setEditing(null)}
+          onClose={() => setOpened(null)}
           onSave={(event) => {
             if (editedEvent) {
               const { id: _id, ...changes } = event
@@ -263,14 +324,14 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
             } else {
               dispatch({ type: 'addPersonalEvent', event })
             }
-            setEditing(null)
+            setOpened(null)
           }}
           onDelete={
             editedEvent
               ? () => {
                   if (!window.confirm('למחוק את האירוע? אי אפשר לשחזר אותו.')) return
                   dispatch({ type: 'deletePersonalEvent', id: editedEvent.id })
-                  setEditing(null)
+                  setOpened(null)
                 }
               : undefined
           }
