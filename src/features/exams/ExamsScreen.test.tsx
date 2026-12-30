@@ -17,7 +17,11 @@ function renderExams(exams?: Exam[]) {
   })
 }
 
-const items = () => within(screen.getByRole('list', { name: 'מבחנים' })).getAllByRole('listitem')
+/** The coming exams, soonest first: the big one, then the rows under "אחר כך". */
+const items = () => {
+  const later = screen.queryByRole('list', { name: 'אחר כך' })
+  return [screen.getByRole('button', { name: /^המבחן הבא/ }), ...(later ? within(later).getAllByRole('listitem') : [])]
+}
 
 describe('ExamsScreen', () => {
   it('shows the sample exam with days left, course, date, time, room and moed', () => {
@@ -62,15 +66,10 @@ describe('ExamsScreen', () => {
     expect(items()[0]).toHaveTextContent('בניין B')
   })
 
-  it('says how many exams are ahead in the header', () => {
-    renderExams([exam('a', '2027-02-01'), exam('b', '2027-02-02')])
-    expect(screen.getByText('2 מבחנים קרובים')).toBeInTheDocument()
-  })
-
   it('shows an empty state when there are no upcoming exams', () => {
     renderExams([])
-    expect(screen.getAllByText('אין מבחנים קרובים').length).toBeGreaterThan(0)
-    expect(screen.queryByRole('list', { name: 'מבחנים' })).not.toBeInTheDocument()
+    expect(screen.getByText('אין מבחנים קרובים')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^המבחן הבא/ })).not.toBeInTheDocument()
   })
 
   it('counts the days up from 0 when motion is full, and ends on the real number', () => {

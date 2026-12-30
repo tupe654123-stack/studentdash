@@ -7,12 +7,12 @@ import { App } from './App'
 describe('App shell', () => {
   beforeEach(() => {
     window.localStorage.clear()
-    window.location.hash = '#/exams'
+    window.location.hash = '#/courses'
   })
 
   it('opens on the route in the URL hash and shows the navigation', () => {
     render(<App />)
-    expect(screen.getByRole('heading', { name: 'מבחנים' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'קורסים' })).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /היום|קורסים|מטלות|מבחנים/ })).toHaveLength(4)
   })
 
@@ -40,7 +40,7 @@ describe('App shell', () => {
     vi.unstubAllGlobals()
   })
 
-  it.each(['#/', '#/tasks'])('the calm screen %s has no orb and no border light', (hash) => {
+  it.each(['#/', '#/tasks', '#/exams'])('the calm screen %s has no orb and no border light', (hash) => {
     window.location.hash = hash
     const { container } = render(<App />)
     expect(container.querySelectorAll('canvas[data-variant]')).toHaveLength(0)
@@ -56,9 +56,9 @@ describe('App shell', () => {
 
   it('navigates when a tab is clicked', async () => {
     render(<App />)
-    await userEvent.click(screen.getByRole('link', { name: 'קורסים' }))
-    expect(screen.getByRole('heading', { name: 'קורסים' })).toBeInTheDocument()
-    expect(window.location.hash).toBe('#/courses')
+    await userEvent.click(screen.getByRole('link', { name: 'מבחנים' }))
+    expect(screen.getByRole('heading', { name: 'מבחנים' })).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/exams')
   })
 
   it('any press outside the navigation (a link, a button) makes the small orb breathe; a press in the navigation pours instead', async () => {

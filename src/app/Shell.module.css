@@ -62,7 +62,7 @@
   color: var(--muted);
 }
 
-/* On the calm tasks screen this corner belongs to the add button (one corner button per screen). */
+/* On calm screens with an add button this corner belongs to it (one corner button per screen). */
 .gear[data-hidden='true'] {
   display: none;
 }

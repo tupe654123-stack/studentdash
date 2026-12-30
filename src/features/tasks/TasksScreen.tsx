@@ -7,6 +7,7 @@ import { calendarDaysBetween, parseLocalDate } from '../../domain/time'
 import type { Assignment, Course, PersonalEvent } from '../../domain/types'
 import { useLinger } from '../../hooks/useLinger'
 import { useNow } from '../../hooks/useNow'
+import { AddButton, CalmPage } from '../../ui/CalmPage/CalmPage'
 import { Dialog } from '../../ui/Dialog/Dialog'
 import { DoneButton } from '../../ui/DoneButton/DoneButton'
 import { formatDateHeading, formatDaysLeft } from '../../ui/format'
@@ -172,12 +173,8 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
   const editedEvent = opened?.kind === 'event' ? data.personalEvents.find((e) => e.id === opened.id) : undefined
 
   return (
-    <div className={styles.screen}>
-      <button type="button" className={styles.add} aria-label="הוספה" onClick={() => setOpened({ kind: 'add' })}>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-      </button>
+    <CalmPage>
+      <AddButton label="הוספה" onClick={() => setOpened({ kind: 'add' })} />
       <Reveal as="h1" index={0} className={styles.heading}>
         מטלות
       </Reveal>
@@ -337,6 +334,6 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
           }
         />
       )}
-    </div>
+    </CalmPage>
   )
 }

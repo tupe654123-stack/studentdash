@@ -1,32 +1,7 @@
 /*
   Tasks screen in the calm look (docs/DESIGN.md section 11): plain rows on the page, one button per row (the ring),
-  and one thin line above the personal events. The width limit only matters on a tablet.
+  and one thin line above the personal events.
 */
-.screen {
-  display: flex;
-  flex-direction: column;
-  max-width: 640px;
-  min-height: 100dvh;
-  padding: var(--header-top) var(--space-screen) calc(118px + var(--safe-bottom));
-}
-
-/* The one corner button of the screen. It sits where the settings gear is on the other screens. */
-.add {
-  position: absolute;
-  top: calc(var(--header-top) - 10px);
-  inset-inline-end: calc(var(--space-screen) - 8px);
-  display: grid;
-  place-items: center;
-  width: var(--tap-min);
-  height: var(--tap-min);
-  padding: 0;
-  color: var(--muted);
-  background: transparent;
-  border: 0;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
 .heading {
   margin: 56px 0 0;
   font-size: 40px;
@@ -187,20 +162,12 @@
   cursor: pointer;
 }
 
-.add:focus-visible,
 .open:focus-visible,
 .fold:focus-visible,
 .action:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
   border-radius: var(--radius-small);
-}
-
-/* Tablet: the settings gear stays in its corner, so the add button stands at the end of the column instead. */
-@media (min-width: 700px) and (min-height: 600px) {
-  .screen {
-    position: relative;
-  }
 }
 
 /* The note after a task was handed to the calendar: floats above the nav so it is seen wherever the list is scrolled. */

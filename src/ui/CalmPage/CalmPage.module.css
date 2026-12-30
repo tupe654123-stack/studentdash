@@ -1,0 +1,99 @@
+/* The width limit only matters on a tablet. The room at the bottom is for the navigation. */
+.page {
+  display: flex;
+  flex-direction: column;
+  max-width: 640px;
+  min-height: 100dvh;
+  padding: var(--header-top) var(--space-screen) calc(118px + var(--safe-bottom));
+}
+
+.corner {
+  position: absolute;
+  top: calc(var(--header-top) - 10px);
+  inset-inline-end: calc(var(--space-screen) - 8px);
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* Tablet: the settings gear stays in its corner, so the button stands at the end of the column instead. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .page {
+    position: relative;
+  }
+}
+
+.item {
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.bar {
+  flex: none;
+  align-self: stretch;
+  width: 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--c) 50%, var(--muted));
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.details {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.end {
+  flex: none;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Only for screen readers. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.corner:focus-visible,
+.row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-small);
+}

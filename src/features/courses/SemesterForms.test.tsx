@@ -162,7 +162,7 @@ describe('exams', () => {
     set('קורס', 'os')
     set('תאריך', '2027-02-15')
     await save()
-    expect(within(screen.getByRole('list', { name: 'מבחנים' })).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(screen.getByRole('list', { name: 'אחר כך' })).getAllByRole('listitem')).toHaveLength(1)
     const added = saved().exams.at(-1)!
     expect(added).toEqual({ id: added.id, courseId: 'os', date: '2027-02-15' })
   })
@@ -199,7 +199,7 @@ describe('exams', () => {
   it('deletes an exam only after confirming', async () => {
     const { saved } = open('/exams')
     vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
-    await press(/^עריכת המבחן/)
+    await press(/^המבחן הבא/)
     await press('מחק')
     expect(saved().exams).toHaveLength(1)
     await press('מחק')
