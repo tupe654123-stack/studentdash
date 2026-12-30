@@ -2,6 +2,8 @@ import { useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { useRouteActivity } from '../hooks/useActivity'
 import { useReminderSync } from '../hooks/useReminderSync'
+import { useWideLayout } from '../hooks/useLayout'
+import { Backdrop } from '../ui/Backdrop/Backdrop'
 import { OrbBackdrop } from '../ui/OrbBackdrop/OrbBackdrop'
 import { OrbDock } from '../ui/OrbDock/OrbDock'
 import { fireTap } from '../ui/orb/pourBus'
@@ -11,10 +13,11 @@ import { useCalmFrame } from './calmScreens'
 import { AppRoutes } from './routes'
 import styles from './Shell.module.css'
 
-/** The frame around every screen: faint orb behind, settings gear, current screen, small orb and floating nav. */
+/** The frame around every screen: the background, settings gear, current screen, small orb and floating nav. */
 export function Shell() {
   useRouteActivity()
   const calm = useCalmFrame()
+  const wide = useWideLayout()
   const { pathname } = useLocation()
   useReminderSync() // keeps the reminders server up to date (does nothing unless reminders are on)
 
@@ -37,8 +40,8 @@ export function Shell() {
   }, [pathname])
 
   return (
-    <div className={styles.shell} data-calm={calm}>
-      {!calm && <OrbBackdrop />}
+    <div className={styles.shell} data-calm={calm} data-backdrop={!wide}>
+      {wide ? <OrbBackdrop /> : <Backdrop fadeAtMenu={calm} />}
       <SaveFailedBanner />
       <NavLink to="/settings" className={styles.gear} data-hidden={calm && pathname === '/tasks'} aria-label="הגדרות">
         <svg

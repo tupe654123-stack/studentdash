@@ -21,16 +21,29 @@ describe('App shell', () => {
     expect(screen.getByRole('link', { name: 'הגדרות' })).toHaveAttribute('href', '#/settings')
   })
 
-  it('shows one small orb above the navigation and one faint orb behind the content', () => {
+  it('on a phone: one small orb above the navigation, and the sky behind the content', () => {
     const { container } = render(<App />)
     expect(container.querySelectorAll('canvas[data-variant="dock"]')).toHaveLength(1)
+    expect(container.querySelectorAll('canvas[data-variant="backdrop"]')).toHaveLength(0)
+    expect(container.querySelectorAll('[data-background="sky"]')).toHaveLength(1)
+  })
+
+  it('on a tablet: the faint orb behind the content, and no sky', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('min-width: 700px'),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    const { container } = render(<App />)
     expect(container.querySelectorAll('canvas[data-variant="backdrop"]')).toHaveLength(1)
+    expect(container.querySelectorAll('[data-background]')).toHaveLength(0)
+    vi.unstubAllGlobals()
   })
 
   it.each(['#/', '#/tasks'])('the calm screen %s has no orb and no border light', (hash) => {
     window.location.hash = hash
     const { container } = render(<App />)
-    expect(container.querySelectorAll('canvas')).toHaveLength(0)
+    expect(container.querySelectorAll('canvas[data-variant]')).toHaveLength(0)
     expect(container.querySelectorAll('[data-beam]')).toHaveLength(0)
   })
 

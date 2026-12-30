@@ -13,7 +13,7 @@ The UI is in Hebrew (right-to-left); code, comments and commit messages are in E
 - **Course packs** — a strictly validated JSON format for sharing a timetable (no links, size-limited, timetable data only).
 - **Offline first** — all data lives on the device; a service worker caches the app. Backup and restore from Settings.
 - **Reminder notifications** — Web Push through a Cloudflare Worker + D1 database. Per the schema notes, the server stores only encrypted reminder text and a hash of the device secret.
-- **Appearance** — light / dark / automatic, color palettes, reduced-motion modes, a canvas particle "orb" that reacts to activity, and a wider iPad layout.
+- **Appearance** — light / dark / automatic, a sky that follows the real hour or one of four other backgrounds, reduced-motion modes, a canvas particle "orb" that reacts to activity, and a wider iPad layout.
 - **Admin screen** — send announcements and read feedback, protected by an admin key (only its SHA-256 hash is stored on the server).
 
 ## Architecture

@@ -1,5 +1,5 @@
 // THE SPARK: what happens around the ring when an assignment is marked as submitted.
-// The ring takes a small breath, and a few dots in the palette colours drift a short way out of it and fade.
+// The ring takes a small breath, and a few dots in the colours of the chosen background drift a short way out of it and fade.
 // Every number that shapes it is in SPARK: change them here to make it bigger, slower or denser.
 import type { Motion } from '../../domain/types'
 
