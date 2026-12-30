@@ -7,6 +7,7 @@
 // replaced on update (the course's classes and the exams that came from the pack); what the student added by hand stays
 // (assignments, their own exams, the colour they chose).
 import type { CoursePack, PackCourse } from './coursePack'
+import { fingerprint } from './fingerprint'
 import { checkBreak, checkCourse, checkExam, checkMeeting, meetingKey } from './timetableRules'
 import type { AppData, Break, ClassMeeting, Course, Exam } from './types'
 
@@ -15,6 +16,8 @@ export interface PackSelection {
   courseKeys: readonly string[]
   /** For a course that has practice groups: the group the student attends, by course key. */
   groups: Readonly<Record<string, string>>
+  /** Also take the semester dates of the pack. Sample data always does; real data keeps its own dates unless this is true. */
+  useSemester?: boolean
 }
 
 export interface PackImportSummary {
@@ -27,16 +30,6 @@ export interface PackImportSummary {
 }
 
 export type PackImportPlan = { ok: true; data: AppData; summary: PackImportSummary } | { ok: false; problems: string[] }
-
-/** FNV-1a, 32 bits, in base 36: a short stable fingerprint (not security; only to tell packs apart). */
-function fingerprint(text: string): string {
-  let hash = 0x811c9dc5
-  for (const character of text) {
-    hash ^= character.codePointAt(0)!
-    hash = Math.imul(hash, 0x01000193) >>> 0
-  }
-  return hash.toString(36)
-}
 
 /** The id of a pack's course in the student's data. The same for every version of the same track and term. */
 export function packCourseId(pack: Pick<CoursePack, 'institution' | 'track' | 'year' | 'term'> & Partial<CoursePack>, key: string): string {
@@ -75,7 +68,10 @@ function selectionProblems(pack: CoursePack, selection: PackSelection): string[]
   return problems
 }
 
-/** Replaces the pack's part of one course in `data` (its course entry, classes and pack exams) and reports what is wrong. */
+/**
+ * Puts the pack's part of one course (its entry, classes and pack exams) in `data` and reports what is wrong.
+ * The caller has already taken out the course's old classes.
+ */
 function withCourse(data: AppData, pack: CoursePack, course: PackCourse, group: string | undefined, problems: string[]): AppData {
   const id = packCourseId(pack, course.key)
   const existing = data.courses.find((item) => item.id === id)
@@ -85,7 +81,6 @@ function withCourse(data: AppData, pack: CoursePack, course: PackCourse, group: 
   let working: AppData = {
     ...data,
     courses: existing ? data.courses.map((item) => (item.id === id ? entry : item)) : [...data.courses, entry],
-    meetings: data.meetings.filter((item) => item.courseId !== id),
     exams: data.exams.filter((item) => !item.id.startsWith(`${id}-e`)),
   }
 
@@ -113,7 +108,13 @@ export function planPackImport(data: AppData, pack: CoursePack, selection: PackS
 
   const problems: string[] = []
   const start = startingPoint(data, pack)
-  let working = start
+  const ids = new Set(selection.courseKeys.map((key) => packCourseId(pack, key)))
+  // The old classes of every chosen course go first: an update may move one course into the hours another one just left.
+  let working: AppData = {
+    ...start,
+    ...(selection.useSemester && { semester: { ...pack.semester } }),
+    meetings: start.meetings.filter((item) => !ids.has(item.courseId)),
+  }
   let added = 0
   let updated = 0
   for (const key of selection.courseKeys) {
@@ -132,7 +133,6 @@ export function planPackImport(data: AppData, pack: CoursePack, selection: PackS
 
   const classKeys = new Set(working.meetings.map(meetingKey))
   const data2: AppData = { ...working, exceptions: working.exceptions.filter((item) => classKeys.has(meetingKey(item))) }
-  const ids = new Set(selection.courseKeys.map((key) => packCourseId(pack, key)))
   return {
     ok: true,
     data: data2,

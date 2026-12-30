@@ -2,7 +2,7 @@
 // it can be shared as text or published in the catalog. A pack never holds anything personal (no assignments, events, links or
 // notes), and it is checked with the same rules as the app's own data, so a pack that passes can always be imported.
 // Pure: no clock, no storage. Turning a pack into text is data/packText.ts; importing it into the data is packImport.ts.
-import { suggestCourseId } from './courseDefaults'
+import { fingerprint } from './fingerprint'
 import { MAX_LIST_ITEMS, MAX_TEXT_LENGTH } from './limits'
 import { checkBreak, checkCourse, checkExam, checkMeeting, checkSemester } from './timetableRules'
 import type { AppData, Break, Building, ClassMeeting, Exam, Semester } from './types'
@@ -74,22 +74,64 @@ export type PackMeta = Pick<CoursePack, 'institution' | 'track' | 'year' | 'term
 
 export type ParsedPack = { ok: true; pack: CoursePack } | { ok: false; errors: string[] }
 
-/** The pack for the chosen courses of the user's data: only the timetable, never anything personal. */
-export function buildCoursePack(data: AppData, meta: PackMeta, courseIds: readonly string[]): CoursePack {
-  const chosen = data.courses.filter((course) => courseIds.includes(course.id))
+const YEAR_LETTERS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט']
+export const PACK_TERM_LABELS: Readonly<Record<PackTerm, string>> = { a: 'סמסטר א׳', b: 'סמסטר ב׳', summer: 'סמסטר קיץ' }
+
+/** "שנה ב׳" for 2. */
+export function packYearLabel(year: number): string {
+  return `שנה ${YEAR_LETTERS[year - 1] ?? year}׳`
+}
+
+/** The title people see: "מדעי המחשב, שנה ב׳, סמסטר א׳". */
+export function packTitle(meta: Pick<CoursePack, 'track' | 'year' | 'term'>): string {
+  return `${meta.track}, ${packYearLabel(meta.year)}, ${PACK_TERM_LABELS[meta.term]}`
+}
+
+/** The id an import gave a course: "p<fingerprint>-<key>" (see packImport.ts). */
+const IMPORTED_ID = /^p[a-z0-9]{1,7}-(.+)$/
+
+/**
+ * The key of every course, by course id. It comes from the course's own id, so it stays the same whatever else is shared,
+ * added or deleted: a key that moved to another course would make a friend's update overwrite the wrong course.
+ * A course that came from a pack gets its original key back, so sharing a pack onwards keeps it the same pack.
+ */
+function courseKeys(data: AppData): Map<string, string> {
   const keys = new Map<string, string>()
-  for (const course of chosen) keys.set(course.id, suggestCourseId(course.code, [...keys.values()]))
+  const taken = new Set<string>()
+  for (const { id } of data.courses) {
+    const wanted = IMPORTED_ID.exec(id)?.[1] ?? id
+    const key = KEY.test(wanted) && !taken.has(wanted) ? wanted : `k${fingerprint(id)}`
+    keys.set(id, key)
+    taken.add(key)
+  }
+  return keys
+}
+
+/**
+ * The pack for the chosen courses of the user's data: only the timetable, never anything personal. Fields are copied one by
+ * one, so a field added to the app's data later is not shared by accident. The label of a break is free text the user typed,
+ * so only the breaks passed in `breaks` are included.
+ */
+export function buildCoursePack(data: AppData, meta: PackMeta, courseIds: readonly string[], breaks: readonly Break[] = []): CoursePack {
+  const chosen = data.courses.filter((course) => courseIds.includes(course.id))
+  const chosenIds = new Set(chosen.map((course) => course.id))
+  const keys = courseKeys(data)
   const keyOf = (courseId: string): string => keys.get(courseId)!
 
   return {
     v: 1,
     kind: 'course-pack',
-    ...meta,
-    semester: { ...data.semester },
-    breaks: data.breaks.map((item) => ({ ...item })),
+    institution: meta.institution,
+    track: meta.track,
+    year: meta.year,
+    term: meta.term,
+    title: meta.title,
+    version: meta.version,
+    semester: { start: data.semester.start, end: data.semester.end },
+    breaks: breaks.map((item) => ({ from: item.from, to: item.to, label: item.label })),
     courses: chosen.map((course) => ({ key: keyOf(course.id), name: course.name, code: course.code, color: course.color })),
-    meetings: data.meetings.filter((item) => keys.has(item.courseId)).map(packMeeting(keyOf)),
-    exams: data.exams.filter((item) => keys.has(item.courseId)).map(packExam(keyOf)),
+    meetings: data.meetings.filter((item) => chosenIds.has(item.courseId)).map(packMeeting(keyOf)),
+    exams: data.exams.filter((item) => chosenIds.has(item.courseId)).map(packExam(keyOf)),
   }
 }
 
