@@ -93,7 +93,7 @@ interface Credentials {
   secret: string
 }
 
-function readCredentials(body: Record<string, unknown>): Parsed<Credentials> {
+export function readCredentials(body: Record<string, unknown>): Parsed<Credentials> {
   const { deviceId, secret } = body
   if (typeof deviceId !== 'string' || !DEVICE_ID_PATTERN.test(deviceId)) return fail(400, 'Invalid deviceId')
   if (typeof secret !== 'string' || !SECRET_PATTERN.test(secret)) return fail(400, 'Invalid secret')

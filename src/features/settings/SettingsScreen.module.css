@@ -252,6 +252,24 @@
   list-style: none;
 }
 
+.icsGroup > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.icsGroup > summary::before {
+  content: '+';
+  width: 20px;
+}
+
+.icsGroup[open] > summary::before {
+  content: '−';
+}
+
 .icsRow {
   display: flex;
   flex-direction: column;

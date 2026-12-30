@@ -2,8 +2,11 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { STORAGE_KEY } from '../../data/storage'
+import { parseAppData } from '../../data/validate'
 import { d } from '../../domain/fixtures'
 import { MAX_USER_ITEMS } from '../../domain/limits'
+import { classEventsIcs, collegeIcs, withEvents } from '../../testing/collegeIcs'
+import { memoryStorage } from '../../testing/memoryStorage'
 import { renderScreen } from '../../testing/renderScreen'
 import { storageWith } from '../../testing/storageWith'
 import { IcsImportCard } from './IcsImportCard'
@@ -135,5 +138,37 @@ describe('IcsImportCard', () => {
     for (const box of screen.getAllByRole('checkbox')) if ((box as HTMLInputElement).checked) await userEvent.click(box)
     expect(screen.getByRole('button', { name: 'ייבא את המסומנים' })).toBeDisabled()
     expect(storage.getItem(STORAGE_KEY)).toBe(before)
+  })
+
+  it('on the sample data, the college assignments keep their own courses and survive the switch to real data', async () => {
+    const { storage } = setup(memoryStorage())
+    const events = classEventsIcs('סדנה ד"ר כהן', ['20261117', '20261124'])
+    await upload(withEvents(collegeIcs({ course: 'סדנה ד"ר כהן', title: 'תרגיל 1' }), [...events, ...classEventsIcs('הגשה אחרת', ['20261130'])]))
+    await screen.findByText('נמצאו 4 אירועים')
+    await userEvent.click(screen.getByRole('button', { name: 'ייבא את המסומנים' }))
+    const data = saved(storage)
+    expect(data).toMatchObject({ isSample: false, courses: [{ name: 'סדנה' }], calendarClasses: { length: 2 }, personalEvents: [{ title: 'הגשה אחרת' }] })
+    expect(data.assignments).toEqual([expect.objectContaining({ title: 'תרגיל 1', courseId: data.courses[0].id })])
+    expect(parseAppData(data).ok).toBe(true)
+  })
+
+  it('a long college file: classes are one line, the rest is grouped and searchable, and the import saves both', async () => {
+    const { storage } = setup()
+    const course = 'מבני נתונים (דוגמה)'
+    const deadlines = Array.from({ length: 14 }, (_, index) => ({ course, title: `תרגיל ${index + 1}`, day: `202612${String(index + 10)}` }))
+    await upload(withEvents(collegeIcs(...deadlines), classEventsIcs(course, ['20261117', '20261124', '20261201'])))
+    expect(await screen.findByText('נמצאו 17 אירועים')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'זמני השיעורים (3 מפגשים)' })).toBeChecked()
+    expect(screen.getByText('מטלות (14)')).toBeInTheDocument()
+
+    await userEvent.type(screen.getByLabelText('חיפוש ברשימה'), 'תרגיל 14')
+    expect(screen.getByText('מטלות (1)')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'תרגיל 14' }))
+    await userEvent.clear(screen.getByLabelText('חיפוש ברשימה'))
+
+    await userEvent.click(screen.getByRole('button', { name: 'ייבא את המסומנים' }))
+    expect(screen.getByRole('status')).toHaveTextContent('זמני השיעורים עודכנו, נוספו 13 מטלות ו-0 אירועים')
+    expect(saved(storage).calendarClasses).toHaveLength(3)
+    expect(saved(storage).assignments.some((item: { title: string }) => item.title === 'תרגיל 14')).toBe(false)
   })
 })

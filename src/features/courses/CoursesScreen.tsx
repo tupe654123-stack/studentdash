@@ -24,6 +24,7 @@ function nextMeetingText(data: AppData, course: Course, now: Date) {
     exceptions: data.exceptions.filter((e) => e.courseId === course.id),
     extraClasses: data.extraClasses.filter((e) => e.courseId === course.id),
     breaks: data.breaks,
+    calendarClasses: data.calendarClasses?.filter((item) => item.courseId === course.id),
   }
   const next = nextClass(timetable, now)
   if (!next) return 'אין מפגשים קרובים'

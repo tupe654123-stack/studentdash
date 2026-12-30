@@ -40,7 +40,9 @@ async function showReminder(event: PushEvent): Promise<void> {
   const { title, body } = await describePush(data, await loadKey(), Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone)
   // iOS requires that every push shows a notification, so this always runs. One tag: today's notification replaces yesterday's.
   // One tag per kind: today's reminder replaces yesterday's, but an announcement never replaces a reminder.
-  const tag = `unidash-${parsePushMessage(data)?.kind ?? 'reminders'}`
+  // Each "new assignments" message stays: it names assignments the next one does not repeat.
+  const kind = parsePushMessage(data)?.kind ?? 'reminders'
+  const tag = kind === 'newAssignments' ? `unidash-${kind}-${Date.now()}` : `unidash-${kind}`
   await self.registration.showNotification(title, { body, icon: 'icon-192.png', tag, dir: 'rtl', lang: 'he' })
 }
 

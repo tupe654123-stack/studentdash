@@ -82,3 +82,12 @@ export interface ReminderRow {
   cipher: string
   iv: string
 }
+
+/** A phone's college calendar, checked in the background. The link and what was already seen exist only as ciphertext. */
+export interface CalendarRow {
+  deviceId: string
+  cipher: string
+  iv: string
+  /** Epoch ms of the last check; 0 = not checked yet. */
+  checkedAt: number
+}

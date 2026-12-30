@@ -61,3 +61,19 @@ describe('describePush', () => {
     expect(await describePush({ v: 1, kind: 'test' }, undefined, NOW, JERUSALEM)).toEqual({ title: 'התראת ניסיון', body: 'ההתראות עובדות במכשיר הזה' })
   })
 })
+
+describe('describePush: new assignments', () => {
+  const push = (items: unknown, hidden: unknown = 0) => describePush({ v: 1, kind: 'newAssignments', items, hidden }, undefined, NOW, JERUSALEM)
+
+  it('names the assignments and their courses, and counts the rest', async () => {
+    expect(await push([{ title: 'תרגיל 1', course: 'אלגוריתמים' }])).toEqual({ title: 'נכנסה מטלה חדשה', body: 'תרגיל 1 (אלגוריתמים)' })
+    expect(await push([{ title: 'א', course: '' }], 2)).toEqual({ title: 'נכנסו 3 מטלות חדשות', body: 'א\nועוד 2' })
+  })
+
+  it('shows the generic notification for a damaged message', async () => {
+    const generic = await describePush(undefined, undefined, NOW, JERUSALEM)
+    for (const [items, hidden] of [[[], 0], ['x', 0], [[{ title: '' , course: '' }], 0], [[{ title: 'א', course: 'ב' }], -1]] as const) {
+      expect(await push(items, hidden)).toEqual(generic)
+    }
+  })
+})
