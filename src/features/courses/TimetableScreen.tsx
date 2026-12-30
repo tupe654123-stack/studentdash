@@ -12,6 +12,7 @@ import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader'
 import { Sheet } from '../../ui/Sheet/Sheet'
 import styles from './Courses.module.css'
 import { MeetingDialog } from './MeetingDialog'
+import { SemesterDialog } from './SemesterDialog'
 
 type Weekday = ClassMeeting['weekday']
 
@@ -27,6 +28,7 @@ export function TimetableScreen() {
   const courseById = new Map(data.courses.map((course) => [course.id, course]))
   /** The open form: none, a new class on a day, or the class being edited. */
   const [editing, setEditing] = useState<{ meeting: ClassMeeting } | { weekday: Weekday } | null>(null)
+  const [editingSemester, setEditingSemester] = useState(false)
 
   const classesOn = (weekday: Weekday): ClassMeeting[] =>
     data.meetings.filter((meeting) => meeting.weekday === weekday).sort((a, b) => a.start.localeCompare(b.start))
@@ -38,7 +40,12 @@ export function TimetableScreen() {
       <Link to="/courses" className={styles.back}>
         ‹ קורסים
       </Link>
-      <ScreenHeader kicker="השיעורים שחוזרים כל שבוע" title="מערכת" subtitle={`הסמסטר: ${from} עד ${to}`} />
+      <ScreenHeader
+        kicker="השיעורים שחוזרים כל שבוע"
+        title="מערכת"
+        subtitle={`הסמסטר: ${from} עד ${to}`}
+        action={<EditButton label="עריכת תאריכי הסמסטר" onClick={() => setEditingSemester(true)} />}
+      />
       <Sheet top={240} revealIndex={3}>
         <div className={styles.week}>
           {days.map((weekday) => {
@@ -92,6 +99,7 @@ export function TimetableScreen() {
         <SampleBadge />
       </Sheet>
       {editing && <MeetingDialog {...editing} onClose={() => setEditing(null)} />}
+      {editingSemester && <SemesterDialog onClose={() => setEditingSemester(false)} />}
     </div>
   )
 }

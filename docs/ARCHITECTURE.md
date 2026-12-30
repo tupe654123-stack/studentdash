@@ -81,7 +81,7 @@ data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמ�
 | להחליף אייקון האפליקציה | `public/favicon.svg` ואת קובצי ה-PNG לצידו |
 | לשנות איך האפליקציה נשמרת במסך הבית | `vite.config.ts` (בלוק `manifest`) |
 | להוסיף פעולה חדשה על הנתונים | `data/reducer.ts` (עוד סוג Action; כבר קיימות: הוספה/עריכה/מחיקה של מטלות ושל אירועים אישיים) |
-| לשנות את טופס הקורס, השיעור או המבחן | `features/courses/CourseDialog.tsx`, `features/courses/MeetingDialog.tsx`, `features/exams/ExamDialog.tsx` (שדות משותפים: `features/tasks/FormParts.tsx`; הכללים: `domain/timetableRules.ts`) |
+| לשנות את טופס הקורס, השיעור או המבחן | `features/courses/CourseDialog.tsx`, `features/courses/MeetingDialog.tsx`, `features/exams/ExamDialog.tsx`, ולתאריכי הסמסטר `features/courses/SemesterDialog.tsx` (שדות משותפים: `features/tasks/FormParts.tsx`; הכללים: `domain/timetableRules.ts`) |
 | לשנות את מסך המערכת השבועית | `features/courses/TimetableScreen.tsx` |
 | לשנות את טופס המטלה או האירוע | `features/tasks/AssignmentForm.tsx`, `PersonalEventForm.tsx` (חלון: `ui/Dialog/`) |
 

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Reveal } from '../Reveal/Reveal'
 import styles from './ScreenHeader.module.css'
 
@@ -6,10 +7,12 @@ interface ScreenHeaderProps {
   kicker: string
   title: string
   subtitle?: string
+  /** A small button at the end of the subtitle line. */
+  action?: ReactNode
 }
 
 /** The big title block at the top of a screen (kicker, title, optional subtitle). */
-export function ScreenHeader({ kicker, title, subtitle }: ScreenHeaderProps) {
+export function ScreenHeader({ kicker, title, subtitle, action }: ScreenHeaderProps) {
   return (
     <header className={styles.header}>
       <Reveal as="p" index={0} className={styles.kicker}>
@@ -19,8 +22,9 @@ export function ScreenHeader({ kicker, title, subtitle }: ScreenHeaderProps) {
         {title}
       </Reveal>
       {subtitle && (
-        <Reveal as="p" index={2} className={styles.subtitle}>
-          {subtitle}
+        <Reveal index={2} className={styles.subtitleLine}>
+          <p className={styles.subtitle}>{subtitle}</p>
+          {action}
         </Reveal>
       )}
     </header>
