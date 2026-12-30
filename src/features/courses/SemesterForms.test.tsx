@@ -206,3 +206,31 @@ describe('exams', () => {
     expect(saved().exams).toEqual([])
   })
 })
+
+describe('semester dates', () => {
+  it('changes both dates, shows them, and leaves everything else as it was', async () => {
+    const { saved } = open('/timetable')
+    const before = saved()
+    await press('עריכת תאריכי הסמסטר')
+    set('היום הראשון', '2027-03-07')
+    set('היום האחרון', '2027-06-25')
+    await save()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('הסמסטר: 7.3.2027 עד 25.6.2027')).toBeInTheDocument()
+    expect(saved()).toEqual({ ...before, semester: { start: '2027-03-07', end: '2027-06-25' } })
+  })
+
+  it('refuses an end before the start and an empty date, and changes nothing', async () => {
+    const { raw } = open('/timetable')
+    const before = raw()
+    await press('עריכת תאריכי הסמסטר')
+    set('היום הראשון', '2027-06-25')
+    set('היום האחרון', '2027-03-07')
+    await save()
+    expect(form('תאריכי הסמסטר').getByRole('alert')).toHaveTextContent('הסמסטר חייב להסתיים אחרי שהוא מתחיל')
+    set('היום האחרון', '')
+    await save()
+    expect(form('תאריכי הסמסטר').getByRole('alert')).toHaveTextContent('תאריך סיום לא תקין')
+    expect(raw()).toBe(before)
+  })
+})
