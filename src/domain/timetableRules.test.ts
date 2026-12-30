@@ -166,6 +166,13 @@ describe('checkException', () => {
     expect(checkException(data(), { ...cancel, kind: 'changed', building: 'Z' as 'A' })).toContain('בניין לא תקין')
     expect(checkException(data(), { ...cancel, kind: 'changed', room: '' })).toContain('החדר לא יכול להיות ריק')
   })
+
+  it('refuses a new change when the list is full (the loader would refuse it), but still allows replacing one', () => {
+    const base = data()
+    base.exceptions = Array.from({ length: MAX_LIST_ITEMS }, () => cancel)
+    expect(checkException(base, { ...cancel, date: '2026-11-23' })).toContain('הגעת למספר השינויים המרבי')
+    expect(checkException(base, { ...cancel, kind: 'changed', room: '301' })).toEqual([])
+  })
 })
 
 describe('checkExtraClass', () => {

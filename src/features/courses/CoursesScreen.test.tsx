@@ -20,10 +20,18 @@ function renderCourses(path: string, storage?: Storage) {
   )
 }
 
+/** The course cards only, without the other links of the screen. */
+const courseCards = () => screen.getAllByRole('link').filter((link) => link.getAttribute('href')?.startsWith('/courses/'))
+
 describe('CoursesScreen', () => {
+  it('links to the one-time changes and holidays screen', () => {
+    renderCourses('/courses')
+    expect(screen.getByRole('link', { name: 'שינויים וחופשות' })).toHaveAttribute('href', '/changes')
+  })
+
   it('shows one card per course, in data order, each linking to its detail page', () => {
     renderCourses('/courses')
-    const cards = screen.getAllByRole('link')
+    const cards = courseCards()
     expect(cards).toHaveLength(3)
     expect(cards[0]).toHaveTextContent('DS')
     expect(cards[0]).toHaveTextContent('מבני נתונים (דוגמה)')
@@ -34,7 +42,7 @@ describe('CoursesScreen', () => {
 
   it("shows each course's next meeting", () => {
     renderCourses('/courses')
-    const [ds, la, os] = screen.getAllByRole('link')
+    const [ds, la, os] = courseCards()
     expect(ds).toHaveTextContent('שני 09:00, כיתה 204, בניין B')
     expect(la).toHaveTextContent('שני 12:00, כיתה 110, בניין A')
     expect(os).toHaveTextContent('רביעי 10:00, כיתה 301, בניין C')
@@ -42,7 +50,7 @@ describe('CoursesScreen', () => {
 
   it('shows the nearest assignment as a chip, and nothing for a course with none', () => {
     renderCourses('/courses')
-    const [ds, la] = screen.getAllByRole('link')
+    const [ds, la] = courseCards()
     expect(ds).toHaveTextContent('מטלה בעוד 7 ימים')
     expect(la).not.toHaveTextContent('מטלה')
     expect(la).not.toHaveTextContent('מבחן')
@@ -50,7 +58,7 @@ describe('CoursesScreen', () => {
 
   it('shows the exam chip when the exam is the nearest thing', () => {
     renderCourses('/courses', storageWith((data) => ({ ...data, assignments: [] })))
-    expect(screen.getAllByRole('link')[0]).toHaveTextContent('מבחן בעוד 84 ימים')
+    expect(courseCards()[0]).toHaveTextContent('מבחן בעוד 84 ימים')
   })
 
   it('labels sample data', () => {
@@ -73,7 +81,7 @@ describe('CoursesScreen', () => {
 
   it('opens the course detail page when a card is clicked', async () => {
     renderCourses('/courses')
-    await userEvent.click(screen.getAllByRole('link')[0])
+    await userEvent.click(courseCards()[0])
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('מבני נתונים (דוגמה)')
   })
 })

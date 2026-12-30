@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useAppData } from '../../data/store'
 import { dueDate } from '../../domain/assignments'
 import { examDaysLeft } from '../../domain/exams'
@@ -63,6 +64,11 @@ export function CoursesScreen() {
   return (
     <div className={styles.screen}>
       <ScreenHeader kicker="הסמסטר הנוכחי" title="קורסים" />
+      <div className={styles.bar}>
+        <Link to="/changes" className={styles.barItem}>
+          שינויים וחופשות
+        </Link>
+      </div>
       <div className={styles.cards}>
         {data.courses.length === 0 && <p className={styles.empty}>אין קורסים עדיין</p>}
         {data.courses.map((course, index) => (

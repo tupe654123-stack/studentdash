@@ -5,9 +5,38 @@
 }
 
 /* ---- Courses list ---- */
+/* Buttons and links between the title and the cards. */
+.bar {
+  position: absolute;
+  top: calc(var(--header-top) + 178px);
+  inset-inline: var(--space-screen);
+  display: flex;
+  gap: 10px;
+}
+
+.barItem {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--ink);
+  background: var(--card-bg);
+  border: 1px solid var(--card-edge);
+  border-radius: var(--radius-control);
+  box-shadow: var(--card-shadow);
+}
+
+.barItem:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .cards {
   position: absolute;
-  top: calc(var(--header-top) + 176px);
+  top: calc(var(--header-top) + 232px);
   bottom: var(--orb-zone);
   inset-inline: 0; /* the side gutter is padding INSIDE the scroller, so a pressed (enlarged) card is never clipped */
   display: flex;

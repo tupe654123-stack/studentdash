@@ -32,7 +32,7 @@ src/
                useAppearance.tsx     מחיל מצב בהיר/כהה, צבעים ותנועה על כל הדף
                useActivity.tsx       "האפליקציה עובדת": רק הכדור הקטן והאור שמסביב לניווט מגיבים לזה
                useCountUp.ts         מספר שנספר מאפס עד הערך האמיתי
-  features/    today/  courses/  tasks/  exams/  settings/   (מסך + css + בדיקות לכל אחד)
+  features/    today/  courses/  changes/  tasks/  exams/  settings/   (מסך + css + בדיקות לכל אחד)
   ui/          PillNav/  Sheet/  Countdown/  CourseCard/  ListRow/  ScreenHeader/  SampleBadge/
                orb/ (מנוע הכדור: ThinkingOrb, orbMath, paintOrb, orbClock, orbTiming)
                OrbDock/ (הכדור הקטן מעל הניווט)  OrbBackdrop/ (הכדור הגדול והחלש ברקע)
@@ -82,6 +82,7 @@ data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמ�
 | לשנות איך האפליקציה נשמרת במסך הבית | `vite.config.ts` (בלוק `manifest`) |
 | להוסיף פעולה חדשה על הנתונים | `data/reducer.ts` (עוד סוג Action; כבר קיימות: הוספה/עריכה/מחיקה של מטלות ושל אירועים אישיים) |
 | לשנות את טופס המטלה או האירוע | `features/tasks/AssignmentForm.tsx`, `PersonalEventForm.tsx` (חלון: `ui/Dialog/`) |
+| לשנות את הטפסים של ביטול שיעור, חדר לפעם אחת, שיעור השלמה או חופשה | `features/changes/ChangeForms.tsx` (המסך: `ChangesScreen.tsx`, הכללים: `domain/timetableRules.ts`) |
 
 ## 5. איך המידע זורם
 1. **שמירה:** כל הנתונים נשמרים בטלפון כקובץ אחד עם מספר גרסה. בפתיחה, `migrate` משדרג גרסה ישנה אם צריך, ו-`validate` בודק שהמידע תקין.
