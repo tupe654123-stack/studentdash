@@ -102,7 +102,7 @@ describe('applyCollegeCalendar: classes', () => {
   it('replaces the previous reading, changes nothing when it is the same, and keeps it when a reading has no classes', () => {
     const first = applyCollegeCalendar(dataWith(), calendar(...classEventsIcs(ALGO, MONDAYS)), NOW).data
     expect(applyCollegeCalendar(first, calendar(...classEventsIcs(ALGO, MONDAYS)), NOW).data).toBe(first)
-    expect(applyCollegeCalendar(first, { assignments: [], classes: [] }, NOW).data).toBe(first)
+    expect(applyCollegeCalendar(first, { assignments: [], classes: [], exams: [] }, NOW).data).toBe(first)
     expect(applyCollegeCalendar(first, calendar(...classEventsIcs(ALGO, MONDAYS.slice(0, 2))), NOW).data.calendarClasses).toHaveLength(2)
   })
 

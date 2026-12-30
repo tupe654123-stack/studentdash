@@ -6,9 +6,10 @@
 // The dates are kept in their own list (AppData.calendarClasses), next to the weekly timetable and never inside it, so nothing the
 // student entered is changed. domain/schedule.ts decides which of the two is shown on a date.
 // Pure: no clock, no storage, no network.
-import { applyCollegeAssignments, collegeAssignments, collegeDeadline, courseName, createCourse, emptied, findCourse, LECTURER, plain, type CollegeAssignment } from './collegeCalendar'
+import { applyCollegeAssignments, collegeAssignments, collegeDeadline, courseName, createCourse, emptied, findCourse, LECTURER, plain, roomOf, UNKNOWN_COURSE, type CollegeAssignment } from './collegeCalendar'
+import { applyCollegeExams, collegeExam, type CollegeExam } from './collegeExams'
 import type { IcsEvent } from './icsImport'
-import { MAX_LIST_ITEMS, MAX_TEXT_LENGTH } from './limits'
+import { MAX_LIST_ITEMS } from './limits'
 import type { AppData, CalendarClass, Course } from './types'
 
 export interface CollegeClass {
@@ -24,12 +25,11 @@ export interface CollegeClass {
 export interface CollegeCalendar {
   assignments: CollegeAssignment[]
   classes: CollegeClass[]
+  exams: CollegeExam[]
 }
 
 const CLASS_MARK = /סוג מפגש/
 const CANCELLED = /\((?:בוטל|מבוטל|לא מתקיים)\)/
-/** "כיתת מחשבים-422 (B) בניין B- קמפוס": the room's number and its building's letter are what the student needs. */
-const COLLEGE_ROOM = /-\s*(\d+)\s*\(([A-Z])\)/
 const EXAM = /(?<!\p{L})(?:ב?בחינה|ב?מבחן|בחינת|מועד [אבג])(?!\p{L})/u
 /** Longer than this is not one class (a holiday written from morning to night). */
 const MAX_CLASS_HOURS = 8
@@ -38,11 +38,6 @@ const DAYS_BACK = 14
 
 const hours = (time: string): number => Number(time.slice(0, 2)) + Number(time.slice(3)) / 60
 const weekdayOf = (date: string): number => new Date(`${date}T00:00:00Z`).getUTCDay()
-
-function roomOf(event: IcsEvent): string | undefined {
-  const [, number, building] = COLLEGE_ROOM.exec(event.location ?? '') ?? []
-  return number ? `${number} (${building})` : event.location?.replace(/^\s*(?:חדר|כיתה)\s+/, '').trim().slice(0, MAX_TEXT_LENGTH)
-}
 
 function mayBeClass(event: IcsEvent): boolean {
   if (event.start === undefined || event.end === undefined || event.repeats) return false
@@ -81,7 +76,15 @@ export function toClasses(events: Iterable<IcsEvent>): CollegeClass[] {
 }
 
 export function readCollegeCalendar(events: readonly IcsEvent[]): CollegeCalendar {
-  return { assignments: collegeAssignments(events), classes: toClasses(classEvents(events)) }
+  const classes = toClasses(classEvents(events))
+  const names = calendarCourses(events, classes)
+  return { assignments: collegeAssignments(events), classes, exams: events.flatMap((event) => collegeExam(event, names) ?? []) }
+}
+
+/** The courses a calendar names in its classes and assignments. */
+export function calendarCourses(events: readonly IcsEvent[], classes: readonly CollegeClass[]): Set<string> {
+  const names = [...classes, ...collegeAssignments(events)].map((item) => item.course)
+  return new Set(names.filter((name) => name !== UNKNOWN_COURSE))
 }
 
 /** The student may call a course by another name. It is still the same one if its weekly classes are at the same hours most of the time. */
@@ -107,6 +110,8 @@ export interface CollegeSyncResult {
   updated: number
   /** Classes from today on that the app now knows from the calendar. */
   classes: number
+  /** Exams added or changed. */
+  exams: number
 }
 
 /**
@@ -143,5 +148,11 @@ export function applyCollegeCalendar(data: AppData, found: CollegeCalendar, now:
     if (JSON.stringify(next) !== JSON.stringify(working.calendarClasses ?? [])) working = { ...working, calendarClasses: next }
   }
   const result = applyCollegeAssignments(working, found.assignments, now, courseIds)
-  return { ...result, classes: classes.filter((item) => item.date >= today).length }
+  // All the classes of the calendar, also the past ones: an exam comes after its course has ended.
+  const knownCourse = (current: AppData, name: string): string | undefined =>
+    current.courses.find((course) => course.id === courseIds.get(plain(name)))?.id ??
+    findCourse(current.courses, name)?.id ??
+    courseAtSameHours(current, found.classes.filter((item) => plain(item.course) === plain(name)))
+  const { data: withExams, exams } = applyCollegeExams(result.data, found.exams, today, knownCourse)
+  return { ...result, data: withExams, exams, classes: classes.filter((item) => item.date >= today).length }
 }
