@@ -149,11 +149,34 @@ export function parseReminderPayload(data: unknown): ReminderPayload | undefined
 export const ANNOUNCEMENT_TITLE_MAX = 60
 export const ANNOUNCEMENT_BODY_MAX = 200
 
+/** A new assignment found in the college calendar. A push message is encrypted for the one phone it goes to. */
+export interface NewAssignmentItem {
+  title: string
+  course: string
+}
+/** A "new assignments" notification names at most this many; the rest are counted. */
+export const MAX_NEW_ASSIGNMENT_ITEMS = 5
+
+function isNewAssignmentItem(value: unknown): value is NewAssignmentItem {
+  if (typeof value !== 'object' || value === null) return false
+  const { title, course } = value as Record<string, unknown>
+  return typeof title === 'string' && title.trim() !== '' && typeof course === 'string'
+}
+
+/** The headline and text of the "new assignments" notification. */
+export function newAssignmentsText(items: readonly NewAssignmentItem[], hidden: number): { title: string; body: string } {
+  const total = items.length + hidden
+  const lines = items.map(({ title, course }) => (course ? `${title} (${course})` : title))
+  if (hidden > 0) lines.push(`ועוד ${hidden}`)
+  return { title: total === 1 ? 'נכנסה מטלה חדשה' : `נכנסו ${total} מטלות חדשות`, body: lines.join('\n') }
+}
+
 /** Everything the server may push to a phone. A message without a "kind" is a daily reminder (the first format). */
 export type PushMessage =
   | { kind: 'reminders'; payload: ReminderPayload }
   | { kind: 'announcement'; title: string; body: string }
   | { kind: 'test' }
+  | { kind: 'newAssignments'; items: NewAssignmentItem[]; hidden: number }
 
 /** Reads a push message. Returns undefined for anything that is not exactly one of the formats above. */
 export function parsePushMessage(data: unknown): PushMessage | undefined {
@@ -165,6 +188,12 @@ export function parsePushMessage(data: unknown): PushMessage | undefined {
   }
   if (message.v !== 1) return undefined
   if (message.kind === 'test') return { kind: 'test' }
+  if (message.kind === 'newAssignments') {
+    const { items, hidden } = message
+    if (!Array.isArray(items) || items.length === 0 || items.length > MAX_NEW_ASSIGNMENT_ITEMS || !items.every(isNewAssignmentItem)) return undefined
+    if (typeof hidden !== 'number' || !Number.isInteger(hidden) || hidden < 0) return undefined
+    return { kind: 'newAssignments', items: items.map(({ title, course }) => ({ title, course })), hidden }
+  }
   if (message.kind === 'announcement') {
     const { title, body } = message
     if (typeof title !== 'string' || typeof body !== 'string') return undefined

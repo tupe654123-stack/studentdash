@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { NavLink } from 'react-router'
 import { useRouteActivity } from '../hooks/useActivity'
+import { useCalendarSync } from '../hooks/useCalendarSync'
 import { useReminderSync } from '../hooks/useReminderSync'
 import { OrbBackdrop } from '../ui/OrbBackdrop/OrbBackdrop'
 import { OrbDock } from '../ui/OrbDock/OrbDock'
@@ -14,6 +15,7 @@ import styles from './Shell.module.css'
 export function Shell() {
   useRouteActivity()
   useReminderSync() // keeps the reminders server up to date (does nothing unless reminders are on)
+  useCalendarSync() // brings new assignments from the college calendar (does nothing unless it is connected)
 
   // Any press on a button, link, checkbox... EXCEPT the navigation icons makes the small orb take one breath.
   // (A press in the navigation pours the orb into that icon instead.)

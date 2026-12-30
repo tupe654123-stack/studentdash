@@ -1,5 +1,6 @@
 // Turns the events of a calendar file into the review rows shown on screen, and the chosen rows into app actions.
 import type { Action } from '../../data/reducer'
+import { collegeDeadline, findCourse } from '../../domain/collegeCalendar'
 import { guessKind, type IcsEvent } from '../../domain/icsImport'
 import { MAX_USER_ITEMS } from '../../domain/limits'
 import { startOfDay } from '../../domain/time'
@@ -36,14 +37,23 @@ function guessCourse(event: IcsEvent, data: AppData): string {
   return (named ?? data.courses[0])?.id ?? ''
 }
 
+function asDeadlineEvent(event: IcsEvent, title: string, due: string): IcsEvent {
+  const { end: _end, ...rest } = event
+  return { ...rest, summary: title, date: due.slice(0, 10), start: due.slice(11, 16) }
+}
+
 /** One row per event. Events before today are not ticked; assignments need a course, so without courses everything is an event. */
 export function buildRows(events: IcsEvent[], data: AppData, now: Date): ReviewRow[] {
   const today = startOfDay(now)
-  return events.map((event) => {
+  return events.map((original) => {
+    // In the college's own calendar the title is the course, the assignment's name is in the text and the END is the deadline.
+    const deadline = collegeDeadline(original)
+    const event = deadline ? asDeadlineEvent(original, deadline.title, deadline.due) : original
     const [year, month, day] = event.date.split('-').map(Number)
     const upcoming = new Date(year, month - 1, day) >= today
-    const kind: RowKind = data.courses.length > 0 ? guessKind(event.summary) : 'event'
-    return { event, selected: upcoming, kind, courseId: guessCourse(event, data) }
+    const kind: RowKind = data.courses.length === 0 ? 'event' : deadline ? 'assignment' : guessKind(event.summary)
+    const courseId = (deadline && findCourse(data.courses, deadline.course)?.id) ?? guessCourse(event, data)
+    return { event, selected: upcoming, kind, courseId }
   })
 }
 

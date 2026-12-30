@@ -1,5 +1,6 @@
 // The one place where app data changes. Pure: it returns a NEW state, never edits the old one.
 // To add a new kind of change (say "add assignment"), add a case to Action and to appReducer.
+import { applyCollegeAssignments, type CollegeAssignment } from '../domain/collegeCalendar'
 import { sanitizePreferences } from '../domain/preferences'
 import { checkBreak, checkCourse, checkException, checkExam, checkExtraClass, checkMeeting, checkSemester, meetingKey } from '../domain/timetableRules'
 import type { AppData, Assignment, Break, ClassException, ClassMeeting, Course, Exam, ExtraClass, PersonalEvent, Preferences, Semester } from '../domain/types'
@@ -12,6 +13,8 @@ export type Action =
   /** A key set to `undefined` removes that optional field (for example the link). */
   | { type: 'updateAssignment'; id: string; changes: Partial<Omit<Assignment, 'id'>> }
   | { type: 'deleteAssignment'; id: string }
+  /** The assignments just read from the college calendar. `now` is the local time, "YYYY-MM-DDTHH:mm". Never touches "done". */
+  | { type: 'syncCalendar'; found: readonly CollegeAssignment[]; now: string }
   | { type: 'addPersonalEvent'; event: PersonalEvent }
   | { type: 'updatePersonalEvent'; id: string; changes: Partial<Omit<PersonalEvent, 'id'>> }
   | { type: 'deletePersonalEvent'; id: string }
@@ -65,6 +68,8 @@ export function appReducer(state: AppData, action: Action): AppData {
       if (!state.assignments.some((a) => a.id === action.id)) return state
       return { ...state, assignments: state.assignments.filter((a) => a.id !== action.id) }
     }
+    case 'syncCalendar':
+      return applyCollegeAssignments(state, action.found, action.now).data
     case 'addPersonalEvent':
       return { ...state, personalEvents: [...state.personalEvents, action.event] }
     case 'updatePersonalEvent': {

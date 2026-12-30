@@ -59,3 +59,14 @@ describe('planImport and the list limit', () => {
     expect(plan.actions.filter((action) => action.type === 'addAssignment')).toHaveLength(1)
   })
 })
+
+describe('assignments of the college calendar', () => {
+  it('get their own name, the END of the event as the deadline, and the right course', () => {
+    const data = dataWith(0, 0)
+    const [course] = data.courses
+    const college = { ...event('c', course.name), start: '07:00', end: '09:00', endsAt: '2026-12-01T09:00', description: 'תאריך אחרון להגשת עבודה: תרגיל 1' }
+    const [row] = buildRows([college], data, NOW)
+    expect(row).toMatchObject({ kind: 'assignment', courseId: course.id, event: { summary: 'תרגיל 1', date: '2026-12-01', start: '09:00' } })
+    expect(row.event.end).toBeUndefined()
+  })
+})

@@ -34,6 +34,8 @@ export interface Env {
   RATE_LIMIT_SALT?: string
   /** SHA-256 (hex) of the admin key. Without it the admin API does not exist. */
   ADMIN_KEY_HASH?: string
+  /** 32 random bytes (base64url) that encrypt calendar links. Without it links are never stored and there is no background check. */
+  CALENDAR_KEY?: string
 }
 
 /** One phone that asked for reminders. The secret is stored only as a hash. */
@@ -81,4 +83,13 @@ export interface ReminderRow {
   dueUtc: number
   cipher: string
   iv: string
+}
+
+/** A phone's college calendar, checked in the background. The link and what was already seen exist only as ciphertext. */
+export interface CalendarRow {
+  deviceId: string
+  cipher: string
+  iv: string
+  /** Epoch ms of the last check; 0 = not checked yet. */
+  checkedAt: number
 }

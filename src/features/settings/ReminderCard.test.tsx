@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { saveCalendar } from '../../data/calendarSync'
 import { loadReminderSettings, saveReminderSettings } from '../../data/pushSync'
 import { makeFakePushEnvironment } from '../../testing/fakePushEnvironment'
 import { renderScreen } from '../../testing/renderScreen'
@@ -48,6 +49,15 @@ describe('ReminderCard', () => {
     expect(disableButton()).toBeInTheDocument()
     expect(enableButton()).not.toBeInTheDocument()
     expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('turning reminders on also starts the background check of a connected college calendar', async () => {
+    const { env, fetchImpl } = makeFakePushEnvironment()
+    saveCalendar(env, { link: 'https://yedion.ono.ac.il/cal', syncedAt: 0 })
+    renderScreen(<ReminderCard revealIndex={0} env={env} />, { now })
+    await userEvent.click(enableButton() as HTMLElement)
+    await waitFor(() => expect(fetchImpl).toHaveBeenCalledTimes(2))
+    expect((fetchImpl.mock.calls[1] as unknown as [string])[0]).toBe('/api/calendar/watch')
   })
 
   it('tells the user how to allow notifications when they were refused', async () => {

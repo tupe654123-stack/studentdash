@@ -8,6 +8,7 @@ import {
   loadReminderSettings,
   type PushEnvironment,
 } from '../../data/pushSync'
+import { watchSavedCalendar } from '../../data/calendarSync'
 import { useAppData } from '../../data/store'
 import { REMINDER_DAYS_BEFORE } from '../../domain/reminders'
 import { Reveal } from '../../ui/Reveal/Reveal'
@@ -56,7 +57,10 @@ export function ReminderCard({ revealIndex, env: providedEnv }: ReminderCardProp
     setNotice('none')
     const result = await enableReminders(env, data.assignments)
     setBusy(false)
-    if (result === 'enabled') setView('on')
+    if (result === 'enabled') {
+      setView('on')
+      void watchSavedCalendar(env) // a connected college calendar can now send notifications too
+    }
     else if (result === 'denied') setNotice('denied')
     else if (result === 'failed') setNotice('failed')
     else setView(result)

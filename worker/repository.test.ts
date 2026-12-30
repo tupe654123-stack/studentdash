@@ -60,6 +60,38 @@ describe.each<[string, () => Repository]>([
     expect(grouped.get('d2') ?? []).toEqual([])
   })
 
+  it('hands out the calendar that waited longest, to one caller only', async () => {
+    const repo = create()
+    await repo.saveCalendar({ deviceId: 'd1', cipher: 'c1', iv: 'i1', checkedAt: 200 })
+    await repo.saveCalendar({ deviceId: 'd2', cipher: 'c2', iv: 'i2', checkedAt: 100 })
+    expect(await repo.countCalendars()).toBe(2)
+    expect(await repo.nextCalendar(99)).toBeUndefined()
+    const row = (await repo.nextCalendar(500))!
+    expect(row.deviceId).toBe('d2')
+    expect(await repo.claimCalendar(row, 1000)).toBe(true)
+    expect(await repo.claimCalendar(row, 1000)).toBe(false)
+    expect((await repo.nextCalendar(500))?.deviceId).toBe('d1')
+    await repo.updateCalendar(row, 'new', 'i3')
+    expect(await repo.findCalendar('d2')).toEqual({ deviceId: 'd2', cipher: 'new', iv: 'i3', checkedAt: 1000 })
+    await repo.updateCalendar(row, 'late', 'i4') // the content was replaced since `row` was read
+    expect((await repo.findCalendar('d2'))?.cipher).toBe('new')
+    await repo.deleteCalendar('d2')
+    expect(await repo.findCalendar('d2')).toBeUndefined()
+  })
+
+  it('deleting a device, or cleaning up old ones, deletes the calendar too', async () => {
+    const repo = create()
+    for (const id of ['d1', 'd2', 'd3']) {
+      await repo.upsertDevice(deviceRow({ id, updatedAt: id === 'd2' ? 1 : 100 }))
+      await repo.saveCalendar({ deviceId: id, cipher: 'c', iv: 'i', checkedAt: 0 })
+    }
+    await repo.deleteDevice('d1')
+    expect(await repo.deleteStaleDevices(50)).toBe(1)
+    expect(await repo.findCalendar('d1')).toBeUndefined()
+    expect(await repo.findCalendar('d2')).toBeUndefined()
+    expect(await repo.findCalendar('d3')).toBeDefined()
+  })
+
   it('deleting a device deletes its reminders and leaves other devices alone', async () => {
     const repo = create()
     await repo.upsertDevice(deviceRow({ id: 'd1' }))

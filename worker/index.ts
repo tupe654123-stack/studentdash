@@ -4,6 +4,7 @@
 //   - the cron trigger (every minute) sends the daily notifications (cron.ts).
 import { handleAdmin } from './admin'
 import { MAX_API_REQUESTS_PER_HOUR, clientKeyFor, handleApi, rateLimited } from './api'
+import { handleCalendar, runCalendarCheck } from './calendar'
 import { isCleanupTime, runAnnouncements, runCleanup, runCron } from './cron'
 import { d1Repository, type Repository } from './repository'
 import type { Env } from './types'
@@ -41,6 +42,9 @@ export default {
         const vapid = { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY }
         return await handleAdmin(request, repo, now, client, { adminKeyHash: env.ADMIN_KEY_HASH, vapid, fetchImpl: fetch })
       }
+      if (new URL(request.url).pathname.startsWith('/api/calendar/')) {
+        return await handleCalendar(request, repo, now, client, { calendarKey: env.CALENDAR_KEY, fetchImpl: (input, init) => fetch(input, init) })
+      }
       return await handleApi(request, repo, now, client)
     } catch (error) {
       // The details go to the server log only (never the request body, which holds the device secret).
@@ -69,6 +73,11 @@ export default {
         else {
           const announced = await runAnnouncements(repo, vapid, fetch, now)
           if (announced.sent + announced.removed + announced.retried > 0) console.info('Announcements:', JSON.stringify(announced))
+          // One calendar per run, and only in a quiet minute: the free plan gives each run little processor time.
+          else if (env.CALENDAR_KEY) {
+            const outcome = await runCalendarCheck(repo, env.CALENDAR_KEY, vapid, fetch, now)
+            if (outcome === 'sent' || outcome === 'failed') console.info('Calendar check:', outcome)
+          }
         }
       })().catch((error: unknown) => console.error('Reminders cron failed:', error instanceof Error ? error.message : 'unknown error')),
     )
