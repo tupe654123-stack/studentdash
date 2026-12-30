@@ -3,6 +3,7 @@ import { isWebLink } from '../../domain/links'
 import type { Assignment, Course } from '../../domain/types'
 import { Dialog } from '../../ui/Dialog/Dialog'
 import styles from './FormFields.module.css'
+import { NoCourses } from './FormParts'
 import { newId } from './newId'
 
 /** The time an assignment is due when the user does not pick one. */
@@ -69,14 +70,7 @@ export function AssignmentForm({ courses, assignment, onSave, onDelete, onClose 
   return (
     <Dialog title={assignment ? 'עריכת מטלה' : 'מטלה חדשה'} onClose={onClose}>
       {courses.length === 0 ? (
-        <>
-          <p className={styles.notice}>אין קורסים עדיין. טען קורסים בהגדרות (ייבוא נתונים) לפני שמוסיפים מטלה.</p>
-          <div className={styles.actions}>
-            <button type="button" className={styles.secondary} onClick={onClose}>
-              סגור
-            </button>
-          </div>
-        </>
+        <NoCourses onClose={onClose} />
       ) : (
         <form className={styles.form} onSubmit={submit} noValidate>
           <div className={styles.field}>

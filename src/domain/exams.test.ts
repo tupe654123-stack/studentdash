@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { examDaysLeft, upcomingExams } from './exams'
+import { examDaysLeft, pastExams, upcomingExams } from './exams'
 import { d } from './fixtures'
 import type { Exam } from './types'
 
@@ -8,6 +8,13 @@ const exam = (id: string, date: string, extra: Partial<Exam> = {}): Exam => ({
   courseId: 'ds',
   date,
   ...extra,
+})
+
+describe('pastExams', () => {
+  it('keeps only exams before today, the most recent first', () => {
+    const exams = [exam('old', '2026-02-01'), exam('today', '2026-11-16'), exam('recent', '2026-11-15'), exam('next', '2027-02-01')]
+    expect(pastExams(exams, d(2026, 11, 16, 20, 0)).map((e) => e.id)).toEqual(['recent', 'old'])
+  })
 })
 
 describe('upcomingExams', () => {
