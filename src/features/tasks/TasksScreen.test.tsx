@@ -1,9 +1,10 @@
-import { screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { STORAGE_KEY } from '../../data/storage'
 import { d } from '../../domain/fixtures'
 import type { Assignment } from '../../domain/types'
+import { LINGER_MS } from '../../hooks/useLinger'
 import { memoryStorage } from '../../testing/memoryStorage'
 import { renderScreen } from '../../testing/renderScreen'
 import { storageWith } from '../../testing/storageWith'
@@ -31,12 +32,12 @@ function renderTasks(assignments?: Assignment[], at: Date = now) {
 const items = () => within(screen.getByRole('list', { name: 'מטלות' })).getAllByRole('listitem')
 
 describe('TasksScreen', () => {
-  it('lists the sample assignment with its course code, title and due phrase', () => {
+  it('lists the sample assignment with its course, title and due day', () => {
     renderTasks()
     expect(items()).toHaveLength(1)
-    expect(items()[0]).toHaveTextContent('DS')
+    expect(items()[0]).toHaveTextContent('מבני נתונים')
     expect(items()[0]).toHaveTextContent('תרגיל 1 (דוגמה)')
-    expect(items()[0]).toHaveTextContent('בעוד 7 ימים, 23:59')
+    expect(items()[0]).toHaveTextContent('בעוד 7 ימים')
     expect(screen.getByText('מטלה אחת פתוחה')).toBeInTheDocument()
   })
 
@@ -59,12 +60,26 @@ describe('TasksScreen', () => {
     expect(screen.getByRole('button', { name: 'סמן כהוגש' })).toBeInTheDocument()
   })
 
+  it('keeps a just-submitted assignment in place for a moment, then folds it away', () => {
+    vi.useFakeTimers()
+    renderTasks([task('A', '2026-11-30T23:59:00'), task('B', '2026-12-02T23:59:00')])
+    fireEvent.click(screen.getAllByRole('button', { name: 'סמן כהוגש' })[0])
+    expect(items()).toHaveLength(2)
+    expect(items()[0]).toHaveTextContent('הוגש')
+
+    act(() => vi.advanceTimersByTime(LINGER_MS))
+    expect(items()).toHaveLength(1)
+    expect(items()[0]).toHaveTextContent('מטלה B')
+    expect(screen.getByRole('button', { name: /^הוגשו · 1/ })).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
   it('shows "באיחור" for an open assignment past its due time', () => {
     renderTasks(undefined, d(2026, 11, 24, 10, 0))
     expect(items()[0]).toHaveTextContent('באיחור')
   })
 
-  it('lists overdue first, then open by due date, then done ones last', () => {
+  it('lists overdue first, then open by due date; submitted ones are folded below', async () => {
     renderTasks([
       task('A', '2026-11-30T23:59:00'),
       task('C', '2026-11-10T23:59:00', { done: true }),
@@ -75,11 +90,16 @@ describe('TasksScreen', () => {
     expect(rows[0]).toHaveTextContent('מטלה D')
     expect(rows[1]).toHaveTextContent('מטלה B')
     expect(rows[2]).toHaveTextContent('מטלה A')
-    expect(rows[3]).toHaveTextContent('מטלה C')
+    expect(rows).toHaveLength(3)
+    expect(screen.queryByText('מטלה C')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /^הוגשו · 1/ }))
+    expect(within(screen.getByRole('list', { name: 'מטלות שהוגשו' })).getByText('מטלה C')).toBeInTheDocument()
   })
 
-  it('shows links to the assignment and its file when they exist, opening in a new tab', () => {
+  it('shows links to the assignment and its file when they exist, opening in a new tab', async () => {
     renderTasks([task('A', '2026-11-30T23:59:00', { url: 'https://moodle.example/a', pdfUrl: 'https://moodle.example/a.pdf' })])
+    await userEvent.click(screen.getByRole('button', { name: /^מטלה A/ }))
     const page = screen.getByRole('link', { name: /פתח את המטלה/ })
     expect(page).toHaveAttribute('href', 'https://moodle.example/a')
     expect(page).toHaveAttribute('target', '_blank')

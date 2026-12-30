@@ -7,7 +7,7 @@ const NOW = d(2026, 11, 16, 8, 18)
 
 const BASE: AppData = {
   schemaVersion: 2,
-  preferences: { mode: 'auto', palette: 'ocean', motion: 'full' },
+  preferences: { mode: 'auto', background: 'sky', motion: 'full' },
   isSample: false,
   semester: { start: '2026-10-25', end: '2027-01-29' }, // a Sunday .. a Friday
   courses: [

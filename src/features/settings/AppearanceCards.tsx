@@ -1,7 +1,7 @@
 import { useAppData } from '../../data/store'
-import { PALETTES } from '../../domain/theme'
-import type { Mode, Motion, PaletteId, Preferences } from '../../domain/types'
+import type { Mode, Motion, Preferences } from '../../domain/types'
 import { Reveal } from '../../ui/Reveal/Reveal'
+import { BackgroundCard } from './BackgroundCard'
 import { Segmented } from './Segmented'
 import styles from './SettingsScreen.module.css'
 
@@ -17,27 +17,15 @@ const MOTIONS: ReadonlyArray<{ value: Motion; label: string }> = [
   { value: 'off', label: 'כבויה' },
 ]
 
-const PALETTE_NAMES: Record<Exclude<PaletteId, 'custom'>, string> = {
-  ocean: 'אוקיינוס',
-  sunset: 'שקיעה',
-  mint: 'מנטה',
-  violet: 'סגול',
-  graphite: 'גרפיט',
-}
-
-const PRESET_IDS = Object.keys(PALETTES) as Array<keyof typeof PALETTES>
-/** What the colour picker shows before the user has ever picked a custom colour. */
-const DEFAULT_CUSTOM_COLOR = '#5b8cff'
-
 interface AppearanceCardsProps {
   /** Where the first card sits in the screen's pop-in order. */
   revealFrom: number
 }
 
-/** The three look settings: light/dark/auto, colour, and how much the app moves. Every choice applies at once. */
+/** The three look settings: light/dark/auto, the background, and how much the app moves. Every choice applies at once. */
 export function AppearanceCards({ revealFrom }: AppearanceCardsProps) {
   const { data, dispatch } = useAppData()
-  const { mode, palette, customColor, motion } = data.preferences
+  const { mode, motion } = data.preferences
   const choose = (preferences: Partial<Preferences>) => dispatch({ type: 'setPreferences', preferences })
 
   return (
@@ -48,32 +36,7 @@ export function AppearanceCards({ revealFrom }: AppearanceCardsProps) {
         <p className={styles.text}>אוטומטי עוקב אחרי המצב של האייפון (בהיר או כהה).</p>
       </Reveal>
 
-      <Reveal as="section" index={revealFrom + 1} className={styles.card}>
-        <h2 className={styles.heading}>צבע</h2>
-        <div role="radiogroup" aria-label="צבע" className={styles.swatches}>
-          {PRESET_IDS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={palette === id}
-              aria-label={PALETTE_NAMES[id]}
-              className={styles.swatch}
-              style={{ background: `linear-gradient(135deg, ${PALETTES[id][0]}, ${PALETTES[id][1]})` }}
-              onClick={() => choose({ palette: id })}
-            />
-          ))}
-        </div>
-        <label className={styles.customColor}>
-          <span>צבע משלי</span>
-          <input
-            type="color"
-            aria-label="צבע מותאם אישית"
-            value={customColor ?? DEFAULT_CUSTOM_COLOR}
-            onChange={(event) => choose({ palette: 'custom', customColor: event.target.value })}
-          />
-        </label>
-      </Reveal>
+      <BackgroundCard index={revealFrom + 1} />
 
       <Reveal as="section" index={revealFrom + 2} className={styles.card}>
         <h2 className={styles.heading}>תנועה</h2>

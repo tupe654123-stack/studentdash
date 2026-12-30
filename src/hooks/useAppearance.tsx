@@ -1,13 +1,16 @@
 // Applies the saved look to the whole page: light/dark (or "auto", following the phone),
-// the palette colours, and the browser bar colour. Other components read the result with useAppearance().
+// the colours of the chosen background, and the browser bar colour. Other components read the result with useAppearance().
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react'
 import { useAppData } from '../data/store'
-import { THEME_COLOR, paletteColors, readableAccent, resolveTheme, type Palette, type Theme } from '../domain/theme'
-import type { Motion } from '../domain/types'
+import { BACKGROUNDS, type Palette } from '../domain/backgrounds'
+import { THEME_COLOR, readableAccent, resolveTheme, type Theme } from '../domain/theme'
+import type { BackgroundId, Motion } from '../domain/types'
+import { useWideLayout } from './useLayout'
 import { useMedia } from './useMedia'
 
 export interface AppearanceValue {
   theme: Theme
+  background: BackgroundId
   colors: Palette
   /** The motion level actually used: the saved choice, or "off" if the phone asks for reduced motion and the choice is still "full". */
   motion: Motion
@@ -17,28 +20,30 @@ export interface AppearanceValue {
 
 const AppearanceContext = createContext<AppearanceValue | null>(null)
 
-/** Puts the theme, motion level, palette colours and browser bar colour on the page. */
-function applyAppearance(root: HTMLElement, theme: Theme, colors: Palette, motion: Motion): void {
+/** Puts the theme, motion level, colours, page colour and browser bar colour on the page. `surface` is what text is read on. */
+function applyAppearance(root: HTMLElement, theme: Theme, colors: Palette, surface: string, motion: Motion): void {
   root.dataset.theme = theme
   root.dataset.motion = motion // CSS (styles/motion/off.css) stops every animation when this is "off"
   colors.forEach((color, index) => root.style.setProperty(`--p${index + 1}`, color))
-  root.style.setProperty('--kick', readableAccent(colors[0], theme)) // small accent text must stay readable
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme])
+  root.style.setProperty('--kick', readableAccent(colors[0], theme, surface)) // small accent text must stay readable
+  root.style.setProperty('--page', surface)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', surface)
 }
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
   const { data } = useAppData()
-  const { mode, palette, customColor, motion: chosenMotion } = data.preferences
+  const { mode, background, motion: chosenMotion } = data.preferences
   const systemDark = useMedia('(prefers-color-scheme: dark)')
   const systemReduced = useMedia('(prefers-reduced-motion: reduce)')
 
   const theme = resolveTheme(mode, systemDark)
-  const colors = useMemo(() => paletteColors({ mode, palette, customColor, motion: chosenMotion }), [mode, palette, customColor, chosenMotion])
+  const { colors, surface: surfaces } = BACKGROUNDS[background]
+  const surface = useWideLayout() ? THEME_COLOR[theme] : surfaces[theme] // the wide layout has no background yet
   const motion: Motion = chosenMotion === 'full' && systemReduced ? 'off' : chosenMotion
 
-  useEffect(() => applyAppearance(document.documentElement, theme, colors, motion), [theme, colors, motion])
+  useEffect(() => applyAppearance(document.documentElement, theme, colors, surface, motion), [theme, colors, surface, motion])
 
-  const value = useMemo(() => ({ theme, colors, motion, reducedMotion: motion === 'off' }), [theme, colors, motion])
+  const value = useMemo(() => ({ theme, background, colors, motion, reducedMotion: motion === 'off' }), [theme, background, colors, motion])
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>
 }
 

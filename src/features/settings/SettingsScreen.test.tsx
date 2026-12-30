@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import seed from '../../../data/seed.example.json'
@@ -58,13 +58,13 @@ describe('SettingsScreen: status and backup', () => {
 })
 
 describe('SettingsScreen: import keeps the look', () => {
-  const darkSunset = (data: AppData) => ({ ...data, preferences: { ...data.preferences, mode: 'dark' as const, palette: 'sunset' as const } })
+  const darkSunset = (data: AppData) => ({ ...data, preferences: { ...data.preferences, mode: 'dark' as const, background: 'water' as const } })
 
   it('importing a file without preferences (seed, old backup) keeps the chosen look', async () => {
     const storage = storageWith(darkSunset)
     setup(storage)
     await pasteImport(realData)
-    expect(savedPreferences(storage)).toMatchObject({ mode: 'dark', palette: 'sunset' })
+    expect(savedPreferences(storage)).toMatchObject({ mode: 'dark', background: 'water' })
   })
 
   it('importing a backup that has preferences restores them', async () => {
@@ -185,18 +185,16 @@ describe('SettingsScreen: appearance', () => {
     expect(document.documentElement.dataset.theme).toBe('light')
   })
 
-  it('choosing a colour swatch changes the main palette colour at once', async () => {
+  it('offers five backgrounds, starting with the sky, and applies a choice at once', async () => {
     const { storage } = setup()
-    await userEvent.click(screen.getByRole('radio', { name: 'שקיעה' }))
-    expect(document.documentElement.style.getPropertyValue('--p1')).toBe('#ff6b8b')
-    expect(savedPreferences(storage).palette).toBe('sunset')
-  })
+    const choices = within(screen.getByRole('radiogroup', { name: 'רקע' }))
+    expect(choices.getAllByRole('radio')).toHaveLength(5)
+    expect(choices.getByRole('radio', { name: 'שמיים' })).toBeChecked()
 
-  it('a custom colour makes the palette "custom" and is saved', () => {
-    const { storage } = setup()
-    fireEvent.change(screen.getByLabelText('צבע מותאם אישית'), { target: { value: '#ff00aa' } })
-    expect(savedPreferences(storage)).toMatchObject({ palette: 'custom', customColor: '#ff00aa' })
-    expect(document.documentElement.style.getPropertyValue('--p1')).toBe('#ff00aa')
+    await userEvent.click(choices.getByRole('radio', { name: 'אלמוג' }))
+    expect(choices.getByRole('radio', { name: 'אלמוג' })).toBeChecked()
+    expect(savedPreferences(storage).background).toBe('coral')
+    expect(document.documentElement.style.getPropertyValue('--p1')).toBe('#ff7a70')
   })
 
   it('offers three motion levels and saves the choice', async () => {

@@ -3,11 +3,11 @@
   min-height: 100vh;
   min-height: 100lvh; /* the largest height: never shorter than the real screen */
   overflow: hidden;
-  background: var(--bg);
+  background: var(--page);
   color: var(--ink);
 }
 
-/* Soft colored light behind everything, built from the palette colors (--p1, --p3). */
+/* Soft colored light behind everything, built from the app's colours (--p1, --p3). */
 .shell::before {
   content: '';
   position: fixed; /* fixed: it covers the whole screen even where the page is shorter than the screen */
@@ -36,6 +36,17 @@
   min-height: 100lvh;
 }
 
+/* On a phone the background is a component (ui/Backdrop), with no coloured light and no grain over it. */
+.shell[data-backdrop='true']::before,
+.shell[data-backdrop='true']::after {
+  display: none;
+}
+
+/* A soft dark breath behind light text, for the hours when the sun or a bright fold is right next to it. */
+[data-theme='dark'] .shell[data-calm='true'] .main {
+  text-shadow: 0 0 14px rgba(0, 0, 0, 0.45), 0 0 3px rgba(0, 0, 0, 0.25);
+}
+
 /* Settings gear: top corner at the end of the line (left side in Hebrew). */
 .gear {
   position: absolute;
@@ -49,6 +60,11 @@
   height: var(--tap-min);
   border-radius: 50%;
   color: var(--muted);
+}
+
+/* On the calm tasks screen this corner belongs to the add button (one corner button per screen). */
+.gear[data-hidden='true'] {
+  display: none;
 }
 
 .gear:focus-visible {

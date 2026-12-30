@@ -17,7 +17,7 @@ const data = (): AppData =>
     exceptions: [],
     extraClasses: [],
     breaks: [],
-    preferences: { mode: 'auto', palette: 'ocean', motion: 'full' },
+    preferences: { mode: 'auto', background: 'sky', motion: 'full' },
   } as AppData)
 
 const course = (overrides: Partial<Course> = {}): Course => ({ id: 'new', code: 'NW', name: 'קורס חדש', color: '#336699', ...overrides })

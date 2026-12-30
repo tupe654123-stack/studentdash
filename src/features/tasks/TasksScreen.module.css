@@ -1,173 +1,213 @@
+/*
+  Tasks screen in the calm look (docs/DESIGN.md section 11): plain rows on the page, one button per row (the ring),
+  and one thin line above the personal events. The width limit only matters on a tablet.
+*/
 .screen {
-  position: relative;
-  min-height: 100dvh;
-}
-
-.list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
+  max-width: 640px;
+  min-height: 100dvh;
+  padding: var(--header-top) var(--space-screen) calc(118px + var(--safe-bottom));
 }
 
-.empty {
-  margin: 0;
-  padding: 14px 4px;
-  color: var(--muted);
-}
-
-/* The checkbox is a 44px button (comfortable to tap) around a 22px box. */
-.check {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* The one corner button of the screen. It sits where the settings gear is on the other screens. */
+.add {
+  position: absolute;
+  top: calc(var(--header-top) - 10px);
+  inset-inline-end: calc(var(--space-screen) - 8px);
+  display: grid;
+  place-items: center;
   width: var(--tap-min);
   height: var(--tap-min);
-  margin: -9px;
-  margin-inline-end: 0;
   padding: 0;
-  border: 0;
+  color: var(--muted);
   background: transparent;
+  border: 0;
+  border-radius: 50%;
   cursor: pointer;
 }
 
-.check:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-  border-radius: var(--radius-small);
+.heading {
+  margin: 56px 0 0;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.1;
 }
 
-.box {
-  display: block;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-check);
-  border: 1.5px solid color-mix(in srgb, var(--ink) 40%, transparent);
+.summary {
+  margin: 6px 0 0;
+  color: var(--muted);
 }
 
-.box[data-done='true'] {
-  background: var(--ink);
-  border-color: var(--ink);
+.list,
+.submitted,
+.eventList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list {
+  margin-top: 22px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+}
+
+/* A submitted row waits for the spark (see LINGER_MS in hooks/useLinger.ts), then folds away. */
+.row[data-leaving='true'] {
+  overflow: hidden;
+  animation: fold 0.34s ease-in-out 1.24s forwards;
+}
+
+@keyframes fold {
+  from {
+    max-height: 120px;
+  }
+
+  to {
+    max-height: 0;
+    min-height: 0;
+    opacity: 0;
+  }
+}
+
+/* The pressable part of a row: everything except the ring. */
+.open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  padding: 10px 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
 }
 
 .text {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 5px;
-}
-
-.titleLine {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.code {
-  flex: none;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap; /* a course code like "CS-205" must never wrap onto two lines */
-  color: var(--muted);
+  gap: 2px;
+  min-width: 0;
 }
 
 .title {
-  font-size: 16px;
   font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  transition: color 0.3s;
 }
 
 .title[data-done='true'] {
+  font-weight: 500;
   color: var(--muted);
-  text-decoration: line-through;
+}
+
+.sub {
+  font-size: 13.5px;
+  color: var(--muted);
 }
 
 .due {
-  font-size: 13px;
-  font-weight: 700;
+  flex: none;
+  font-size: 14px;
   color: var(--muted);
 }
 
 .due[data-urgent='true'] {
-  color: var(--urgent);
-}
-
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-}
-
-.links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  font-size: 13px;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--calm-urgent);
 }
 
-/* The add buttons: a row of glass buttons between the title and the card (not inside the card). */
-.addBar {
-  position: absolute;
-  top: calc(var(--header-top) + 178px);
-  inset-inline: var(--space-screen);
+/* "Submitted · 3": opens the list of submitted assignments. */
+.fold {
   display: flex;
-  gap: 10px;
-}
-
-.sectionTitle {
-  margin: 8px 0 0;
-  font-size: 17px;
-  font-weight: 700;
-}
-
-.add {
-  min-height: var(--tap-min);
-  padding: 0 18px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0;
   font: inherit;
   font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
-  background: var(--card-bg);
-  border: 1px solid var(--card-edge);
-  border-radius: var(--radius-control);
-  box-shadow: var(--card-shadow);
-  cursor: pointer;
-}
-
-.edit {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--tap-min);
-  height: var(--tap-min);
-  margin-inline-end: -8px;
   color: var(--muted);
   background: transparent;
   border: 0;
-  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+
+.events {
+  margin-top: 14px;
+  padding-top: 22px;
+  border-top: 1px solid var(--calm-line);
+}
+
+.sectionTitle {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* ---- The actions window ---- */
+.details {
+  margin: -8px 0 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  text-align: start;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--calm-line);
   cursor: pointer;
 }
 
 .add:focus-visible,
-.edit:focus-visible {
+.open:focus-visible,
+.fold:focus-visible,
+.action:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+  border-radius: var(--radius-small);
 }
 
-.note {
-  font-size: 13px;
-  color: var(--muted);
+/* Tablet: the settings gear stays in its corner, so the add button stands at the end of the column instead. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .screen {
+    position: relative;
+  }
 }
 
-/* The note after the bell is pressed: floats above the nav so it is seen wherever the list is scrolled. */
+/* The note after a task was handed to the calendar: floats above the nav so it is seen wherever the list is scrolled. */
 .notice {
   position: fixed;
   inset-inline: var(--space-screen);
-  bottom: calc(var(--orb-zone) + 28px);
+  bottom: calc(100px + var(--safe-bottom));
   z-index: 30;
   margin: 0;
   padding: 14px 16px;

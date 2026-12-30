@@ -35,7 +35,7 @@ export default defineConfig({
       filename: 'sw.ts',
       injectManifest: {
         // Cache the whole app (code, styles, fonts, icons) so it opens with no network.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
       },
     }),
   ],

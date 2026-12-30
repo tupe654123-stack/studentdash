@@ -31,7 +31,7 @@ const PACK: CoursePack = {
 
 const SAMPLE: AppData = {
   schemaVersion: 2,
-  preferences: { mode: 'auto', palette: 'mint', motion: 'full' },
+  preferences: { mode: 'auto', background: 'silk', motion: 'full' },
   isSample: true,
   semester: SEMESTER,
   courses: COURSES,

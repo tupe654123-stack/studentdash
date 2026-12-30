@@ -205,7 +205,7 @@ function header(raw: Raw, problems: Problems): Omit<CoursePack, 'semester' | 'br
 function asData(pack: Omit<CoursePack, 'exams'> & { exams: PackExam[] }): AppData {
   return {
     schemaVersion: 2,
-    preferences: { mode: 'auto', palette: 'mint', motion: 'full' },
+    preferences: { mode: 'auto', background: 'sky', motion: 'full' },
     isSample: false,
     semester: pack.semester,
     courses: pack.courses.map((course) => ({ id: course.key, code: course.code, name: course.name, color: course.color })),

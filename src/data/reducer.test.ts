@@ -38,14 +38,7 @@ describe('appReducer', () => {
     expect(state.preferences.mode).toBe('auto')
   })
 
-  it('setPreferences sanitises invalid values and drops a stale custom colour', () => {
-    const custom = appReducer(SAMPLE_DATA, {
-      type: 'setPreferences',
-      preferences: { palette: 'custom', customColor: '#ff00aa' },
-    })
-    expect(custom.preferences).toMatchObject({ palette: 'custom', customColor: '#ff00aa' })
-    const back = appReducer(custom, { type: 'setPreferences', preferences: { palette: 'mint' } })
-    expect(back.preferences).not.toHaveProperty('customColor')
+  it('setPreferences sanitises invalid values', () => {
     const bad = appReducer(SAMPLE_DATA, { type: 'setPreferences', preferences: { mode: 'neon' as never } })
     expect(bad.preferences.mode).toBe('auto')
   })

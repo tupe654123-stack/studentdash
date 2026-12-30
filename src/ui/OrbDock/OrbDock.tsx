@@ -7,8 +7,9 @@ import styles from './OrbDock.module.css'
 /**
  * The small orb centred exactly above the navigation. It turns busy while the app works, and a short
  * status text appears above it only if the work takes longer than a moment.
+ * `quiet` (calm screens) leaves only the status text, without the orb.
  */
-export function OrbDock() {
+export function OrbDock({ quiet = false }: { quiet?: boolean }) {
   const { working, label } = useActivity()
   const [longEnough, setLongEnough] = useState(false)
 
@@ -26,8 +27,12 @@ export function OrbDock() {
   return (
     <div className={styles.dock} data-working={working}>
       <div className={styles.orb}>
-        <span className={styles.beam} aria-hidden="true" />
-        <ThinkingOrb variant="dock" reactive />
+        {!quiet && (
+          <>
+            <span className={styles.beam} aria-hidden="true" />
+            <ThinkingOrb variant="dock" reactive />
+          </>
+        )}
         <p className={styles.status} role="status" aria-live="polite">
           {showStatus ? label : ''}
         </p>
