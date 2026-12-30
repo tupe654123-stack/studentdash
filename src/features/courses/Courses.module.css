@@ -4,10 +4,60 @@
   min-height: 100dvh;
 }
 
+/* ---- The buttons between the title and the content (never inside the glass card) ---- */
+.bar {
+  position: absolute;
+  top: calc(var(--header-top) + 142px);
+  inset-inline: var(--space-screen);
+  display: flex;
+  gap: 10px;
+}
+
+.barButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-min);
+  padding: 0 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--ink);
+  background: var(--card-bg);
+  border: 1px solid var(--card-edge);
+  border-radius: var(--radius-control);
+  box-shadow: var(--card-shadow);
+  cursor: pointer;
+}
+
+.barButton:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The course page: a long course name takes two lines, so its buttons sit lower. */
+.barLow {
+  top: calc(var(--header-top) + 184px);
+}
+
+/* Smallest phones: three buttons must still fit in one row. */
+@media (max-width: 360px) {
+  .bar {
+    gap: 6px;
+  }
+
+  .barButton {
+    padding: 0 9px;
+    font-size: 14px;
+  }
+}
+
 /* ---- Courses list ---- */
 .cards {
   position: absolute;
-  top: calc(var(--header-top) + 176px);
+  top: calc(var(--header-top) + 200px); /* below the button bar */
   bottom: var(--orb-zone);
   inset-inline: 0; /* the side gutter is padding INSIDE the scroller, so a pressed (enlarged) card is never clipped */
   display: flex;
@@ -80,11 +130,63 @@
   color: var(--urgent);
 }
 
+/* ---- Weekly timetable ---- */
+.week {
+  display: grid;
+  gap: 14px 18px;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dayHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dayHead .sectionTitle {
+  margin: 0 4px;
+}
+
+.addToDay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin-inline-start: auto;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+
+.addToDay:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.dayEmpty {
+  font-size: 14px;
+  color: var(--muted);
+}
+
 /* Tablet layout: the course cards sit in two columns. */
 @media (min-width: 700px) and (min-height: 600px) {
   .cards {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: start;
+  }
+
+  .week {
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    align-items: start;
   }
 }

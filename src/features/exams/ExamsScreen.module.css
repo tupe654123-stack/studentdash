@@ -39,11 +39,47 @@
   color: var(--muted);
 }
 
-.moed {
-  flex: none;
-  padding: 4px 10px;
-  font-size: 12px;
+/* The add button sits between the title and the card (not inside the card). */
+.bar {
+  position: absolute;
+  top: calc(var(--header-top) + 178px);
+  inset-inline: var(--space-screen);
+  display: flex;
+  gap: 10px;
+}
+
+.barButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-min);
+  padding: 0 18px;
+  font: inherit;
+  font-size: 15px;
   font-weight: 700;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-chip);
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--ink);
+  background: var(--card-bg);
+  border: 1px solid var(--card-edge);
+  border-radius: var(--radius-control);
+  box-shadow: var(--card-shadow);
+  cursor: pointer;
+}
+
+.barButton:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sectionTitle {
+  margin: 8px 4px 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.days {
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
 }

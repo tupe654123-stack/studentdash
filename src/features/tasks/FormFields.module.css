@@ -12,7 +12,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* minmax(0): a wide date field may not push the row off a small phone */
   gap: 12px;
 }
 
@@ -40,7 +40,8 @@
 
 .error {
   margin: 0;
-  padding: 10px 12px 10px 28px;
+  padding: 10px 12px;
+  padding-inline-start: 28px; /* room for the bullets, on the right in Hebrew */
   font-size: 14px;
   color: var(--urgent);
   border: 1px solid currentColor;
