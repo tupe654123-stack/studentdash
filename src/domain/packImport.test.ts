@@ -166,6 +166,25 @@ describe('planPackImport', () => {
     if (!plan.ok) expect(plan.problems.join(' ')).toContain('אלגברה לינארית')
   })
 
+  it('lets an update move one course into the hours another course just left', () => {
+    const once = imported(REAL)
+    const swapped: CoursePack = {
+      ...PACK,
+      meetings: [
+        { course: 'ds', weekday: 2, start: '12:00', end: '14:00' },
+        { course: 'la', weekday: 1, start: '09:00', end: '11:00' },
+      ],
+    }
+    expect(planPackImport(once, swapped, { courseKeys: ['ds', 'la'], groups: {} }).ok).toBe(true)
+  })
+
+  it('takes the pack dates over real ones only when asked to', () => {
+    const pack: CoursePack = { ...PACK, semester: { start: '2027-02-21', end: '2027-06-25' } }
+    const plan = planPackImport(REAL, pack, { ...ALL, useSemester: true })
+    if (!plan.ok) throw new Error(plan.problems.join())
+    expect(plan.data.semester).toEqual(pack.semester)
+  })
+
   it('does not change the data it was given', () => {
     const before = JSON.stringify(REAL)
     imported(REAL)

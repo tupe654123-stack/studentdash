@@ -24,10 +24,10 @@ src/
   domain/      types.ts  time.ts  schedule.ts  exams.ts  assignments.ts  upcoming.ts
                preferences.ts (ברירות מחדל וניקוי של הגדרות המראה)  theme.ts (בהיר/כהה/אוטומטי)  backgrounds.ts (הרקעים והצבעים שלהם)
                timetableRules.ts (כללי הוספה ועריכה של קורסים, שיעורים ומבחנים)  courseDefaults.ts (צבע, קוד ומזהה לקורס חדש)
-               coursePack.ts (פורמט חבילת קורסים ואימותו)  packImport.ts (ייבוא חבילה לנתונים)
+               coursePack.ts (פורמט חבילת קורסים ואימותו)  packImport.ts (ייבוא חבילה לנתונים)  fingerprint.ts (גיבוב קצר ליצירת מזהים)
                (+ קובץ .test.ts לצד כל אחד, ו-fixtures.ts עם נתוני בדיקה)
   data/        validate.ts  migrate.ts  guards.ts  storage.ts  reducer.ts  store.tsx
-               sampleData.ts  backup.ts   (+ בדיקות)
+               sampleData.ts  backup.ts   packText.ts (חבילה כטקסט לשיתוף)  packMeta.ts (הפרטים של החבילה האחרונה)   (+ בדיקות)
   hooks/       useNow.tsx            השעון היחיד של האפליקציה
                useAppearance.tsx     מחיל מצב בהיר/כהה, צבעים ותנועה על כל הדף
                useActivity.tsx       "האפליקציה עובדת": רק הכדור הקטן והאור שמסביב לניווט מגיבים לזה
@@ -185,6 +185,7 @@ data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמ�
 - **נתונים:** `domain/limits.ts` מגדיר כמה פריטים מותר בכל רשימה, כי הטעינה דוחה רשימה ארוכה יותר. `saveAppData` לא כותב נתונים שהטעינה הייתה דוחה, וייבוא יומן לא מוסיף מעבר למגבלה.
 - **שינויים חד-פעמיים, שיעורי השלמה וחופשות:** `AppData` מכיל `exceptions` (שיעור שבוטל או עבר חדר בתאריך אחד), `extraClasses` (שיעור השלמה) ו-`breaks` (חופשות). שיעור מזוהה במפתח `courseId|weekday|start` (`meetingKey`), בלי מזהה משלו. `domain/schedule.ts` (`meetingsForDate`, `nextClass`) מכבד אותם, וגם ייצוא היומן (`domain/calendar.ts`): תאריך שבוטל, הוחלף או נופל בחופשה יוצא מהאירוע החוזר (`EXDATE`), שיעור שעבר חדר נוסף כאירוע בודד, ושיעור השלמה הוא אירוע משלו. כל הכללים ב-`domain/timetableRules.ts` ומשותפים לטפסים ול-reducer, כך שמה שנשמר תמיד נטען חזרה.
 - **חבילת קורסים:** `domain/coursePack.ts` מגדיר את הפורמט (קורסים, שיעורים עם קבוצת תרגול אופציונלית, מבחנים, תאריכי סמסטר, חופשות) ואת האימות: בלי קישורים, בלי נתונים אישיים, עד 100KB, ושדות לא מוכרים נזרקים. `domain/packImport.ts` (`planPackImport`) מחזיר נתונים חדשים או רשימת בעיות, בלי לשנות את המקור. מזהי קורסים יציבים נגזרים מהחבילה (מוסד, מסלול, שנה, סמסטר) ומפתח הקורס, ולכן ייבוא חוזר **מעדכן** (שיעורים ומבחנים מהחבילה מוחלפים; מטלות, מבחנים אישיים וצבע שהסטודנט בחר נשארים). ייבוא על נתוני דוגמה מחליף אותם לגמרי.
+- **שיתוף חבילה כטקסט:** `data/packText.ts` הופך חבילה ל-`UniDash:` ואחריו base64url של JSON דחוס (zlib, עם סכום ביקורת שמגלה טקסט חתוך), וקורא אותה חזרה גם מתוך הודעת צ'אט. הפריסה נעצרת ב-100KB, וכל חבילה עוברת `parseCoursePack` ביצוא וגם בייבוא. המסכים הם שני כרטיסים בהגדרות: `PackExportCard.tsx` ו-`PackImportCard.tsx`. מפתח הקורס בחבילה נגזר ממזהה הקורס, כך שהוא לא משתנה כשמשתפים בחירה אחרת של קורסים. שם של חופשה הוא טקסט חופשי, ולכן חופשות נכנסות לחבילה רק אם סומנו. תאריכי הסמסטר של נתונים אמיתיים מוחלפים רק אם הסטודנט סימן זאת.
 - **ה-service worker:** הוחלף מ-`generateSW` ל-`injectManifest` (`vite.config.ts`, `src/sw.ts`), ושומר על אותה התנהגות מטמון. `tsconfig.sw.json` בודק אותו עם טיפוסי WebWorker.
 - **בדיקות:** `worker/repository.test.ts` מריץ את `schema.sql` האמיתי על SQLite של Node. `pushSync.test.ts` מריץ את קוד ה-API האמיתי על מה שהאפליקציה שולחת (בדיקת חוזה). `webpush.test.ts` מוודא את הצפנת ה-push מול הדוגמה הרשמית של RFC 8291.
 
