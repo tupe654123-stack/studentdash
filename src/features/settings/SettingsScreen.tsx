@@ -11,6 +11,8 @@ import { CalendarCard } from './CalendarCard'
 import { IcsImportCard } from './IcsImportCard'
 import { FeedbackCard } from './FeedbackCard'
 import { ImportCard } from './ImportCard'
+import { PackExportCard } from './PackExportCard'
+import { PackImportCard } from './PackImportCard'
 import { ReminderCard } from './ReminderCard'
 import { ScreenInfoCard } from './ScreenInfoCard'
 import styles from './SettingsScreen.module.css'
@@ -41,14 +43,16 @@ export function SettingsScreen({ download = shareOrDownload, persist = requestPe
           <h2 className={styles.heading}>מצב הנתונים</h2>
           <p className={styles.text}>מצב הנתונים: {data.isSample ? 'נתוני דוגמה' : 'נתונים אישיים'}</p>
         </Reveal>
-        <CalendarCard download={download} revealIndex={8} />
-        <BackupCard download={download} revealIndex={9} />
-        <ImportCard revealIndex={10} />
-        <ReminderCard revealIndex={11} />
-        <IcsImportCard revealIndex={12} />
-        <FeedbackCard revealIndex={13} />
-        <ScreenInfoCard revealIndex={14} />
-        <AdminAccessCard revealIndex={15} />
+        <PackExportCard revealIndex={8} />
+        <PackImportCard revealIndex={9} />
+        <CalendarCard download={download} revealIndex={10} />
+        <BackupCard download={download} revealIndex={11} />
+        <ImportCard revealIndex={12} />
+        <ReminderCard revealIndex={13} />
+        <IcsImportCard revealIndex={14} />
+        <FeedbackCard revealIndex={15} />
+        <ScreenInfoCard revealIndex={16} />
+        <AdminAccessCard revealIndex={17} />
       </Sheet>
     </div>
   )

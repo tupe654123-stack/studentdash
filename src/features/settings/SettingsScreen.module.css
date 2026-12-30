@@ -318,3 +318,44 @@
   height: 22px;
   accent-color: var(--ink);
 }
+
+/* ---- Course packs: sharing and importing ---- */
+.packField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* 16px text: anything smaller makes the iPhone zoom in when the field is tapped. */
+.packInput {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-small);
+}
+
+.packInput:focus-visible,
+.icsPick input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.packPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.packLabel {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
