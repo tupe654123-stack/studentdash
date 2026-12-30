@@ -2,7 +2,7 @@
 // checks on and off. The link is a secret (it opens the calendar without a password), so it has its own place in the phone's
 // storage and is not part of the app data: it never gets into a backup file or a course pack.
 import { normalizeCalendarLink } from '../domain/calendarLink'
-import { collegeAssignments, type CollegeAssignment } from '../domain/collegeCalendar'
+import { readCollegeCalendar, type CollegeCalendar } from '../domain/collegeClasses'
 import { parseIcs } from '../domain/icsImport'
 import { loadReminderSettings, type PushEnvironment } from './pushSync'
 
@@ -39,16 +39,16 @@ export function saveCalendar(env: Env, calendar: SavedCalendar | undefined): boo
 const send = (env: Env, path: string, method: 'POST' | 'DELETE', body: object): Promise<Response> =>
   env.fetchImpl(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
-export type CalendarReading = { ok: true; found: CollegeAssignment[] } | { ok: false; reason: 'offline' | 'unreachable' | 'notCalendar' }
+export type CalendarReading = { ok: true; found: CollegeCalendar } | { ok: false; reason: 'offline' | 'unreachable' | 'notCalendar' }
 
-/** Reads the assignments of the calendar behind the link. Never throws. */
+/** Reads the assignments and classes of the calendar behind the link. Never throws. */
 export async function readCalendar(env: Env, link: string): Promise<CalendarReading> {
   try {
     const response = await send(env, '/api/calendar/read', 'POST', { link })
     const body = (await response.json()) as { calendar?: unknown; error?: unknown }
     if (!response.ok || typeof body.calendar !== 'string') return { ok: false, reason: body.error === 'notCalendar' ? 'notCalendar' : 'unreachable' }
     const { events, error } = parseIcs(body.calendar)
-    return error ? { ok: false, reason: 'notCalendar' } : { ok: true, found: collegeAssignments(events) }
+    return error ? { ok: false, reason: 'notCalendar' } : { ok: true, found: readCollegeCalendar(events) }
   } catch {
     return { ok: false, reason: 'offline' }
   }

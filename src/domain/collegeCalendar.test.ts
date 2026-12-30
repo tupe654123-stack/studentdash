@@ -47,6 +47,16 @@ describe('collegeDeadline', () => {
     expect(collegeDeadline({ ...base, summary: 'בחינה במבוא לתכנות' })).toBeUndefined()
   })
 
+  it.each([
+    ['תרגיל 2.מועד אחרון להגשה עבר', 'תרגיל 2'], // a real line of the college's file
+    ['תרגיל 2.ניתן להגיש את המטלה', 'תרגיל 2'],
+    ['תרגיל 2.1 חלק ב. ניתן להגיש את המטלה', 'תרגיל 2.1 חלק ב'],
+    ['תרגיל 2', 'תרגיל 2'],
+  ])('keeps the status out of the name: %s', (text, title) => {
+    const event = { uid: 'a', date: '2026-12-01', start: '07:00', endsAt: '2026-12-01T09:00', allDay: false, categories: [], repeats: false, summary: 'מבוא לתכנות' }
+    expect(collegeDeadline({ ...event, description: `תאריך אחרון להגשת עבודה: ${text}` })).toMatchObject({ title, due: '2026-12-01T09:00:00' })
+  })
+
   it('keeps the course and the deadline when the name cannot be read', () => {
     const event = { uid: 'a', date: '2026-12-01', start: '07:00', endsAt: '2026-12-01T09:00', allDay: false, categories: [], repeats: false, summary: 'מבוא לתכנות ד"ר ישראלה ישראלי' }
     const expected = { course: 'מבוא לתכנות', title: 'מטלה להגשה', due: '2026-12-01T09:00:00', nameless: true }

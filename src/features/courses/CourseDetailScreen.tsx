@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { useAppData } from '../../data/store'
 import { dueDate, sortAssignments } from '../../domain/assignments'
 import { examDaysLeft, upcomingExams } from '../../domain/exams'
+import { isoDate } from '../../domain/schedule'
 import { parseLocalDate } from '../../domain/time'
 import { useNow } from '../../hooks/useNow'
 import { formatDateHeading, formatDaysLeft, weekdayNameByIndex } from '../../ui/format'
@@ -27,6 +28,8 @@ function Section({ title, empty, children }: { title: string; empty: string; chi
   )
 }
 
+const DATED_CLASSES_SHOWN = 5
+
 /** One course: its weekly meetings, its exams and its assignments. */
 export function CourseDetailScreen() {
   const { id } = useParams()
@@ -48,6 +51,9 @@ export function CourseDetailScreen() {
   const meetings = data.meetings
     .filter((meeting) => meeting.courseId === course.id)
     .sort((a, b) => a.weekday - b.weekday || a.start.localeCompare(b.start))
+  // From the college calendar: exact dates. A few are enough, the calendar holds a whole semester.
+  const today = isoDate(now)
+  const dated = (data.calendarClasses ?? []).filter((item) => item.courseId === course.id && item.date >= today).slice(0, DATED_CLASSES_SHOWN)
   const exams = upcomingExams(
     data.exams.filter((exam) => exam.courseId === course.id),
     now,
@@ -61,7 +67,7 @@ export function CourseDetailScreen() {
       </Link>
       <ScreenHeader kicker={course.code} title={course.name} />
       <Sheet top={300} revealIndex={2}>
-        <Section title="מפגשים" empty="אין מפגשים">
+        <Section title="מפגשים" empty={dated.length > 0 ? 'לא הוגדר שיעור שבועי קבוע' : 'אין מפגשים'}>
           {meetings.map((meeting, index) => (
             <ListRow key={`${meeting.weekday}-${meeting.start}`} color={course.color} revealIndex={3 + index}>
               <div className={styles.rowText}>
@@ -90,6 +96,28 @@ export function CourseDetailScreen() {
             </ListRow>
           ))}
         </Section>
+        {dated.length > 0 && (
+          <Section title="השיעורים הקרובים לפי יומן המכללה" empty="">
+            {dated.map((item, index) => (
+              <ListRow key={`${item.date}-${item.start}`} color={course.color} revealIndex={3 + meetings.length + index}>
+                <div className={styles.rowText}>
+                  <span className={styles.rowName}>{formatDateHeading(parseLocalDate(item.date))}</span>
+                  <span className={styles.rowSub}>
+                    <bdi>
+                      {item.start}–{item.end}
+                    </bdi>
+                    {item.room && (
+                      <>
+                        {' · '}
+                        <bdi>{item.room}</bdi>
+                      </>
+                    )}
+                  </span>
+                </div>
+              </ListRow>
+            ))}
+          </Section>
+        )}
         <Section title="מבחנים" empty="אין מבחנים קרובים">
           {exams.map((exam, index) => (
             <ListRow key={exam.id} color={course.color} revealIndex={3 + meetings.length + index}>

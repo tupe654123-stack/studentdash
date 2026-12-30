@@ -66,7 +66,7 @@ describe('assignments of the college calendar', () => {
     const [course] = data.courses
     const college = { ...event('c', course.name), start: '07:00', end: '09:00', endsAt: '2026-12-01T09:00', description: 'תאריך אחרון להגשת עבודה: תרגיל 1' }
     const [row] = buildRows([college], data, NOW)
-    expect(row).toMatchObject({ kind: 'assignment', courseId: course.id, event: { summary: 'תרגיל 1', date: '2026-12-01', start: '09:00' } })
+    expect(row).toMatchObject({ kind: 'assignment', college: { course: course.name }, event: { summary: 'תרגיל 1', date: '2026-12-01', start: '09:00' } })
     expect(row.event.end).toBeUndefined()
   })
 })

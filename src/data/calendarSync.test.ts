@@ -25,7 +25,7 @@ describe('the saved calendar', () => {
 describe('readCalendar', () => {
   it('returns the assignments', async () => {
     const { env } = makeFakePushEnvironment(answer({ calendar: collegeIcs({ title: 'תרגיל 1' }) }))
-    expect(await readCalendar(env, LINK)).toMatchObject({ ok: true, found: [{ title: 'תרגיל 1' }] })
+    expect(await readCalendar(env, LINK)).toMatchObject({ ok: true, found: { assignments: [{ title: 'תרגיל 1' }], classes: [] } })
   })
 
   it('says what went wrong', async () => {

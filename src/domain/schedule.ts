@@ -5,7 +5,7 @@ import { meetingKey } from './timetableRules'
 import { atTime, parseLocalDate, startOfDay } from './time'
 import type { AppData, ClassMeeting } from './types'
 
-type Timetable = Pick<AppData, 'meetings' | 'semester'> & Partial<Pick<AppData, 'exceptions' | 'extraClasses' | 'breaks'>>
+type Timetable = Pick<AppData, 'meetings' | 'semester'> & Partial<Pick<AppData, 'exceptions' | 'extraClasses' | 'breaks' | 'calendarClasses'>>
 
 export interface NextClass {
   meeting: ClassMeeting
@@ -19,7 +19,7 @@ const DAYS_TO_SEARCH = 400
 const two = (value: number): string => String(value).padStart(2, '0')
 
 /** "2026-11-16" for a local calendar day. */
-function isoDate(day: Date): string {
+export function isoDate(day: Date): string {
   return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`
 }
 
@@ -27,6 +27,7 @@ function isoDate(day: Date): string {
  * Meetings that happen on `date`, in time order. Semester start and end days count.
  * Repeating classes are skipped inside a break, and a cancelled one is skipped on its date; a moved one comes back with its
  * new room and/or building. Extra classes of that date are added (they ignore the semester and the breaks).
+ * Between a course's first and last class in the college calendar, the calendar's dates replace its repeating classes.
  */
 export function meetingsForDate(timetable: Timetable, date: Date): ClassMeeting[] {
   const day = startOfDay(date)
@@ -36,9 +37,20 @@ export function meetingsForDate(timetable: Timetable, date: Date): ClassMeeting[
   const inSemester = day >= semesterStart && day <= semesterEnd
   const inBreak = (timetable.breaks ?? []).some((period) => period.from <= iso && iso <= period.to)
 
-  const regular = inSemester && !inBreak ? timetable.meetings.filter((meeting) => meeting.weekday === day.getDay()).flatMap((meeting) => applyChange(timetable, meeting, iso)) : []
+  const covered = coursesInCalendar(timetable, iso)
+  const regular = inSemester && !inBreak ? timetable.meetings.filter((meeting) => meeting.weekday === day.getDay() && !covered.has(meeting.courseId)).flatMap((meeting) => applyChange(timetable, meeting, iso)) : []
+  const fromCalendar = (timetable.calendarClasses ?? [])
+    .filter((item) => item.date === iso)
+    .flatMap((item) => {
+      const weekday = day.getDay() as ClassMeeting['weekday']
+      const { courseId, start, end, room } = item
+      // Same place as every week, unless the calendar names one. A change the student made for this date still counts.
+      const weekly = timetable.meetings.find((meeting) => meetingKey(meeting) === meetingKey({ courseId, weekday, start }))
+      const place = room !== undefined ? { room } : { ...(weekly?.room !== undefined && { room: weekly.room }), ...(weekly?.building !== undefined && { building: weekly.building }) }
+      return applyChange(timetable, { courseId, weekday, start, end, ...place }, iso)
+    })
   const extras = (timetable.extraClasses ?? [])
-    .filter((extra) => extra.date === iso)
+    .filter((extra) => extra.date === iso && !fromCalendar.some((item) => item.courseId === extra.courseId && item.start === extra.start))
     .map((extra): ClassMeeting => ({
       courseId: extra.courseId,
       weekday: day.getDay() as ClassMeeting['weekday'],
@@ -47,7 +59,16 @@ export function meetingsForDate(timetable: Timetable, date: Date): ClassMeeting[
       ...(extra.room !== undefined && { room: extra.room }),
       ...(extra.building !== undefined && { building: extra.building }),
     }))
-  return [...regular, ...extras].sort((a, b) => a.start.localeCompare(b.start))
+  return [...regular, ...fromCalendar, ...extras].sort((a, b) => a.start.localeCompare(b.start))
+}
+
+/** The courses whose classes on `iso` are known from the college calendar, also when the answer is "none that day". */
+function coursesInCalendar(timetable: Timetable, iso: string): Set<string> {
+  const started = new Set<string>()
+  const covered = new Set<string>()
+  for (const { courseId, date } of timetable.calendarClasses ?? []) if (date <= iso) started.add(courseId)
+  for (const { courseId, date } of timetable.calendarClasses ?? []) if (date >= iso && started.has(courseId)) covered.add(courseId)
+  return covered
 }
 
 /** The class as it is on `iso`: nothing when cancelled, with the new place when moved, or unchanged. */

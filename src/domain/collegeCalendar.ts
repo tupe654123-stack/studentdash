@@ -28,14 +28,14 @@ const DEADLINE = /(?:תאריך|מועד) אחרון להגש|ניתן להגי�
 const NAMELESS_TITLE = 'מטלה להגשה'
 /** The course of an assignment whose event does not say which course it belongs to. */
 export const UNKNOWN_COURSE = 'קורס לא ידוע'
-/** What the calendar may write after the name, on the same line. */
-const STATUS = /\s*(?:ניתן להגיש את המטלה|מועד אחרון להגשה עבר).*$/
+/** What the calendar writes after the name, on the same line: "תרגיל 2.מועד אחרון להגשה עבר". */
+const STATUS = /[\s.]*(?:ניתן להגיש את המטלה|מועד אחרון להגשה עבר).*$/
 /** A lecturer's title starts the part of the event title that is not the course. */
-const LECTURER = /\s(?:ד["״”'׳]+ר|פרופ["״”'׳]*|פרופסור|מר|גב["״”'׳]*|גברת|עו["״”'׳]+ד|רו["״”'׳]+ח)\s.*$/
+export const LECTURER = /\s(?:ד["״”'׳]+ר|פרופ["״”'׳]*|פרופסור|מר|גב["״”'׳]*|גברת|עו["״”'׳]+ד|רו["״”'׳]+ח)\s.*$/
 const DEFAULT_DUE_TIME = '23:59'
 
 /** Letters and digits only, single spaces, lower case: "חשבון ב'" and "חשבון  ב" are the same name. */
-function plain(text: string): string {
+export function plain(text: string): string {
   return text
     .toLowerCase()
     .replace(/['"׳״’”]/g, '')
@@ -45,7 +45,8 @@ function plain(text: string): string {
 
 const keyFor = (course: string, title: string): string => `${plain(course)}|${plain(title)}`
 
-function courseName(event: IcsEvent): string {
+/** The event's title without the lecturer. */
+export function courseName(event: IcsEvent): string {
   const beforeMarker = event.summary.split(DEADLINE)[0]!.trim()
   const text = beforeMarker || (event.description ?? '').split('\n').find((line) => line.trim() !== '' && !DEADLINE.test(line)) || ''
   return text.replace(LECTURER, '').replace(/^\d+\s+/, '').replace(/[\s,:-]+$/, '').trim().slice(0, MAX_TEXT_LENGTH)
@@ -94,6 +95,18 @@ function hash(text: string): string {
 
 const isAhead = (assignment: CollegeAssignment, now: string): boolean => assignment.due > now
 
+/** The data without the sample, ready for real content. */
+export function emptied(data: AppData): AppData {
+  return { ...data, isSample: false, courses: [], meetings: [], exams: [], assignments: [], personalEvents: [], exceptions: [], extraClasses: [], breaks: [] }
+}
+
+/** A new course with this name, or undefined when the app cannot accept it. */
+export function createCourse(data: AppData, name: string): Course | undefined {
+  const code = suggestCourseCode(name, data.courses.map((course) => course.code))
+  const course: Course = { id: suggestCourseId(code, data.courses.map((existing) => existing.id)), code, name, color: nextCourseColor(data.courses) }
+  return checkCourse(data, course).length === 0 ? course : undefined
+}
+
 export interface CalendarSyncResult {
   data: AppData
   added: number
@@ -106,15 +119,15 @@ export interface CalendarSyncResult {
  *   - An assignment that is new here but already past is left out, so connecting does not bring back the whole semester.
  *   - An assignment that is no longer in the calendar stays: a calendar that breaks or shrinks never deletes anything.
  *   - An assignment without a name is matched by course and deadline, so postponing it adds a second one.
+ *   - `courseIds` holds the courses already recognised another way, by plain name (see collegeClasses.ts).
  *   - A course the student does not have yet is created, so no assignment is lost. Sample data is replaced.
  */
-export function applyCollegeAssignments(data: AppData, found: readonly CollegeAssignment[], now: string): CalendarSyncResult {
+export function applyCollegeAssignments(data: AppData, found: readonly CollegeAssignment[], now: string, courseIds: ReadonlyMap<string, string> = new Map()): CalendarSyncResult {
   const unchanged = { data, added: 0, updated: 0 }
   if (data.isSample) {
     const upcoming = found.filter((item) => isAhead(item, now))
     if (upcoming.length === 0) return unchanged
-    const empty: AppData = { ...data, isSample: false, courses: [], meetings: [], exams: [], assignments: [], personalEvents: [], exceptions: [], extraClasses: [], breaks: [] }
-    return applyCollegeAssignments(empty, upcoming, now)
+    return applyCollegeAssignments(emptied(data), upcoming, now)
   }
 
   let working = data
@@ -122,7 +135,8 @@ export function applyCollegeAssignments(data: AppData, found: readonly CollegeAs
   let updated = 0
   for (const item of found) {
     const id = `a-cal-${hash(item.key)}`
-    const course = findCourse(working.courses, item.course)
+    const knownId = courseIds.get(plain(item.course))
+    const course = working.courses.find((candidate) => candidate.id === knownId) ?? findCourse(working.courses, item.course)
     const existing =
       working.assignments.find((assignment) => assignment.id === id) ??
       working.assignments.find(
@@ -137,9 +151,8 @@ export function applyCollegeAssignments(data: AppData, found: readonly CollegeAs
     if (!isAhead(item, now) || working.assignments.length >= MAX_USER_ITEMS) continue
     let courseId = course?.id
     if (courseId === undefined) {
-      const code = suggestCourseCode(item.course, working.courses.map((existingCourse) => existingCourse.code))
-      const created: Course = { id: suggestCourseId(code, working.courses.map((existingCourse) => existingCourse.id)), code, name: item.course, color: nextCourseColor(working.courses) }
-      if (checkCourse(working, created).length > 0) continue
+      const created = createCourse(working, item.course)
+      if (!created) continue
       working = { ...working, courses: [...working.courses, created] }
       courseId = created.id
     }

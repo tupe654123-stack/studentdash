@@ -3,7 +3,7 @@ import { disconnectCalendar, loadCalendar, localMinute, readCalendar, saveCalend
 import { browserEnvironment, type PushEnvironment } from '../../data/pushSync'
 import { useAppData } from '../../data/store'
 import { normalizeCalendarLink } from '../../domain/calendarLink'
-import { applyCollegeAssignments } from '../../domain/collegeCalendar'
+import { applyCollegeCalendar } from '../../domain/collegeClasses'
 import { useActivity } from '../../hooks/useActivity'
 import { Reveal } from '../../ui/Reveal/Reveal'
 import styles from './SettingsScreen.module.css'
@@ -56,11 +56,11 @@ export function CollegeSyncCard({ revealIndex, env: providedEnv }: CollegeSyncCa
         return
       }
       const now = localMinute(env.now())
-      const { added, updated } = applyCollegeAssignments(data, reading.found, now)
+      const { added, updated, classes } = applyCollegeCalendar(data, reading.found, now)
       dispatch({ type: 'syncCalendar', found: reading.found, now })
       setCalendar(next)
       setText('')
-      const summary = reading.found.length === 0 ? 'היומן נקרא, אבל אין בו מטלות כרגע.' : `נוספו ${added} מטלות, עודכנו ${updated}.`
+      const summary = `${reading.found.assignments.length === 0 ? 'אין ביומן מטלות כרגע.' : `נוספו ${added} מטלות, עודכנו ${updated}.`} ${classes === 0 ? 'לא נמצאו בו שיעורים קרובים.' : `נקראו ${classes} שיעורים קרובים.`}`
       setDone(`${summary} ${WATCH_TEXT[await watchSavedCalendar(env)]}`)
     } finally {
       end()
@@ -85,7 +85,7 @@ export function CollegeSyncCard({ revealIndex, env: providedEnv }: CollegeSyncCa
       return
     }
     setCalendar(undefined)
-    setDone('היומן נותק והקישור נמחק. המטלות נשארו באפליקציה.')
+    setDone('היומן נותק והקישור נמחק. המטלות וזמני השיעורים נשארו באפליקציה, אבל לא יתעדכנו יותר.')
   }
 
   return (
@@ -94,7 +94,7 @@ export function CollegeSyncCard({ revealIndex, env: providedEnv }: CollegeSyncCa
       {calendar ? (
         <>
           <p className={styles.text}>
-            היומן מחובר. מטלות חדשות ומועדים שהשתנו נכנסים לבד. מה שסימנת כבוצע נשאר רק אצלך.
+            היומן מחובר. מטלות, מועדי הגשה וזמני שיעורים מתעדכנים לבד. מה שסימנת כבוצע נשאר רק אצלך.
             {calendar.syncedAt > 0 && ` עודכן לאחרונה: ${clock.format(calendar.syncedAt)}.`}
           </p>
           <button type="button" className={styles.primary} disabled={busy} onClick={() => void sync(calendar.link)}>
