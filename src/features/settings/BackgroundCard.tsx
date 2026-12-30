@@ -1,17 +1,16 @@
 import { useAppData } from '../../data/store'
-import { BACKGROUND_IDS } from '../../domain/backgrounds'
+import { BACKGROUNDS, BACKGROUND_IDS } from '../../domain/backgrounds'
 import type { BackgroundId } from '../../domain/types'
 import { useAppearance } from '../../hooks/useAppearance'
-import { pictureOf } from '../../ui/Backdrop/pictures'
+import { lookOf } from '../../ui/Backdrop/lookOf'
 import { Reveal } from '../../ui/Reveal/Reveal'
 import styles from './SettingsScreen.module.css'
 
 const NAMES: Record<BackgroundId, string> = {
   sky: 'שמיים',
-  silk: 'משי',
-  water: 'מים',
-  iris: 'לילך',
   coral: 'אלמוג',
+  mist: 'ערפל',
+  night: 'לילה',
 }
 
 interface BackgroundCardProps {
@@ -22,7 +21,7 @@ interface BackgroundCardProps {
 /** The one choice of colour in the app: what is behind the screens. A tap applies it at once. */
 export function BackgroundCard({ index }: BackgroundCardProps) {
   const { dispatch } = useAppData()
-  const { theme, background } = useAppearance()
+  const { chosenTheme, background } = useAppearance()
 
   return (
     <Reveal as="section" index={index} className={styles.card}>
@@ -37,12 +36,12 @@ export function BackgroundCard({ index }: BackgroundCardProps) {
             className={styles.background}
             onClick={() => dispatch({ type: 'setPreferences', preferences: { background: id } })}
           >
-            <span className={styles.preview} style={{ background: pictureOf(id, theme) }} aria-hidden="true" />
+            <span className={styles.preview} style={{ background: lookOf(id, BACKGROUNDS[id].alwaysDark ? 'dark' : chosenTheme) }} aria-hidden="true" />
             {NAMES[id]}
           </button>
         ))}
       </div>
-      <p className={styles.text}>השמיים משתנים לפי השעה.</p>
+      <p className={styles.text}>השמיים משתנים לפי השעה. לילה נשאר כהה תמיד.</p>
     </Reveal>
   )
 }

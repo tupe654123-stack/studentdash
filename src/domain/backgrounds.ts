@@ -1,29 +1,27 @@
-// The backgrounds the user can choose from in Settings. A short list on purpose: the sky and four others.
+// The backgrounds the user can choose from in Settings. A short list on purpose: the sky and three quiet ones.
 // A background also decides the app's colours (the spark, the orb, the accents), so there is one choice and not two.
-// How each one is drawn: ui/Backdrop. To add one: a line here, a name in features/settings/BackgroundCard.tsx and,
-// if it has a picture, two files in ui/Backdrop/pictures.
+// How each one is drawn: ui/Backdrop. To add one: a line here and a name in features/settings/BackgroundCard.tsx.
 import type { BackgroundId } from './types'
 
 export type Palette = [string, string, string]
 
 export interface Background {
-  /** sky: painted by the hour. picture: a still picture for each theme. plain: one colour. */
-  kind: 'sky' | 'picture' | 'plain'
   /** Main, second and third colour: the spark and the orb. */
   colors: Palette
   /**
-   * The colour under the text in each theme. A plain background is exactly this. For the others it is the hardest
-   * colour text has to be read on: the darkest part in light, the brightest part in dark.
+   * The colour under the text in each theme. For the sky it is the hardest colour text has to be read on: the darkest
+   * part in light, the brightest part in dark.
    */
   surface: { light: string; dark: string }
+  /** Dark in every mode: the whole app turns dark with it, so the text stays readable. */
+  alwaysDark?: true
 }
 
 export const BACKGROUNDS: Record<BackgroundId, Background> = {
-  sky: { kind: 'sky', colors: ['#5b8cff', '#9db8ff', '#ffb38a'], surface: { light: '#a3bcdc', dark: '#5f7f9f' } },
-  silk: { kind: 'picture', colors: ['#c77dd6', '#ff9ecb', '#8f7bff'], surface: { light: '#cda6d6', dark: '#814584' } },
-  water: { kind: 'picture', colors: ['#2fc4c0', '#8ff0dc', '#4a9dff'], surface: { light: '#8fd3d6', dark: '#176c76' } },
-  iris: { kind: 'plain', colors: ['#7f7bff', '#c3a6ff', '#6fb4ff'], surface: { light: '#dcdcf8', dark: '#1f1c4d' } },
-  coral: { kind: 'plain', colors: ['#ff7a70', '#ffa9b8', '#ff9a6b'], surface: { light: '#ffd6cd', dark: '#4b1526' } },
+  sky: { colors: ['#5b8cff', '#9db8ff', '#ffb38a'], surface: { light: '#a3bcdc', dark: '#5f7f9f' } },
+  coral: { colors: ['#ff7a70', '#ffa9b8', '#ff9a6b'], surface: { light: '#ffd6cd', dark: '#4b1526' } },
+  mist: { colors: ['#5f8fd6', '#9fc4ee', '#a99be6'], surface: { light: '#d3deea', dark: '#243044' } },
+  night: { colors: ['#8fa8ff', '#dfe7ff', '#b79cff'], surface: { light: '#10131b', dark: '#10131b' }, alwaysDark: true },
 }
 
 export const BACKGROUND_IDS = Object.keys(BACKGROUNDS) as BackgroundId[]

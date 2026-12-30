@@ -10,6 +10,8 @@ import { useMedia } from './useMedia'
 
 export interface AppearanceValue {
   theme: Theme
+  /** The theme by the light/dark/auto choice alone. Differs from `theme` only while the background is always dark. */
+  chosenTheme: Theme
   background: BackgroundId
   colors: Palette
   /** The motion level actually used: the saved choice, or "off" if the phone asks for reduced motion and the choice is still "full". */
@@ -36,14 +38,15 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const systemDark = useMedia('(prefers-color-scheme: dark)')
   const systemReduced = useMedia('(prefers-reduced-motion: reduce)')
 
-  const theme = resolveTheme(mode, systemDark)
-  const { colors, surface: surfaces } = BACKGROUNDS[background]
+  const chosenTheme = resolveTheme(mode, systemDark)
+  const { colors, surface: surfaces, alwaysDark } = BACKGROUNDS[background]
+  const theme: Theme = alwaysDark ? 'dark' : chosenTheme
   const surface = useWideLayout() ? THEME_COLOR[theme] : surfaces[theme] // the wide layout has no background yet
   const motion: Motion = chosenMotion === 'full' && systemReduced ? 'off' : chosenMotion
 
   useEffect(() => applyAppearance(document.documentElement, theme, colors, surface, motion), [theme, colors, surface, motion])
 
-  const value = useMemo(() => ({ theme, background, colors, motion, reducedMotion: motion === 'off' }), [theme, background, colors, motion])
+  const value = useMemo(() => ({ theme, chosenTheme, background, colors, motion, reducedMotion: motion === 'off' }), [theme, chosenTheme, background, colors, motion])
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>
 }
 

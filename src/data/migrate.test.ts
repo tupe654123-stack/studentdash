@@ -22,7 +22,7 @@ describe('migrate', () => {
   })
 
   it('leaves a current version-2 blob unchanged', () => {
-    const blob = { ...seed, schemaVersion: 2, isSample: false, preferences: { mode: 'dark', background: 'silk', motion: 'off' } }
+    const blob = { ...seed, schemaVersion: 2, isSample: false, preferences: { mode: 'dark', background: 'mist', motion: 'off' } }
     expect(migrate(blob)).toEqual(blob)
   })
 

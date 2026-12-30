@@ -16,7 +16,7 @@ The UI is in Hebrew (right-to-left); code, comments and commit messages are in E
 - **Calendar import / export** — import `.ics` files through a review checklist (nothing is added until you tick it; re-importing updates instead of duplicating), export your deadlines as `.ics` with alerts.
 - **Offline first** — the timetable, assignments and exams are stored on the device; a service worker caches the app. Backup and restore from Settings.
 - **Reminder notifications** — optional Web Push through a Cloudflare Worker + D1 database. Assignment titles are encrypted on the phone before upload. The server also stores what it needs to send: due times, time zone, chosen hour, the push subscription and a hash of the device secret.
-- **Appearance** — light / dark / automatic, a sky that follows the real hour or one of four other backgrounds, reduced-motion modes, a canvas particle "orb" that reacts to activity, and a wider iPad layout.
+- **Appearance** — light / dark / automatic, a sky that follows the real hour or one of three other backgrounds, reduced-motion modes, a canvas particle "orb" that reacts to activity, and a wider iPad layout.
 - **Admin screen** — send announcements and read feedback (stored as plain text), protected by an admin key (only its SHA-256 hash is stored on the server).
 
 ## Architecture

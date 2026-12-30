@@ -46,7 +46,7 @@ describe('parseAppData: accepting good data', () => {
   })
 
   it('keeps valid stored preferences', () => {
-    const preferences = { mode: 'dark', background: 'water', motion: 'calm' }
+    const preferences = { mode: 'dark', background: 'mist', motion: 'calm' }
     const result = parseAppData({ ...seed, schemaVersion: 2, preferences })
     expect(result.ok && result.data.preferences).toEqual(preferences)
   })

@@ -25,7 +25,8 @@ describe('readableAccent', () => {
   const colours = [...Object.values(BACKGROUNDS).map(({ colors }) => colors[0]), '#ffe600', '#101060', '#000000', '#ffffff']
 
   it.each(['light', 'dark'] as const)('is readable (4.5:1) on the flat %s page and on every plain background', (theme) => {
-    const surfaces = [THEME_COLOR, BACKGROUNDS.iris.surface, BACKGROUNDS.coral.surface].map((surface) => surface[theme])
+    const surfaces = [THEME_COLOR, BACKGROUNDS.coral.surface, BACKGROUNDS.mist.surface].map((surface) => surface[theme])
+    if (theme === 'dark') surfaces.push(BACKGROUNDS.night.surface.dark) // night is never shown with the light theme
     for (const surface of surfaces) {
       for (const colour of colours) {
         expect(contrastRatio(readableAccent(colour, theme, surface), surface)).toBeGreaterThanOrEqual(4.5)

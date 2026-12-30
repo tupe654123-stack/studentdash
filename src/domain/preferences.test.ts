@@ -18,9 +18,9 @@ describe('sanitizePreferences', () => {
   })
 
   it('replaces each invalid value with its own default and keeps the valid ones', () => {
-    expect(sanitizePreferences({ mode: 'neon', background: 'water', motion: 'turbo' })).toEqual({
+    expect(sanitizePreferences({ mode: 'neon', background: 'mist', motion: 'turbo' })).toEqual({
       mode: 'auto',
-      background: 'water',
+      background: 'mist',
       motion: 'full',
     })
   })

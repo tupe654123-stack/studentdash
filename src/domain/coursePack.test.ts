@@ -7,7 +7,7 @@ const META = { institution: 'המכללה', track: 'מדעי המחשב', year: 
 
 const DATA: AppData = {
   schemaVersion: 2,
-  preferences: { mode: 'auto', background: 'silk', motion: 'full' },
+  preferences: { mode: 'auto', background: 'sky', motion: 'full' },
   isSample: false,
   semester: SEMESTER,
   courses: COURSES,

@@ -1,7 +1,6 @@
-import { BACKGROUNDS } from '../../domain/backgrounds'
 import { useAppearance } from '../../hooks/useAppearance'
 import styles from './Backdrop.module.css'
-import { pictureOf } from './pictures'
+import { lookOf } from './lookOf'
 import { Sky } from './sky/Sky'
 
 interface BackdropProps {
@@ -16,9 +15,9 @@ interface BackdropProps {
  */
 export function Backdrop({ fadeAtMenu }: BackdropProps) {
   const { theme, background } = useAppearance()
-  if (BACKGROUNDS[background].kind === 'sky') return <Sky fadeAtMenu={fadeAtMenu} />
+  if (background === 'sky') return <Sky fadeAtMenu={fadeAtMenu} />
 
-  const look = { background: pictureOf(background, theme) }
+  const look = { background: lookOf(background, theme) }
   return (
     <>
       <div className={styles.back} style={look} data-background={background} aria-hidden="true" />

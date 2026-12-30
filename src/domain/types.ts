@@ -118,7 +118,7 @@ export interface PersonalEvent {
 
 /** Light, dark, or "auto" (follow the phone's setting). */
 export type Mode = 'light' | 'dark' | 'auto'
-export type BackgroundId = 'sky' | 'silk' | 'water' | 'iris' | 'coral'
+export type BackgroundId = 'sky' | 'coral' | 'mist' | 'night'
 /** How much the app moves: all animations, calmer and slower, or none (saves battery). */
 export type Motion = 'full' | 'calm' | 'off'
 

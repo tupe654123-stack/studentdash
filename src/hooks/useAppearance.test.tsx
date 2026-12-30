@@ -93,14 +93,14 @@ describe('AppearanceProvider', () => {
 
   it('makes the page and the browser bar match the background, and the flat page on a tablet', () => {
     mockMedia({ dark: false })
-    const phone = renderAppearance({ background: 'iris' })
+    const phone = renderAppearance({ background: 'mist' })
     const bar = () => document.querySelector('meta[name="theme-color"]')?.getAttribute('content')
-    expect(bar()).toBe(BACKGROUNDS.iris.surface.light)
-    expect(document.documentElement.style.getPropertyValue('--page')).toBe(BACKGROUNDS.iris.surface.light)
+    expect(bar()).toBe(BACKGROUNDS.mist.surface.light)
+    expect(document.documentElement.style.getPropertyValue('--page')).toBe(BACKGROUNDS.mist.surface.light)
     phone.unmount()
 
     mockMedia({ dark: true, wide: true })
-    renderAppearance({ background: 'iris' })
+    renderAppearance({ background: 'mist' })
     expect(bar()).toBe(THEME_COLOR.dark)
   })
 

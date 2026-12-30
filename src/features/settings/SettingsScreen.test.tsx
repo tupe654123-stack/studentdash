@@ -58,13 +58,13 @@ describe('SettingsScreen: status and backup', () => {
 })
 
 describe('SettingsScreen: import keeps the look', () => {
-  const darkSunset = (data: AppData) => ({ ...data, preferences: { ...data.preferences, mode: 'dark' as const, background: 'water' as const } })
+  const darkSunset = (data: AppData) => ({ ...data, preferences: { ...data.preferences, mode: 'dark' as const, background: 'mist' as const } })
 
   it('importing a file without preferences (seed, old backup) keeps the chosen look', async () => {
     const storage = storageWith(darkSunset)
     setup(storage)
     await pasteImport(realData)
-    expect(savedPreferences(storage)).toMatchObject({ mode: 'dark', background: 'water' })
+    expect(savedPreferences(storage)).toMatchObject({ mode: 'dark', background: 'mist' })
   })
 
   it('importing a backup that has preferences restores them', async () => {
@@ -185,16 +185,27 @@ describe('SettingsScreen: appearance', () => {
     expect(document.documentElement.dataset.theme).toBe('light')
   })
 
-  it('offers five backgrounds, starting with the sky, and applies a choice at once', async () => {
+  it('offers four backgrounds, starting with the sky, and applies a choice at once', async () => {
     const { storage } = setup()
     const choices = within(screen.getByRole('radiogroup', { name: 'רקע' }))
-    expect(choices.getAllByRole('radio')).toHaveLength(5)
+    expect(choices.getAllByRole('radio')).toHaveLength(4)
     expect(choices.getByRole('radio', { name: 'שמיים' })).toBeChecked()
 
     await userEvent.click(choices.getByRole('radio', { name: 'אלמוג' }))
     expect(choices.getByRole('radio', { name: 'אלמוג' })).toBeChecked()
     expect(savedPreferences(storage).background).toBe('coral')
     expect(document.documentElement.style.getPropertyValue('--p1')).toBe('#ff7a70')
+  })
+
+  it('the night background turns the app dark and keeps the light/dark choice for later', async () => {
+    const { storage } = setup()
+    await userEvent.click(screen.getByRole('radio', { name: 'בהיר' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'לילה' }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(savedPreferences(storage)).toMatchObject({ mode: 'light', background: 'night' })
+
+    await userEvent.click(screen.getByRole('radio', { name: 'ערפל' }))
+    expect(document.documentElement.dataset.theme).toBe('light')
   })
 
   it('offers three motion levels and saves the choice', async () => {
