@@ -4,17 +4,20 @@ A fast, good-looking **student dashboard for the phone**: what class is next and
 
 The UI is in Hebrew (right-to-left); code, comments and commit messages are in English.
 
+![Today, courses and exams screens, showing the built-in sample data](./docs/images/screens.jpg)
+
+*The Today, Courses and Exams screens with the built-in sample data (the "נתוני דוגמה" badge means "sample data").*
+
 ## Features
 
 - **Today screen** — the next class in large type (time, room, building, time remaining) and the rest of the day.
 - **Weekly timetable, courses and exams** — per-course colors and codes, exam countdowns.
 - **Assignments and personal events** — add/edit manually, link the assignment PDF, check items off.
 - **Calendar import / export** — import `.ics` files through a review checklist (nothing is added until you tick it; re-importing updates instead of duplicating), export your deadlines as `.ics` with alerts.
-- **Course packs** — a strictly validated JSON format for sharing a timetable (no links, size-limited, timetable data only).
-- **Offline first** — all data lives on the device; a service worker caches the app. Backup and restore from Settings.
-- **Reminder notifications** — Web Push through a Cloudflare Worker + D1 database. Per the schema notes, the server stores only encrypted reminder text and a hash of the device secret.
+- **Offline first** — the timetable, assignments and exams are stored on the device; a service worker caches the app. Backup and restore from Settings.
+- **Reminder notifications** — optional Web Push through a Cloudflare Worker + D1 database. Assignment titles are encrypted on the phone before upload. The server also stores what it needs to send: due times, time zone, chosen hour, the push subscription and a hash of the device secret.
 - **Appearance** — light / dark / automatic, color palettes, reduced-motion modes, a canvas particle "orb" that reacts to activity, and a wider iPad layout.
-- **Admin screen** — send announcements and read feedback, protected by an admin key (only its SHA-256 hash is stored on the server).
+- **Admin screen** — send announcements and read feedback (stored as plain text), protected by an admin key (only its SHA-256 hash is stored on the server).
 
 ## Architecture
 
@@ -63,8 +66,12 @@ flowchart LR
 
 ## Run it locally
 
+You need Node.js 22.22.2 or newer in the 22.x line, or 24.15 or newer in the 24.x line.
+
 ```bash
-npm install
+git clone https://github.com/tupe654123-stack/studentdash.git
+cd studentdash
+npm ci
 npm run dev        # http://localhost:5173
 ```
 
@@ -73,29 +80,32 @@ npm run dev        # http://localhost:5173
 | `npm test` | run the test suite (domain, data, screens, worker) |
 | `npm run lint` | lint, including the layering rule |
 | `npm run build` | type-check and build to `dist/` |
-| `npm run preview` | serve the production build |
+| `npm run preview` | serve the production build at http://localhost:4173 (run `npm run build` first) |
 | `npm run app` | build, serve and open in the browser |
 
 The app starts with clearly labelled **sample data** (`data/seed.example.json`). To use your own timetable, create `data/seed.json` in the same format and load it from Settings → import. `data/seed.json` is git-ignored.
 
-To try it on a phone, deploy it (below) or open the preview URL over your network, then use Safari → Share → *Add to Home Screen*.
+To look at it on a phone on the same Wi-Fi, run `npm run preview -- --host` and open the network address it prints. Installing it with offline support and notifications needs HTTPS, so deploy it (below) and then use Safari → Share → *Add to Home Screen*.
 
 ## Deploy (optional, free tier)
 
 The app works without any backend. The Worker is only needed for reminder notifications and the admin screen.
 
 ```bash
-npm run build
-npx wrangler d1 create unidash                                   # put the returned database_id in wrangler.jsonc
-npx wrangler d1 execute unidash --remote --file worker/schema.sql
-node scripts/generate-vapid.mjs                                  # public key -> wrangler.jsonc + src/data/pushConfig.ts
-npx wrangler secret put VAPID_PRIVATE_KEY                        # private key stays a secret
-node scripts/generate-admin-key.mjs                              # optional: admin screen
-npx wrangler secret put ADMIN_KEY_HASH
-npx wrangler deploy
+npx wrangler@4 d1 create unidash                    # put the returned database_id in wrangler.jsonc
+npx wrangler@4 d1 execute unidash --remote --file worker/schema.sql
+node scripts/generate-vapid.mjs                     # public key -> wrangler.jsonc + src/data/pushConfig.ts
+npx wrangler@4 secret put VAPID_PRIVATE_KEY         # paste the private key here only
+node scripts/generate-admin-key.mjs                 # optional: admin screen
+npx wrangler@4 secret put ADMIN_KEY_HASH            # optional: paste the hash, not the key
+npm run build                                       # after the public key is in place
+npx wrangler@4 deploy --dry-run                     # check the bundle without publishing
+npx wrangler@4 deploy
 ```
 
-Use your own D1 database and your own VAPID key pair — the values currently in `wrangler.jsonc` belong to the original deployment. Secrets are set with `wrangler secret put` and never live in the repository.
+In `wrangler.jsonc`, also set `VAPID_SUBJECT` to your own contact address. Use your own D1 database and your own VAPID key pair — the values currently in `wrangler.jsonc` belong to the original deployment. Secrets are set with `wrangler secret put` and never live in the repository.
+
+In this repository, GitHub Actions runs lint, tests and the build on every pull request. A merge to `main` also deploys (see [`ci-cd.yml`](./.github/workflows/ci-cd.yml)).
 
 ## Project layout
 
@@ -114,4 +124,10 @@ docs/          PRD, spec, design, architecture, plans
 
 ## Status
 
-Actively developed personal project. A native SwiftUI version is a possible later phase; the PWA is the current target.
+Actively developed personal project. In progress: setting up a semester inside the app (adding courses, classes and exams by form) and importing shared course packs. The rules and the validated pack format are in `src/domain/` with tests, but there is no screen for them yet, so today a timetable is loaded from a JSON file.
+
+Open review findings are listed in [`docs/REVIEW-2026-11-18.md`](./docs/REVIEW-2026-11-18.md) (Hebrew). A native SwiftUI version is a possible later phase; the PWA is the current target.
+
+## License
+
+[MIT](./LICENSE)
