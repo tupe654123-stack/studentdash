@@ -239,6 +239,23 @@ interface ReminderRecord {
   iv: string
 }
 
+/** The same as in schema.sql (a test compares them). */
+export const CALENDARS_TABLE = `CREATE TABLE IF NOT EXISTS calendars (
+  device_id TEXT PRIMARY KEY,
+  cipher TEXT NOT NULL,
+  iv TEXT NOT NULL,
+  checked_at INTEGER NOT NULL
+)`
+
+const withCalendarTable = new WeakSet<D1Database>()
+
+/** Adds the calendars table to a database made before it existed, so releasing needs no manual step. Runs once per worker start. */
+export async function ensureCalendarTable(db: D1Database): Promise<void> {
+  if (withCalendarTable.has(db)) return
+  await db.prepare(CALENDARS_TABLE).run()
+  withCalendarTable.add(db)
+}
+
 interface CalendarRecord {
   device_id: string
   cipher: string

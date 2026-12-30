@@ -99,9 +99,20 @@ interface WatchedCalendar {
 
 const encoder = new TextEncoder()
 
+/**
+ * The key that encrypts the links, made from the push key's secret: that one is already set up, random, and not in the database.
+ * If the push key is ever replaced, the phones send their links again the next time the app opens.
+ */
+export async function calendarKeyFrom(vapidPrivateKey: string | undefined): Promise<string | undefined> {
+  if (!vapidPrivateKey) return undefined
+  const secret = await crypto.subtle.importKey('raw', encoder.encode(vapidPrivateKey), 'HKDF', false, ['deriveBits'])
+  const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: encoder.encode('unidash calendar links v1') }, secret, 256)
+  return toBase64Url(new Uint8Array(bits))
+}
+
 function importKey(calendarKey: string): Promise<CryptoKey> {
   const bytes = fromBase64Url(calendarKey)
-  if (bytes.length !== 32) throw new Error('CALENDAR_KEY must be 32 bytes')
+  if (bytes.length !== 32) throw new Error('The calendar key must be 32 bytes')
   return crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt'])
 }
 

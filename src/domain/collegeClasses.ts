@@ -1,6 +1,7 @@
 // Finds the classes inside the college's own calendar file and puts their dates into the student's data.
 // The file lists every class on its own date. A class is recognised by repeating: the same title on the same weekday and hour
-// on two dates or more. Once a course has such classes, its single ones (a makeup class) count too.
+// on two dates or more. Once a course has such classes, its single ones (a makeup class) count too. The college also writes
+// "סוג מפגש" (kind of meeting) on every class: in a file that has it, only those events are classes.
 //
 // The dates are kept in their own list (AppData.calendarClasses), next to the weekly timetable and never inside it, so nothing the
 // student entered is changed. domain/schedule.ts decides which of the two is shown on a date.
@@ -25,6 +26,10 @@ export interface CollegeCalendar {
   classes: CollegeClass[]
 }
 
+const CLASS_MARK = /סוג מפגש/
+const CANCELLED = /\((?:בוטל|מבוטל|לא מתקיים)\)/
+/** "כיתת מחשבים-422 (B) בניין B- קמפוס": the room's number and its building's letter are what the student needs. */
+const COLLEGE_ROOM = /-\s*(\d+)\s*\(([A-Z])\)/
 const EXAM = /(?<!\p{L})(?:ב?בחינה|ב?מבחן|בחינת|מועד [אבג])(?!\p{L})/u
 /** Longer than this is not one class (a holiday written from morning to night). */
 const MAX_CLASS_HOURS = 8
@@ -34,10 +39,15 @@ const DAYS_BACK = 14
 const hours = (time: string): number => Number(time.slice(0, 2)) + Number(time.slice(3)) / 60
 const weekdayOf = (date: string): number => new Date(`${date}T00:00:00Z`).getUTCDay()
 
+function roomOf(event: IcsEvent): string | undefined {
+  const [, number, building] = COLLEGE_ROOM.exec(event.location ?? '') ?? []
+  return number ? `${number} (${building})` : event.location?.replace(/^\s*(?:חדר|כיתה)\s+/, '').trim().slice(0, MAX_TEXT_LENGTH)
+}
+
 function mayBeClass(event: IcsEvent): boolean {
   if (event.start === undefined || event.end === undefined || event.repeats) return false
   const length = hours(event.end) - hours(event.start)
-  return length > 0 && length <= MAX_CLASS_HOURS && !EXAM.test(event.summary) && !EXAM.test(event.description ?? '') && collegeDeadline(event) === undefined
+  return length > 0 && length <= MAX_CLASS_HOURS && !CANCELLED.test(event.description ?? '') && !EXAM.test(event.summary) && !EXAM.test(event.description ?? '') && collegeDeadline(event) === undefined
 }
 
 /**
@@ -45,8 +55,9 @@ function mayBeClass(event: IcsEvent): boolean {
  * `courses`: only a title with a lecturer, or one of these courses, counts.
  */
 export function classEvents(events: readonly IcsEvent[], courses?: readonly Course[]): Set<IcsEvent> {
+  const marked = events.some((event) => CLASS_MARK.test(event.description ?? ''))
   const candidates = events
-    .filter((event) => mayBeClass(event) && (courses === undefined || LECTURER.test(event.summary) || findCourse(courses, courseName(event)) !== undefined))
+    .filter((event) => mayBeClass(event) && (!marked || CLASS_MARK.test(event.description ?? '')) && (courses === undefined || LECTURER.test(event.summary) || findCourse(courses, courseName(event)) !== undefined))
     .map((event) => ({ event, course: plain(courseName(event)) }))
     .filter(({ course }) => course !== '')
   const datesBySlot = new Map<string, Set<string>>()
@@ -63,7 +74,7 @@ export function toClasses(events: Iterable<IcsEvent>): CollegeClass[] {
   const found = new Map<string, CollegeClass>()
   for (const event of events) {
     const course = courseName(event)
-    const room = event.location?.replace(/^\s*(?:חדר|כיתה)\s+/, '').trim().slice(0, MAX_TEXT_LENGTH)
+    const room = roomOf(event)
     found.set(`${plain(course)}|${event.date}|${event.start}`, { course, date: event.date, start: event.start!, end: event.end!, ...(room && { room }) })
   }
   return [...found.values()]

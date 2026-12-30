@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { disconnectCalendar, loadCalendar, localMinute, readCalendar, saveCalendar, watchSavedCalendar, type CalendarReading } from '../../data/calendarSync'
-import { browserEnvironment, type PushEnvironment } from '../../data/pushSync'
+import { browserEnvironment, enableReminders, loadReminderSettings, type PushEnvironment } from '../../data/pushSync'
 import { useAppData } from '../../data/store'
 import { normalizeCalendarLink } from '../../domain/calendarLink'
 import { applyCollegeCalendar } from '../../domain/collegeClasses'
@@ -22,8 +22,15 @@ const PROBLEMS: Record<Extract<CalendarReading, { ok: false }>['reason'], string
 
 const WATCH_TEXT = {
   watching: 'תגיע התראה כשתיכנס מטלה חדשה.',
-  off: 'כדי לקבל התראה על מטלה חדשה, הפעל "תזכורות להגשות" למעלה.',
+  off: 'נשאר רק להפעיל התראות.',
   failed: 'המטלות מתעדכנות בפתיחת האפליקציה. ההתראות על מטלות חדשות עדיין לא פעילות.',
+}
+
+const NOTIFICATION_PROBLEMS = {
+  denied: 'ההתראות חסומות. אפשר לאשר אותן בהגדרות האייפון, תחת התראות ← UniDash.',
+  unsupported: 'כדי לקבל התראות, הוסף את האפליקציה למסך הבית ופתח אותה משם.',
+  unavailable: 'ההתראות עדיין לא פעילות באפליקציה.',
+  failed: 'לא הצלחנו להתחבר לשרת. נסה שוב בעוד רגע.',
 }
 
 const clock = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -38,6 +45,7 @@ export function CollegeSyncCard({ revealIndex, env: providedEnv }: CollegeSyncCa
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
+  const [notified, setNotified] = useState(() => loadReminderSettings(env.storage).enabled && env.permission() === 'granted')
 
   async function sync(link: string): Promise<void> {
     setBusy(true)
@@ -74,6 +82,18 @@ export function CollegeSyncCard({ revealIndex, env: providedEnv }: CollegeSyncCa
     else setError('זה לא נראה כמו קישור יומן מאתר המכללה.')
   }
 
+  async function turnOnNotifications(): Promise<void> {
+    setBusy(true)
+    setError('')
+    setDone('')
+    const result = await enableReminders(env, data.assignments)
+    if (result === 'enabled') {
+      setNotified(true)
+      setDone(WATCH_TEXT[await watchSavedCalendar(env)])
+    } else setError(NOTIFICATION_PROBLEMS[result])
+    setBusy(false)
+  }
+
   async function disconnect(): Promise<void> {
     setBusy(true)
     setError('')
@@ -97,7 +117,12 @@ export function CollegeSyncCard({ revealIndex, env: providedEnv }: CollegeSyncCa
             היומן מחובר. מטלות, מועדי הגשה וזמני שיעורים מתעדכנים לבד. מה שסימנת כבוצע נשאר רק אצלך.
             {calendar.syncedAt > 0 && ` עודכן לאחרונה: ${clock.format(calendar.syncedAt)}.`}
           </p>
-          <button type="button" className={styles.primary} disabled={busy} onClick={() => void sync(calendar.link)}>
+          {!notified && (
+            <button type="button" className={styles.primary} disabled={busy} onClick={() => void turnOnNotifications()}>
+              הפעלת התראות על מטלות חדשות
+            </button>
+          )}
+          <button type="button" className={notified ? styles.primary : styles.secondary} disabled={busy} onClick={() => void sync(calendar.link)}>
             סנכרון עכשיו
           </button>
           <button type="button" className={styles.secondary} disabled={busy} onClick={() => void disconnect()}>
@@ -107,7 +132,8 @@ export function CollegeSyncCard({ revealIndex, env: providedEnv }: CollegeSyncCa
       ) : (
         <>
           <p className={styles.text}>
-            באתר המכללה: מערכת שעות ← יומן ומערכת שעות ← הנחיות לסנכרון עם יומן גוגל. העתק משם את הקישור והדבק כאן פעם אחת.
+            פעם אחת בלבד: באתר המכללה פתח מערכת שעות ← יומן ומערכת שעות ← הנחיות לביצוע סינכרון ליומן של גוגל, לחץ על "העתק" בשלב 1,
+            והדבק כאן.
           </p>
           <p className={styles.text}>
             הקישור פותח את היומן שלך בלי סיסמה, אז אל תשלח אותו לאף אחד. אם התזכורות פעילות, הוא נשמר גם בשרת, מוצפן, כדי לבדוק

@@ -80,14 +80,14 @@ describe('worker scheduled', () => {
     await expect(Promise.all(waiting)).resolves.toBeDefined()
   })
 
-  it('checks a connected calendar in a quiet minute, and only when the calendar key is set', async () => {
+  it('checks a connected calendar in a quiet minute, also in a database made before the calendars table', async () => {
     vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-22T10:00:00Z'))
     const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
     const env = makeEnv({
       VAPID_PUBLIC_KEY: toBase64Url(new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey))),
       VAPID_PRIVATE_KEY: (await crypto.subtle.exportKey('jwk', pair.privateKey)).d!,
-      CALENDAR_KEY: toBase64Url(new Uint8Array(32).fill(3)),
     })
+    await env.DB.prepare('DROP TABLE calendars').run()
     const secret = 'S'.repeat(40)
     const id = 'ab'.repeat(16)
     await d1Repository(env.DB).upsertDevice(deviceRow({ id, secretHash: await sha256Hex(secret), updatedAt: Date.now() }))
@@ -100,8 +100,6 @@ describe('worker scheduled', () => {
       await worker.scheduled({}, runEnv, { waitUntil: (promise) => void waiting.push(promise) })
       await Promise.all(waiting)
     }
-    await run({ ...env, CALENDAR_KEY: undefined })
-    expect(fetched).not.toHaveBeenCalled()
     await run(env)
     expect(fetched).toHaveBeenCalledTimes(1)
     expect(fetched.mock.calls[0][0]).toBe('https://yedion.ono.ac.il/cal')

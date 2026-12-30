@@ -1,10 +1,15 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { d1Repository, memoryRepository, type Repository } from './repository'
+import { readFileSync } from 'node:fs'
+import { CALENDARS_TABLE, d1Repository, memoryRepository, type Repository } from './repository'
 import { deviceRow, sqliteD1 } from './testSupport'
 import type { ReminderRow } from './types'
 
 const reminder = (id: string, dueUtc = 1_800_000_000_000): ReminderRow => ({ id, dueUtc, cipher: `cipher-${id}`, iv: `iv-${id}` })
+
+it('the table the worker creates by itself is the one in schema.sql', () => {
+  expect(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8')).toContain(CALENDARS_TABLE)
+})
 
 // The same expectations run against the in-memory repository (used by other tests) and the real SQL one on SQLite.
 describe.each<[string, () => Repository]>([

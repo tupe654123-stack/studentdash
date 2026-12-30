@@ -28,8 +28,8 @@ const DEADLINE = /(?:תאריך|מועד) אחרון להגש|ניתן להגי�
 const NAMELESS_TITLE = 'מטלה להגשה'
 /** The course of an assignment whose event does not say which course it belongs to. */
 export const UNKNOWN_COURSE = 'קורס לא ידוע'
-/** What the calendar writes after the name, on the same line: "תרגיל 2.מועד אחרון להגשה עבר". */
-const STATUS = /[\s.]*(?:ניתן להגיש את המטלה|מועד אחרון להגשה עבר).*$/
+/** What the calendar writes after the name, on the same line: "תרגיל 2.מועד אחרון להגשה עבר", or a mark its own site failed to fill: "תרגיל 2.{{Name}}". */
+const STATUS = /[\s.]*(?:ניתן להגיש את המטלה|מועד אחרון להגשה עבר|\{\{).*$/
 /** A lecturer's title starts the part of the event title that is not the course. */
 export const LECTURER = /\s(?:ד["״”'׳]+ר|פרופ["״”'׳]*|פרופסור|מר|גב["״”'׳]*|גברת|עו["״”'׳]+ד|רו["״”'׳]+ח)\s.*$/
 const DEFAULT_DUE_TIME = '23:59'

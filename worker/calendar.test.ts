@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
-import { toBase64Url } from '../src/domain/base64url'
+import { fromBase64Url, toBase64Url } from '../src/domain/base64url'
 import { collegeIcs } from '../src/testing/collegeIcs'
 import { sha256Hex } from './api'
-import { CHECK_INTERVAL_MS, fetchCalendar, handleCalendar, MAX_CALENDARS, MAX_READS_PER_HOUR, runCalendarCheck } from './calendar'
+import { calendarKeyFrom, CHECK_INTERVAL_MS, fetchCalendar, handleCalendar, MAX_CALENDARS, MAX_READS_PER_HOUR, runCalendarCheck } from './calendar'
 import { d1Repository, type Repository } from './repository'
 import { deviceRow, sqliteD1 } from './testSupport'
 import type { PushResult } from './webpush'
@@ -190,5 +190,15 @@ describe('runCalendarCheck', () => {
     const send = pushes()
     await check(repo, collegeIcs(...Array.from({ length: 8 }, (_, index) => ({ title: `חדש ${index}` }))), 1, send)
     expect(payload(send)).toMatchObject({ hidden: 3, items: { length: 5 } })
+  })
+})
+
+describe('calendarKeyFrom', () => {
+  it('makes one fixed 32-byte key from the push secret, never the secret itself, and none without it', async () => {
+    const key = await calendarKeyFrom('push-secret')
+    expect(fromBase64Url(key!)).toHaveLength(32)
+    expect(await calendarKeyFrom('push-secret')).toBe(key)
+    expect(await calendarKeyFrom('another')).not.toBe(key)
+    expect(await calendarKeyFrom('')).toBeUndefined()
   })
 })

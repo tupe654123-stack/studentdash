@@ -33,13 +33,16 @@ const connect = async (text: string) => {
 }
 
 describe('CollegeSyncCard', () => {
-  it('connects with a link, adds the assignments and says how to get notifications', async () => {
-    const { env } = setup()
+  it('connects with a link, adds the assignments and offers notifications with one tap', async () => {
+    const { env, fetchImpl } = setup()
     await connect(LINK)
-    expect(await screen.findByText(/נוספו 1 מטלות, עודכנו 0.*תזכורות להגשות/)).toBeInTheDocument()
+    expect(await screen.findByText(/נוספו 1 מטלות, עודכנו 0.*נשאר רק להפעיל התראות/)).toBeInTheDocument()
     expect(screen.getByText('תרגיל 1')).toBeInTheDocument()
     expect(loadCalendar(env)?.link).toBe(LINK)
-    expect(screen.getByRole('button', { name: 'סנכרון עכשיו' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'הפעלת התראות על מטלות חדשות' }))
+    expect(await screen.findByText('תגיע התראה כשתיכנס מטלה חדשה.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'הפעלת התראות על מטלות חדשות' })).not.toBeInTheDocument()
+    expect((fetchImpl.mock.calls.at(-1) as unknown as [string])[0]).toBe('/api/calendar/watch')
   })
 
   it('refuses a link to another site without sending it anywhere', async () => {

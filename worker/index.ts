@@ -4,9 +4,9 @@
 //   - the cron trigger (every minute) sends the daily notifications (cron.ts).
 import { handleAdmin } from './admin'
 import { MAX_API_REQUESTS_PER_HOUR, clientKeyFor, handleApi, rateLimited } from './api'
-import { handleCalendar, runCalendarCheck } from './calendar'
+import { calendarKeyFrom, handleCalendar, runCalendarCheck } from './calendar'
 import { isCleanupTime, runAnnouncements, runCleanup, runCron } from './cron'
-import { d1Repository, type Repository } from './repository'
+import { d1Repository, ensureCalendarTable, type Repository } from './repository'
 import type { Env } from './types'
 
 interface ScheduleContext {
@@ -34,6 +34,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (!new URL(request.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
     try {
+      await ensureCalendarTable(env.DB)
       const repo = d1Repository(env.DB)
       const now = Date.now()
       const client = await clientKeyFor(request, now, env.RATE_LIMIT_SALT)
@@ -43,7 +44,7 @@ export default {
         return await handleAdmin(request, repo, now, client, { adminKeyHash: env.ADMIN_KEY_HASH, vapid, fetchImpl: fetch })
       }
       if (new URL(request.url).pathname.startsWith('/api/calendar/')) {
-        return await handleCalendar(request, repo, now, client, { calendarKey: env.CALENDAR_KEY, fetchImpl: (input, init) => fetch(input, init) })
+        return await handleCalendar(request, repo, now, client, { calendarKey: await calendarKeyFrom(env.VAPID_PRIVATE_KEY), fetchImpl: (input, init) => fetch(input, init) })
       }
       return await handleApi(request, repo, now, client)
     } catch (error) {
@@ -63,6 +64,7 @@ export default {
     const now = Date.now()
     context.waitUntil(
       (async () => {
+        await ensureCalendarTable(env.DB)
         if (isCleanupTime(now)) {
           const removed = await runCleanup(repo, now)
           if (removed > 0) console.info('Reminders cleanup removed phones:', removed)
@@ -74,8 +76,9 @@ export default {
           const announced = await runAnnouncements(repo, vapid, fetch, now)
           if (announced.sent + announced.removed + announced.retried > 0) console.info('Announcements:', JSON.stringify(announced))
           // One calendar per run, and only in a quiet minute: the free plan gives each run little processor time.
-          else if (env.CALENDAR_KEY) {
-            const outcome = await runCalendarCheck(repo, env.CALENDAR_KEY, vapid, fetch, now)
+          else {
+            const calendarKey = await calendarKeyFrom(env.VAPID_PRIVATE_KEY)
+            const outcome = calendarKey ? await runCalendarCheck(repo, calendarKey, vapid, fetch, now) : 'idle'
             if (outcome === 'sent' || outcome === 'failed') console.info('Calendar check:', outcome)
           }
         }

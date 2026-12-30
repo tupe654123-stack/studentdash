@@ -49,6 +49,19 @@ describe('readCollegeCalendar: classes', () => {
     expect(classes.map((item) => item.date)).toEqual(['2026-11-23', '2026-11-30', '2026-12-07', '2026-11-26'])
   })
 
+  it('in the college\'s own file only events with a kind of meeting are classes, and a cancelled one is not', () => {
+    const mark = (state: string) => ['LOCATION:כיתת מחשבים-422 (B) בניין B- קמפוס', `DESCRIPTION:סוג מפגש: תרגיל חדר לימוד: (${state}) קורס`]
+    const { classes } = calendar(
+      ...classEventsIcs(ALGO, MONDAYS.slice(0, 2), '100000', '120000', mark('מתקיים')),
+      ...classEventsIcs(ALGO, MONDAYS.slice(2), '100000', '120000', mark('בוטל')),
+      ...classEventsIcs('אירוע של המכללה', MONDAYS, '090000', '140000', ['DESCRIPTION:הרצאת אורח']),
+    )
+    expect(classes.map((item) => [item.course, item.date, item.room])).toEqual([
+      ['אלגוריתמים', '2026-11-23', '422 (B)'],
+      ['אלגוריתמים', '2026-11-30', '422 (B)'],
+    ])
+  })
+
   it('never takes a deadline as a class, also when it repeats', () => {
     const events = parseIcs(collegeIcs({ title: 'א', day: '20261201' }, { title: 'ב', day: '20261208' })).events
     expect(readCollegeCalendar(events)).toMatchObject({ assignments: { length: 2 }, classes: [] })

@@ -51,6 +51,8 @@ describe('collegeDeadline', () => {
     ['תרגיל 2.מועד אחרון להגשה עבר', 'תרגיל 2'], // a real line of the college's file
     ['תרגיל 2.ניתן להגיש את המטלה', 'תרגיל 2'],
     ['תרגיל 2.1 חלק ב. ניתן להגיש את המטלה', 'תרגיל 2.1 חלק ב'],
+    ['תרגיל 2.{{AssignmentCanBeSubmitted}}', 'תרגיל 2'], // the college's site leaves such marks unfilled
+    ['תרגיל 2 — חלק א.{{ReferenceNumber}}: 12. שעה 10:30', 'תרגיל 2 — חלק א'],
     ['תרגיל 2', 'תרגיל 2'],
   ])('keeps the status out of the name: %s', (text, title) => {
     const event = { uid: 'a', date: '2026-12-01', start: '07:00', endsAt: '2026-12-01T09:00', allDay: false, categories: [], repeats: false, summary: 'מבוא לתכנות' }
