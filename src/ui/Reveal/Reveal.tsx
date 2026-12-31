@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useMotion } from '../../hooks/useAppearance'
+import { RevealDelay } from './revealDelay'
 
 /** Items after this one all appear together with it, so a long list never stays blank for seconds. */
 const MAX_STAGGER_INDEX = 8
@@ -29,17 +30,17 @@ export function Reveal({ index = 0, as: Tag = 'div', className, style, children 
   }
 
   const calm = motion === 'calm'
-  const delay = (0.08 + Math.min(index, MAX_STAGGER_INDEX) * (calm ? 0.066 : 0.11)).toFixed(2)
+  const delay = 0.08 + Math.min(index, MAX_STAGGER_INDEX) * (calm ? 0.066 : 0.11)
   const revealStyle = {
     ...style,
-    '--reveal-delay': `${delay}s`,
+    '--reveal-delay': `${delay.toFixed(2)}s`,
     '--reveal-distance': calm ? '14px' : '28px',
     '--reveal-duration': calm ? '0.4s' : '0.65s',
   } as CSSProperties
 
   return (
     <Tag className={className ? `reveal ${className}` : 'reveal'} style={revealStyle}>
-      {children}
+      <RevealDelay value={delay * 1000}>{children}</RevealDelay>
     </Tag>
   )
 }

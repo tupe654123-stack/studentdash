@@ -3,9 +3,9 @@ import { useAppData } from '../../data/store'
 import { examDaysLeft, pastExams, upcomingExams } from '../../domain/exams'
 import { parseLocalDate } from '../../domain/time'
 import type { Course, Exam } from '../../domain/types'
-import { useCountUp } from '../../hooks/useCountUp'
 import { useNow } from '../../hooks/useNow'
 import { AddButton, CalmList, CalmPage, CalmRow } from '../../ui/CalmPage/CalmPage'
+import { CountUp } from '../../ui/CountUp/CountUp'
 import { DaysLeft } from '../../ui/DaysLeft/DaysLeft'
 import { formatDateHeading, formatDaysLeft } from '../../ui/format'
 import { Reveal } from '../../ui/Reveal/Reveal'
@@ -28,7 +28,6 @@ interface NextExamProps {
 function NextExam({ exam, course, now, onPress }: NextExamProps) {
   const days = examDaysLeft(exam, now)
   const asNumber = days >= 2
-  const counted = useCountUp(asNumber ? days : 0, { ms: 1100, delayMs: 250 })
   return (
     <button type="button" className={styles.next} onClick={onPress}>
       <Reveal as="span" index={1} className={styles.kicker}>
@@ -36,7 +35,7 @@ function NextExam({ exam, course, now, onPress }: NextExamProps) {
       </Reveal>
       <Reveal as="span" index={2} className={styles.days}>
         <span className={styles.number} data-urgent={days <= URGENT_DAYS}>
-          {asNumber ? <bdi className="mono">{counted}</bdi> : formatDaysLeft(days)}
+          {asNumber ? <bdi className="mono"><CountUp value={days} /></bdi> : formatDaysLeft(days)}
         </span>
         {asNumber && <span className={styles.unit}>ימים</span>}
       </Reveal>
