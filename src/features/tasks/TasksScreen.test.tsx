@@ -70,7 +70,7 @@ describe('TasksScreen', () => {
     act(() => vi.advanceTimersByTime(LINGER_MS))
     expect(items()).toHaveLength(1)
     expect(items()[0]).toHaveTextContent('מטלה B')
-    expect(screen.getByRole('button', { name: /^הוגשו · 1/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^מטלה אחת הוגשה/ })).toBeInTheDocument()
     vi.useRealTimers()
   })
 
@@ -93,7 +93,7 @@ describe('TasksScreen', () => {
     expect(rows).toHaveLength(3)
     expect(screen.queryByText('מטלה C')).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /^הוגשו · 1/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^מטלה אחת הוגשה/ }))
     expect(within(screen.getByRole('list', { name: 'מטלות שהוגשו' })).getByText('מטלה C')).toBeInTheDocument()
   })
 
@@ -159,14 +159,39 @@ describe('marks that can be trusted', () => {
     vi.useRealTimers()
   })
 
-  it('shows the deadline of a submitted assignment, and how many are not due yet', () => {
+  it('shows the deadline of a submitted assignment once the list is opened', () => {
     renderTasks([task('a', '2026-11-10T09:00:00', { done: true }), task('b', '2026-11-20T09:00:00', { done: true })])
-    fireEvent.click(screen.getByRole('button', { name: /הוגשו · 2 · 1 שמועדן עוד לא עבר/ }))
+    fireEvent.click(screen.getByRole('button', { name: '2 מטלות הוגשו' }))
     expect(screen.getByRole('list', { name: 'מטלות שהוגשו' })).toHaveTextContent('להגשה עד 20.11')
   })
 
   it('leaves an assignment open when the college calendar shows a submission, and says it', () => {
     renderTasks([task('a', '2026-11-20T09:00:00', { college: 'submitted' })])
     expect(items()[0]).toHaveTextContent('לפי יומן המכללה כבר הוגשה')
+  })
+})
+
+describe('personal events', () => {
+  const event = (date: string, title: string) => ({ id: `${title}-${date}`, title, date, start: '08:00', end: '18:00' })
+  const show = (personalEvents: ReturnType<typeof event>[]) =>
+    renderScreen(<TasksScreen />, { now, storage: storageWith((data) => ({ ...data, personalEvents })) })
+  const list = () => within(screen.getByRole('list', { name: 'אירועים אישיים' }))
+
+  it('shows an event that repeats day after day as one line, and opens each of its days', async () => {
+    show([event('2026-11-22', 'שבוע פתיחה'), event('2026-11-23', 'שבוע פתיחה'), event('2026-11-24', 'שבוע פתיחה')])
+    expect(list().getAllByRole('listitem')).toHaveLength(1)
+    expect(list().getByRole('listitem')).toHaveTextContent('22 עד 24 בנובמבר')
+    await userEvent.click(list().getByRole('button'))
+    await userEvent.click(screen.getByRole('button', { name: 'יום שני, 23 בנובמבר' }))
+    expect(screen.getByLabelText('תאריך')).toHaveValue('2026-11-23')
+  })
+
+  it('shows the nearest three; later and past ones are counted and open on a press', async () => {
+    show([event('2026-11-10', 'עבר'), ...['20', '22', '24', '26'].map((day) => event(`2026-11-${day}`, `אירוע ${day}`))])
+    expect(list().getAllByRole('listitem')).toHaveLength(3)
+    expect(list().queryByText('עבר')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'עוד 2 אירועים' }))
+    expect(list().getAllByRole('listitem')).toHaveLength(5)
+    expect(list().getAllByRole('listitem')[4]).toHaveTextContent('לפני 6 ימים')
   })
 })

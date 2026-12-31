@@ -39,15 +39,16 @@ describe('TodayScreen', () => {
     expect(screen.getByRole('region', { name: 'השיעור הבא' })).toHaveTextContent('12:00')
   })
 
-  it('after the last class of the day: hero shows the next day with a class, list says none left', () => {
+  it('after the last class of the day: hero and list move on to the next day with a class', () => {
     renderScreen(<TodayScreen />, { now: d(2026, 11, 16, 15, 0) })
     expect(screen.getByRole('region', { name: 'השיעור הבא' })).toHaveTextContent('יום רביעי')
-    expect(screen.getByText('אין עוד שיעורים היום')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'שיעורים, יום רביעי' })).getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByText('שיעור אחד')).toBeInTheDocument()
   })
 
-  it('on a Friday: says there are no classes today and shows next Monday, no crash', () => {
+  it('on a Friday: shows the whole of next Monday, no crash', () => {
     renderScreen(<TodayScreen />, { now: d(2026, 11, 20, 10, 0) })
-    expect(screen.getByText('אין שיעורים היום')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'שיעורים, יום שני' })).getAllByRole('listitem')).toHaveLength(2)
     expect(screen.getByRole('region', { name: 'השיעור הבא' })).toHaveTextContent('יום שני')
   })
 
@@ -71,6 +72,7 @@ describe('TodayScreen', () => {
   it('shows an empty hero when the semester has no classes left', () => {
     renderScreen(<TodayScreen />, { now: d(2027, 2, 1, 8, 0) })
     expect(screen.getByRole('region', { name: 'השיעור הבא' })).toHaveTextContent('אין שיעורים קרובים')
+    expect(screen.getByText('אין שיעורים היום')).toBeInTheDocument()
   })
 
   it('shows the nearest deadline with its course and days left', () => {
@@ -91,7 +93,7 @@ describe('TodayScreen', () => {
 
     act(() => vi.advanceTimersByTime(LINGER_MS))
     expect(screen.queryByRole('link', { name: /תרגיל 1/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /המבחן הקרוב/ })).toHaveAttribute('href', '/exams')
+    expect(screen.getByRole('link', { name: /מבחן מבני נתונים/ })).toHaveAttribute('href', '/exams')
     vi.useRealTimers()
   })
 

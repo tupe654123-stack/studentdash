@@ -6,7 +6,7 @@ import { dueDate, URGENT_DAYS } from '../../domain/assignments'
 import { meetingsForDate, nextClass } from '../../domain/schedule'
 import { atTime, calendarDaysBetween, minutesUntil, parseLocalDate, startOfDay } from '../../domain/time'
 import type { ClassMeeting, Course } from '../../domain/types'
-import { nearestUpcoming } from '../../domain/upcoming'
+import { comingUp, type Upcoming } from '../../domain/upcoming'
 import { formatDateHeading, formatMinutes, weekdayName } from '../../ui/format'
 
 export interface TodayRow {
@@ -14,12 +14,16 @@ export interface TodayRow {
   course: Course
 }
 
-export interface UpcomingStrip {
+/** One line under "coming up" on the home screen. */
+export interface ComingItem {
   kind: 'exam' | 'assignment'
   /** The id of the exam or the assignment. */
   id: string
   title: string
-  courseName: string
+  /** The quiet line under the title: the course of an assignment, the date of an exam. */
+  sub: string
+  /** Marked as submitted a moment ago. */
+  done: boolean
   color: string
   /** Due today or tomorrow. */
   urgent: boolean
@@ -37,17 +41,24 @@ export interface TodayView {
   rows: TodayRow[]
   /** `minutesAway` is set when the class is later today (the screen counts it up); otherwise null. */
   next: { meeting: ClassMeeting; course: Course; whenLabel: string; minutesAway: number | null } | null
-  upcoming: UpcomingStrip | null
+  /** The whole day of the next class, when today has no classes left. */
+  nextDay: { title: string; rows: TodayRow[] } | null
 }
 
-/** "בעוד 42 דקות" today, "מחר" tomorrow, the weekday within a week, and the full date beyond that. */
+/** "בעוד 42 דקות" today, otherwise the name of the day. */
 function describeWhen(startsAt: Date, now: Date): string {
   const days = calendarDaysBetween(now, startsAt)
   if (days === 0) return `בעוד ${formatMinutes(minutesUntil(startsAt, now))}`
+  return describeDay(startsAt, now)
+}
+
+/** The name of a coming day: "מחר", the weekday within a week, and the full date beyond that. */
+function describeDay(day: Date, now: Date): string {
+  const days = calendarDaysBetween(now, day)
   if (days === 1) return 'מחר'
   // A class weeks away (before the semester starts) must not be described by weekday alone.
-  if (days >= 7) return formatDateHeading(startsAt)
-  return weekdayName(startsAt)
+  if (days >= 7) return formatDateHeading(day)
+  return weekdayName(day)
 }
 
 export function useToday(): TodayView {
@@ -56,12 +67,11 @@ export function useToday(): TodayView {
   const courseById = new Map(data.courses.map((course) => [course.id, course]))
 
   const classesToday = meetingsForDate(data, now)
-  const rows = classesToday
-    .filter((meeting) => atTime(startOfDay(now), meeting.end) > now)
-    .flatMap((meeting) => {
-      const course = courseById.get(meeting.courseId)
-      return course ? [{ meeting, course }] : []
-    })
+  const withCourse = (meeting: ClassMeeting): TodayRow[] => {
+    const course = courseById.get(meeting.courseId)
+    return course ? [{ meeting, course }] : []
+  }
+  const rows = classesToday.filter((meeting) => atTime(startOfDay(now), meeting.end) > now).flatMap(withCourse)
 
   const nextResult = nextClass(data, now)
   const nextCourse = nextResult ? courseById.get(nextResult.meeting.courseId) : undefined
@@ -80,46 +90,40 @@ export function useToday(): TodayView {
     classesToday: classesToday.length,
     rows,
     next,
-    upcoming: buildStrip(data, courseById, now),
+    nextDay:
+      rows.length === 0 && nextResult
+        ? { title: describeDay(nextResult.startsAt, now), rows: meetingsForDate(data, nextResult.startsAt).flatMap(withCourse) }
+        : null,
   }
 }
 
-function buildStrip(
-  data: Parameters<typeof nearestUpcoming>[0],
-  courseById: Map<string, Course>,
-  now: Date,
-): UpcomingStrip | null {
-  const nearest = nearestUpcoming(data, now)
-  if (!nearest) return null
+/** What is coming up, for the home screen. `held`: assignments marked a moment ago, which keep their place. */
+export function useComingUp(held: readonly string[]): ComingItem[] {
+  const { data } = useAppData()
+  const now = useNow()
+  return comingUp(data, now, held).flatMap((item) => {
+    const course = data.courses.find(({ id }) => id === (item.kind === 'exam' ? item.exam : item.assignment).courseId)
+    return course ? [describeItem(item, course, now)] : []
+  })
+}
 
-  if (nearest.kind === 'exam') {
-    const course = courseById.get(nearest.exam.courseId)
-    if (!course) return null
-    const at = atTime(parseLocalDate(nearest.exam.date), nearest.exam.start ?? '00:00')
-    const days = calendarDaysBetween(now, at)
+function describeItem(item: Upcoming, course: Course, now: Date): ComingItem {
+  if (item.kind === 'exam') {
+    const day = parseLocalDate(item.exam.date)
+    const days = calendarDaysBetween(now, day)
     return {
       kind: 'exam',
-      id: nearest.exam.id,
+      id: item.exam.id,
       title: `מבחן ${course.name}`,
-      courseName: course.name,
+      sub: formatDateHeading(day),
+      done: false,
       color: course.color,
       urgent: days <= URGENT_DAYS,
       days,
       to: '/exams',
     }
   }
-
-  const course = courseById.get(nearest.assignment.courseId)
-  if (!course) return null
-  const days = calendarDaysBetween(now, dueDate(nearest.assignment))
-  return {
-    kind: 'assignment',
-    id: nearest.assignment.id,
-    title: nearest.assignment.title,
-    courseName: course.name,
-    color: course.color,
-    urgent: days <= URGENT_DAYS,
-    days,
-    to: '/tasks',
-  }
+  const { id, title, done } = item.assignment
+  const days = calendarDaysBetween(now, dueDate(item.assignment))
+  return { kind: 'assignment', id, title, sub: course.name, done, color: course.color, urgent: days <= URGENT_DAYS, days, to: '/tasks' }
 }

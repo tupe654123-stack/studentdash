@@ -3,22 +3,21 @@ import { assignmentFilename, shareOrDownload } from '../../data/backup'
 import { useAppData } from '../../data/store'
 import { dueDate, sortAssignments } from '../../domain/assignments'
 import { buildAssignmentIcs } from '../../domain/calendar'
-import { parseLocalDate } from '../../domain/time'
-import type { Assignment, Course, PersonalEvent } from '../../domain/types'
+import type { Assignment, Course } from '../../domain/types'
 import { useLinger } from '../../hooks/useLinger'
 import { useNow } from '../../hooks/useNow'
 import { useTermView } from '../../hooks/useTermView'
 import { ActionDialog } from '../../ui/ActionDialog/ActionDialog'
 import { AddButton, CalmPage, CalmTitle } from '../../ui/CalmPage/CalmPage'
-import { formatDateHeading } from '../../ui/format'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
 import { UndoNotice } from '../../ui/UndoNotice/UndoNotice'
 import { useUndo } from '../../ui/UndoNotice/useUndo'
+import { Chevron } from '../../ui/Chevron/Chevron'
 import { AssignmentForm } from './AssignmentForm'
 import { PersonalEventForm } from './PersonalEventForm'
 import { describeDue } from './describeDue'
+import { PersonalEvents } from './PersonalEvents'
 import { TaskRow } from './TaskRow'
-import row from './TaskRow.module.css'
 import styles from './TasksScreen.module.css'
 
 const dayAndMonth = (date: Date): string => `${date.getDate()}.${date.getMonth() + 1}`
@@ -32,11 +31,6 @@ function summary(total: number, open: number): string {
 interface TasksScreenProps {
   /** How a calendar file is handed to the user (share sheet or download). Tests pass a spy. */
   download?: (filename: string, text: string) => void | Promise<void>
-}
-
-/** Soonest first: by date, then by start time (events without a time come first on their day). */
-function sortEvents(events: PersonalEvent[]): PersonalEvent[] {
-  return [...events].sort((a, b) => a.date.localeCompare(b.date) || (a.start ?? '').localeCompare(b.start ?? ''))
 }
 
 /**
@@ -116,7 +110,6 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
     ...laterTerms.map((term) => ({ title: label(term), heading: true, rows: openRows.filter(({ assignment }) => termOfAssignment(assignment) === term) })),
   ].filter((list) => list.rows.length > 0)
   const submittedRows = rows.filter(({ assignment }) => assignment.done && !held.includes(assignment.id))
-  const stillAhead = submittedRows.filter(({ assignment }) => dueDate(assignment) > now).length
   const toggle = (assignment: Assignment): void => {
     if (locked) return
     dispatch({ type: 'toggleAssignment', id: assignment.id })
@@ -128,7 +121,6 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
       offer(assignment)
     }
   }
-  const events = sortEvents(data.personalEvents)
   const editedAssignment = opened?.kind === 'assignment' ? data.assignments.find((a) => a.id === opened.id) : undefined
   const chosen = opened?.kind === 'actions' ? rows.find(({ assignment }) => assignment.id === opened.id) : undefined
   const editedEvent = opened?.kind === 'event' ? data.personalEvents.find((e) => e.id === opened.id) : undefined
@@ -164,11 +156,8 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
       {submittedRows.length > 0 && (
         <>
           <button type="button" className={styles.fold} aria-expanded={showSubmitted} onClick={() => setShowSubmitted(!showSubmitted)}>
-            <span>
-              הוגשו · {submittedRows.length}
-              {stillAhead > 0 && ` · ${stillAhead} שמועדן עוד לא עבר`}
-            </span>
-            <span>{showSubmitted ? 'הסתרה' : 'הצגה'}</span>
+            <span>{submittedRows.length === 1 ? 'מטלה אחת הוגשה' : `${submittedRows.length} מטלות הוגשו`}</span>
+            <Chevron open={showSubmitted} />
           </button>
           {showSubmitted && (
             <ul className={styles.submitted} aria-label="מטלות שהוגשו">
@@ -188,36 +177,7 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
         </>
       )}
 
-      {events.length > 0 && (
-        <section className={styles.events} aria-labelledby="events-title">
-          <h2 id="events-title" className={styles.sectionTitle}>
-            אירועים אישיים
-          </h2>
-          <ul className={styles.eventList} aria-label="אירועים אישיים">
-            {events.map((event) => (
-              <li key={event.id}>
-                <button type="button" className={row.open} onClick={() => setOpened({ kind: 'event', id: event.id })}>
-                  <span className={row.text}>
-                    <span className={row.title}>{event.title}</span>
-                    <span className={row.sub}>{formatDateHeading(parseLocalDate(event.date))}</span>
-                    {event.note && <span className={row.sub}>{event.note}</span>}
-                  </span>
-                  <span className={row.due}>
-                    {event.start ? (
-                      <bdi className="mono">
-                        {event.start}
-                        {event.end && `-${event.end}`}
-                      </bdi>
-                    ) : (
-                      'כל היום'
-                    )}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <PersonalEvents events={data.personalEvents} now={now} onEdit={(id) => setOpened({ kind: 'event', id })} />
       <SampleBadge />
       {marked && (
         <UndoNotice

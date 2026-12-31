@@ -3,6 +3,7 @@
 
 const WEEKDAY = new Intl.DateTimeFormat('he-IL', { weekday: 'long' })
 const DATE_HEADING = new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })
+const DAY_MONTH = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long' })
 
 /** 1 -> "דקה", 42 -> "42 דקות", 125 -> "שעתיים ו-5 דקות". */
 export function formatMinutes(minutes: number): string {
@@ -41,4 +42,10 @@ export function weekdayNameByIndex(weekday: number): string {
 /** "יום שני, 16 בנובמבר" */
 export function formatDateHeading(date: Date): string {
   return DATE_HEADING.format(date)
+}
+
+/** "7 עד 12 במרץ", or "29 בינואר עד 2 בפברואר" when the months differ. */
+export function formatDateRange(from: Date, to: Date): string {
+  const sameMonth = from.getMonth() === to.getMonth() && from.getFullYear() === to.getFullYear()
+  return `${sameMonth ? from.getDate() : DAY_MONTH.format(from)} עד ${DAY_MONTH.format(to)}`
 }

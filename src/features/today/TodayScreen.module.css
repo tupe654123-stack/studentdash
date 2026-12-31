@@ -1,6 +1,6 @@
 /*
   Today screen on a phone, in the calm look (docs/DESIGN.md section 11): everything lies directly on the page and
-  scrolls with it. One thin line on the whole screen, above the nearest deadline.
+  scrolls with it. One thin line on the whole screen, above what is coming up.
   The rows (.times, .rowText, ...) are shared with the tablet dashboard through TodayParts.tsx.
 */
 .screen {
@@ -88,6 +88,7 @@
   flex-direction: column;
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 
 .empty {
@@ -146,74 +147,24 @@
   color: var(--muted);
 }
 
-/* ---- Nearest deadline ---- */
-.strip {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 64px;
+/* ---- Coming up: rows from tasks/TaskRow.module.css ---- */
+.coming {
   margin-top: 14px;
-  padding-top: 8px;
+  padding-top: 22px;
   border-top: 1px solid var(--calm-line);
 }
 
-.stripBar {
-  flex: none;
-  align-self: stretch;
-  width: 3px;
-  margin-block: 10px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--c) 50%, var(--muted));
-}
-
-.stripLink {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  min-height: 56px;
-  color: inherit;
+.comingLink {
   text-decoration: none;
 }
 
-.stripLink:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: var(--radius-small);
-}
-
-.stripText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.stripTitle {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-  transition: color 0.3s;
-}
-
-.stripKicker {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.stripDays {
+/* Stands where the ring of an assignment is, so the titles line up. */
+.examMark {
   flex: none;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.stripDays[data-urgent='true'] {
-  font-weight: 600;
-  color: var(--calm-urgent);
-}
-
-.stripLink[data-done='true'] .stripTitle,
-.stripLink[data-done='true'] .stripDays {
-  color: var(--muted);
+  align-self: stretch;
+  width: 3px;
+  margin-block: 12px;
+  margin-inline: 10.5px 14.5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--c) 50%, var(--muted));
 }
