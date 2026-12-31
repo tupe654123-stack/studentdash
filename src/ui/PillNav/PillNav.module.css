@@ -186,9 +186,75 @@
   animation: none;
 }
 
-.nav[data-quiet='true'] .item[aria-current='page'] {
-  background: var(--calm-on);
+.nav[data-quiet='true'] .item {
+  background: none;
+}
+
+.nav[data-quiet='true'] .item[data-lit='true'] {
   color: var(--ink);
+}
+
+/*
+  FLOW: one light behind all the items, cut to the current one. --nav-start and --nav-end say how many items are cut
+  away on each side (they are numbers declared in tokens.css, so they can move). The edge in front is quick, the edge
+  behind is slow and lands with a small bounce, so the light stretches between the icons and pulls itself together.
+  While it is stretched it is also thinner, like a drop.
+*/
+.flow {
+  --step: calc((100% + 4px) / 4); /* one item and the gap after it */
+  --thin: calc(max(0, 3 - var(--nav-start) - var(--nav-end)) * 5px);
+  --front: 0.34s cubic-bezier(0.35, 0.2, 0.25, 1);
+  --back: 0.62s cubic-bezier(0.55, 0.1, 0.35, 1.25);
+  position: absolute;
+  inset: 6px;
+  background: var(--calm-on);
+  /* top, right, bottom, left. The first item is on the right (Hebrew). */
+  clip-path: inset(var(--thin) calc(var(--step) * var(--nav-start)) var(--thin) calc(var(--step) * var(--nav-end)) round var(--radius-item));
+  transition:
+    --nav-end var(--front),
+    --nav-start var(--back),
+    opacity 0.25s;
+}
+
+.flow[data-toward='start'] {
+  transition:
+    --nav-start var(--front),
+    --nav-end var(--back),
+    opacity 0.25s;
+}
+
+.flow[data-lit='false'] {
+  opacity: 0;
+}
+
+/* The icon hops when the light reaches it. There is no orb here, so no glow and no wait for its dots. */
+.nav[data-quiet='true'] .item[data-splash='true'] svg {
+  animation: iconHop 0.5s 0.2s both;
+}
+
+.nav[data-quiet='true'] .item[data-splash='true']::before {
+  content: none;
+}
+
+@keyframes iconHop {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  40% {
+    transform: translateY(-7px) scale(1.1);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  75% {
+    transform: translateY(1px) scale(1.06, 0.92);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+:root[data-motion='calm'] .nav[data-quiet='true'] .item[data-splash='true'] svg {
+  animation: none;
 }
 
 .item:focus-visible {
@@ -203,7 +269,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .item {
+  .item,
+  .flow {
     transition: none;
   }
 

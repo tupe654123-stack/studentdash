@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
-import { NavLink } from 'react-router'
+import { NavLink, useLocation } from 'react-router'
 import { useActivity } from '../../hooks/useActivity'
 import { POUR_ARRIVE_SECONDS, POUR_TOTAL_SECONDS } from '../orb/orbPour'
 import { firePour } from '../orb/pourBus'
@@ -10,6 +10,8 @@ interface NavItem {
   label: string
   /** Match the path exactly (needed for "/", which is a prefix of every route). */
   end?: boolean
+  /** Screens without an item of their own, reached from this one. */
+  leadsTo?: string[]
   icon: ReactNode
 }
 
@@ -41,6 +43,7 @@ const ITEMS: NavItem[] = [
   {
     to: '/courses',
     label: 'קורסים',
+    leadsTo: ['/timetable', '/changes'],
     icon: (
       <svg {...iconProps}>
         <rect x="3" y="6" width="18" height="12" rx="3" />
@@ -70,9 +73,26 @@ const ITEMS: NavItem[] = [
   },
 ]
 
+/** The place of the lit item, or -1 on a screen that belongs to none of them (settings). */
+function litIndex(pathname: string): number {
+  return ITEMS.findIndex(({ to, end, leadsTo = [] }) => [to, ...leadsTo].some((path) => pathname === path || (!end && pathname.startsWith(`${path}/`))))
+}
+
+/**
+ * The light behind the current item on calm screens. It flows to the next one like a drop: the front edge hurries
+ * ahead, the back edge follows. The two edges are CSS transitions, see "FLOW" in the stylesheet.
+ */
+function Flow({ lit }: { lit: number }) {
+  const [flow, setFlow] = useState({ at: Math.max(lit, 0), toward: 'end' })
+  if (lit >= 0 && lit !== flow.at) setFlow({ at: lit, toward: lit > flow.at ? 'end' : 'start' })
+  const edges = { '--nav-start': flow.at, '--nav-end': ITEMS.length - 1 - flow.at } as CSSProperties
+  return <span className={styles.flow} data-flow data-toward={flow.toward} data-lit={lit >= 0} style={edges} aria-hidden="true" />
+}
+
 /** The floating pill at the bottom of the screen. `quiet` (calm screens) is a flat pill without the border light. */
 export function PillNav({ quiet = false }: { quiet?: boolean }) {
   const { working } = useActivity()
+  const lit = litIndex(useLocation().pathname)
   const [splashTo, setSplashTo] = useState<string | null>(null)
   const splashTimer = useRef<number | undefined>(undefined)
 
@@ -97,7 +117,9 @@ export function PillNav({ quiet = false }: { quiet?: boolean }) {
       style={{ '--pour-arrive': `${POUR_ARRIVE_SECONDS}s` } as CSSProperties}
     >
       <div className={styles.pill}>
-        {!quiet && (
+        {quiet ? (
+          <Flow lit={lit} />
+        ) : (
           <>
             <span data-beam="glow" className={styles.beamGlow} aria-hidden="true">
               <span className={styles.beamGlowRing} />
@@ -105,13 +127,14 @@ export function PillNav({ quiet = false }: { quiet?: boolean }) {
             <span data-beam="line" className={styles.beamLine} aria-hidden="true" />
           </>
         )}
-        {ITEMS.map((item) => (
+        {ITEMS.map((item, index) => (
           <NavLink
             key={item.to}
             to={item.to}
             end={item.end}
             className={styles.item}
-            data-splash={!quiet && splashTo === item.to}
+            data-splash={splashTo === item.to}
+            data-lit={index === lit}
             onClick={(event) => onTap(event, item.to)}
           >
             {item.icon}
