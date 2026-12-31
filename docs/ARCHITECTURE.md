@@ -33,7 +33,7 @@ src/
                useActivity.tsx       "האפליקציה עובדת": רק הכדור הקטן והאור שמסביב לניווט מגיבים לזה
                useCountUp.ts         מספר שנספר מאפס עד הערך האמיתי
   features/    today/  courses/  changes/  tasks/  exams/  settings/   (מסך + css + בדיקות לכל אחד)
-  ui/          PillNav/  Sheet/  Countdown/  CourseCard/  ListRow/  ScreenHeader/  SampleBadge/
+  ui/          PillNav/  Sheet/  Countdown/  CalmPage/  ActionDialog/  ListRow/  ScreenHeader/  SampleBadge/
                orb/ (מנוע הכדור: ThinkingOrb, orbMath, paintOrb, orbClock, orbTiming)
                OrbDock/ (הכדור הקטן מעל הניווט)  OrbBackdrop/ (הכדור הגדול והחלש ברקע)
                Reveal/ (הקפצה של פריטים "בנייה מאפס")  SaveFailedBanner/ (אזהרת "השמירה נכשלה")
@@ -63,7 +63,7 @@ data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמ�
 | אני רוצה... | לערוך |
 |---|---|
 | לשנות צבע או גודל גופן | `styles/tokens.css` |
-| להוסיף או להחליף רקע | `domain/backgrounds.ts` + שם בעברית ב-`features/settings/BackgroundCard.tsx`; איך הוא נראה: `ui/Backdrop/lookOf.ts` |
+| להוסיף או להחליף רקע | `domain/backgrounds.ts` + שם בעברית ב-`features/settings/BackgroundPicker.tsx`; איך הוא נראה: `ui/Backdrop/lookOf.ts` |
 | לשנות איך השמיים נראים (בהירות, צבע, מסלול השמש) | `ui/Backdrop/sky/computeSky.ts` (`LOOK` והקבועים שמתחתיו); הנצנוץ והנשימה ב-`Sky.module.css` |
 | לשנות את מהירות הכדור, את משך "העבודה", את אור הניווט, או כמה הכדור "פורח" ומתגלגל בזמן עבודה | `ui/orb/orbTiming.ts` (`ORB_TIMING` לזמנים, `ORB_SHAPE` לעוצמות; ו-`--sweep-seconds` ב-`tokens.css`) |
 | לשנות את הנפשת ה"שפיכה" אל האייקון (מהירות, קשת, פיזור) | `ui/orb/orbPour.ts` (`POUR_TIMING` והמתמטיקה של הנתיב) |
