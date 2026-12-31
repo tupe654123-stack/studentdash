@@ -29,9 +29,17 @@ function nextMeetingText(data: AppData, course: Course, now: Date) {
   }
   const next = nextClass(timetable, now)
   if (!next) return 'אין מפגשים קרובים'
+  // Weeks away (the other semester, or after a break): the date matters, and the room may still change.
+  if (calendarDaysBetween(now, next.startsAt) >= 7) {
+    return (
+      <>
+        {formatDateHeading(next.startsAt)}, <bdi>{next.meeting.start}</bdi>
+      </>
+    )
+  }
   return (
     <>
-      {calendarDaysBetween(now, next.startsAt) < 7 ? weekdayShort(next.startsAt) : formatDateHeading(next.startsAt)} <bdi>{next.meeting.start}</bdi>
+      {weekdayShort(next.startsAt)} <bdi>{next.meeting.start}</bdi>
       {next.meeting.room && (
         <>
           , כיתה <bdi>{next.meeting.room}</bdi>
