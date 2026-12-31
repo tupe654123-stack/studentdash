@@ -66,24 +66,33 @@ export function applyCollegeExams(
     working = emptied(data)
   }
   let exams = 0
-  const taken = new Set<string>()
   const seen = new Map<string, number>()
-  for (const item of [...found].sort((a, b) => a.date.localeCompare(b.date))) {
+  const items = [...found].sort((a, b) => a.date.localeCompare(b.date)).flatMap((item) => {
     const name = item.course ?? nameAtEnd(item.text, working.courses.map((course) => course.name))
-    if (name === undefined) continue
+    if (name === undefined) return []
     const slot = `${plain(name)}|${item.sitting}`
     const earlier = seen.get(slot) ?? 0
     seen.set(slot, earlier + 1)
     // Two exams of one sitting (two parts) are two exams.
-    const id = `e-cal-${hash(earlier === 0 ? slot : `${slot}|${earlier}`)}`
+    return [{ item, name, id: `e-cal-${hash(earlier === 0 ? slot : `${slot}|${earlier}`)}` }]
+  })
+  // An exam stands for one of the calendar only. Compared by whole id: an exam from elsewhere may also be called "e-cal-a".
+  const taken = new Set(items.map(({ id }) => id))
+  for (const { item, name, id } of items) {
     const moed = MOEDS[item.sitting]
     const byId = working.exams.find((exam) => exam.id === id)
     let courseId = byId?.courseId ?? knownCourse(working, name)
-    const free = working.exams.filter((exam) => exam.courseId === courseId && !taken.has(exam.id) && !exam.id.startsWith('e-cal-'))
-    const existing = byId ?? free.find((exam) => exam.date === item.date) ?? free.find((exam) => moed !== undefined && exam.moed === moed)
+    const free = working.exams.filter((exam) => exam.courseId === courseId && !taken.has(exam.id))
+    const sameDay = free.find((exam) => exam.date === item.date && (exam.moed === undefined || exam.moed === moed))
+    if (byId && sameDay) {
+      // An earlier version added a copy next to the student's own exam. The student's one stays.
+      working = { ...working, exams: working.exams.filter((exam) => exam !== byId) }
+      exams += 1
+    }
+    const existing = sameDay ?? byId ?? free.find((exam) => exam.date === item.date) ?? free.find((exam) => moed !== undefined && exam.moed === moed)
     if (existing) {
       taken.add(existing.id)
-      const next = updated(existing, item, moed)
+      const next = updated(existing, item, moed, existing.id === id)
       if (JSON.stringify(next) === JSON.stringify(existing) || checkExam(working, next, { editing: true }).length > 0) continue
       working = { ...working, exams: working.exams.map((exam) => (exam === existing ? next : exam)) }
       exams += 1
@@ -104,10 +113,11 @@ export function applyCollegeExams(
   return { data: working, exams }
 }
 
-function updated(exam: Exam, item: CollegeExam, moed: Exam['moed']): Exam {
+/** `own` = the exam came from the calendar, so its hour follows the calendar too. */
+function updated(exam: Exam, item: CollegeExam, moed: Exam['moed'], own: boolean): Exam {
   const moved = exam.date !== item.date
   const next: Exam = { ...exam, date: item.date }
-  if (item.start && (moved || exam.start === undefined || exam.id.startsWith('e-cal-'))) next.start = item.start
+  if (item.start && (moved || exam.start === undefined || own)) next.start = item.start
   if (item.room ? item.room !== exam.room : moved) {
     // The building belongs to the old room.
     delete next.room
