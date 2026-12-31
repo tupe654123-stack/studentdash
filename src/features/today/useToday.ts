@@ -2,12 +2,12 @@
 // Nothing here is stored: it is recomputed each time `now` or the data changes.
 import { useAppData } from '../../data/store'
 import { useNow } from '../../hooks/useNow'
-import { dueDate } from '../../domain/assignments'
+import { dueDate, URGENT_DAYS } from '../../domain/assignments'
 import { meetingsForDate, nextClass } from '../../domain/schedule'
 import { atTime, calendarDaysBetween, minutesUntil, parseLocalDate, startOfDay } from '../../domain/time'
 import type { ClassMeeting, Course } from '../../domain/types'
 import { nearestUpcoming } from '../../domain/upcoming'
-import { formatDateHeading, formatDaysLeft, formatMinutes, weekdayName } from '../../ui/format'
+import { formatDateHeading, formatMinutes, weekdayName } from '../../ui/format'
 
 export interface TodayRow {
   meeting: ClassMeeting
@@ -16,11 +16,15 @@ export interface TodayRow {
 
 export interface UpcomingStrip {
   kind: 'exam' | 'assignment'
+  /** The id of the exam or the assignment. */
+  id: string
   title: string
-  courseCode: string
+  courseName: string
   color: string
+  /** Due today or tomorrow. */
+  urgent: boolean
   /** "בעוד 7 ימים", "מחר", ... */
-  daysLabel: string
+  days: number
   /** Where tapping the strip goes. */
   to: '/exams' | '/tasks'
 }
@@ -92,24 +96,30 @@ function buildStrip(
     const course = courseById.get(nearest.exam.courseId)
     if (!course) return null
     const at = atTime(parseLocalDate(nearest.exam.date), nearest.exam.start ?? '00:00')
+    const days = calendarDaysBetween(now, at)
     return {
       kind: 'exam',
+      id: nearest.exam.id,
       title: `מבחן ${course.name}`,
-      courseCode: course.code,
+      courseName: course.name,
       color: course.color,
-      daysLabel: formatDaysLeft(calendarDaysBetween(now, at)),
+      urgent: days <= URGENT_DAYS,
+      days,
       to: '/exams',
     }
   }
 
   const course = courseById.get(nearest.assignment.courseId)
   if (!course) return null
+  const days = calendarDaysBetween(now, dueDate(nearest.assignment))
   return {
     kind: 'assignment',
+    id: nearest.assignment.id,
     title: nearest.assignment.title,
-    courseCode: course.code,
+    courseName: course.name,
     color: course.color,
-    daysLabel: formatDaysLeft(calendarDaysBetween(now, dueDate(nearest.assignment))),
+    urgent: days <= URGENT_DAYS,
+    days,
     to: '/tasks',
   }
 }

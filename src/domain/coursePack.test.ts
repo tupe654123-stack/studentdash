@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCoursePack, MAX_PACK_BYTES, parseCoursePack } from './coursePack'
+import { buildCoursePack, MAX_PACK_BYTES, packTitle, parseCoursePack } from './coursePack'
 import { ASSIGNMENTS, COURSES, EXAMS, MEETINGS, SEMESTER } from './fixtures'
 import type { AppData } from './types'
 
@@ -7,7 +7,7 @@ const META = { institution: 'המכללה', track: 'מדעי המחשב', year: 
 
 const DATA: AppData = {
   schemaVersion: 2,
-  preferences: { mode: 'auto', palette: 'mint', motion: 'full' },
+  preferences: { mode: 'auto', background: 'sky', motion: 'full' },
   isSample: false,
   semester: SEMESTER,
   courses: COURSES,
@@ -21,7 +21,7 @@ const DATA: AppData = {
 }
 
 function validPack(): Record<string, unknown> {
-  return JSON.parse(JSON.stringify(buildCoursePack(DATA, META, ['ds', 'la'])))
+  return JSON.parse(JSON.stringify(buildCoursePack(DATA, META, ['ds', 'la'], DATA.breaks)))
 }
 
 function errorsOf(raw: unknown): string[] {
@@ -30,8 +30,8 @@ function errorsOf(raw: unknown): string[] {
 }
 
 describe('buildCoursePack', () => {
-  it('holds only the chosen courses with their classes and exams, the semester and the breaks', () => {
-    const pack = buildCoursePack(DATA, META, ['ds', 'la'])
+  it('holds only the chosen courses with their classes and exams, the semester and the chosen breaks', () => {
+    const pack = buildCoursePack(DATA, META, ['ds', 'la'], DATA.breaks)
     expect(pack.courses.map((course) => course.name)).toEqual([COURSES[0]!.name, COURSES[1]!.name])
     expect(pack.meetings).toHaveLength(2)
     expect(pack.exams).toHaveLength(1)
@@ -46,6 +46,42 @@ describe('buildCoursePack', () => {
     expect(text).not.toContain('ארוחת ערב')
   })
 
+  it('leaves out breaks that were not chosen: their label is free text', () => {
+    const data: AppData = { ...DATA, breaks: [...DATA.breaks, { from: '2026-12-20', to: '2026-12-22', label: 'ניתוח' }] }
+    expect(JSON.stringify(buildCoursePack(data, META, ['ds'], DATA.breaks))).not.toContain('ניתוח')
+    expect(buildCoursePack(data, META, ['ds']).breaks).toEqual([])
+  })
+
+  it('copies only known fields, so nothing added to the data later is shared by accident', () => {
+    const secret = { note: 'סודי' }
+    const data = {
+      ...DATA,
+      semester: { ...DATA.semester, ...secret },
+      courses: DATA.courses.map((item) => ({ ...item, ...secret })),
+      meetings: DATA.meetings.map((item) => ({ ...item, ...secret })),
+      exams: DATA.exams.map((item) => ({ ...item, ...secret })),
+    } as AppData
+    const breaks = DATA.breaks.map((item) => ({ ...item, ...secret }))
+    const meta = { ...META, ...secret }
+    expect(JSON.stringify(buildCoursePack(data, meta, ['ds', 'la', 'os'], breaks))).not.toContain('סודי')
+  })
+
+  it('keeps the key of a course the same whichever courses are shared with it, also for Hebrew codes', () => {
+    const data: AppData = { ...DATA, courses: [{ ...COURSES[0]!, id: 'c1', code: 'מנ' }, { ...COURSES[1]!, id: 'c2', code: 'אל' }], meetings: [], exams: [] }
+    const both = buildCoursePack(data, META, ['c1', 'c2']).courses.map((course) => course.key)
+    expect(buildCoursePack(data, META, ['c2']).courses[0]!.key).toBe(both[1])
+    const without = { ...data, courses: data.courses.slice(1) }
+    expect(buildCoursePack(without, META, ['c2']).courses[0]!.key).toBe(both[1])
+  })
+
+  it('gives a course that came from a pack its original key, and an unusual id a valid one', () => {
+    const data: AppData = { ...DATA, courses: [{ ...COURSES[0]!, id: 'p1abc2d-ds' }, { ...COURSES[1]!, id: 'Algebra 1' }, { ...COURSES[2]!, id: 'ds' }], meetings: [], exams: [] }
+    const pack = buildCoursePack(data, META, data.courses.map((course) => course.id))
+    expect(pack.courses[0]!.key).toBe('ds')
+    expect(new Set(pack.courses.map((course) => course.key)).size).toBe(3)
+    expect(parseCoursePack(pack).ok).toBe(true)
+  })
+
   it('gives every course a short plain key that its classes and exams point to', () => {
     const pack = buildCoursePack(DATA, META, ['ds', 'la'])
     expect(pack.courses.map((course) => course.key)).toEqual(['ds', 'la'])
@@ -56,6 +92,12 @@ describe('buildCoursePack', () => {
   it('produces a pack that its own checker accepts', () => {
     const result = parseCoursePack(JSON.parse(JSON.stringify(buildCoursePack(DATA, META, ['ds', 'la', 'os']))))
     expect(result.ok).toBe(true)
+  })
+})
+
+describe('packTitle', () => {
+  it('names the track, the year and the term', () => {
+    expect(packTitle({ track: 'מדעי המחשב', year: 2, term: 'a' })).toBe('מדעי המחשב, שנה ב׳, סמסטר א׳')
   })
 })
 

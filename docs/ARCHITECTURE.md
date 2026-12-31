@@ -22,27 +22,28 @@ styles/     צבעים, גדלים ותנועות (לצד כולם)
 ```
 src/
   domain/      types.ts  time.ts  schedule.ts  exams.ts  assignments.ts  upcoming.ts
-               preferences.ts (ברירות מחדל וניקוי של הגדרות המראה)  theme.ts (בהיר/כהה/אוטומטי וצבעי הפלטות)
+               preferences.ts (ברירות מחדל וניקוי של הגדרות המראה)  theme.ts (בהיר/כהה/אוטומטי)  backgrounds.ts (הרקעים והצבעים שלהם)
                timetableRules.ts (כללי הוספה ועריכה של קורסים, שיעורים ומבחנים)  courseDefaults.ts (צבע, קוד ומזהה לקורס חדש)
-               coursePack.ts (פורמט חבילת קורסים ואימותו)  packImport.ts (ייבוא חבילה לנתונים)
+               coursePack.ts (פורמט חבילת קורסים ואימותו)  packImport.ts (ייבוא חבילה לנתונים)  fingerprint.ts (גיבוב קצר ליצירת מזהים)
                (+ קובץ .test.ts לצד כל אחד, ו-fixtures.ts עם נתוני בדיקה)
   data/        validate.ts  migrate.ts  guards.ts  storage.ts  reducer.ts  store.tsx
-               sampleData.ts  backup.ts   (+ בדיקות)
+               sampleData.ts  backup.ts   packText.ts (חבילה כטקסט לשיתוף)  packMeta.ts (הפרטים של החבילה האחרונה)   (+ בדיקות)
   hooks/       useNow.tsx            השעון היחיד של האפליקציה
                useAppearance.tsx     מחיל מצב בהיר/כהה, צבעים ותנועה על כל הדף
                useActivity.tsx       "האפליקציה עובדת": רק הכדור הקטן והאור שמסביב לניווט מגיבים לזה
                useCountUp.ts         מספר שנספר מאפס עד הערך האמיתי
-  features/    today/  courses/  tasks/  exams/  settings/   (מסך + css + בדיקות לכל אחד)
-  ui/          PillNav/  Sheet/  Countdown/  CourseCard/  ListRow/  ScreenHeader/  SampleBadge/
+  features/    today/  courses/  changes/  tasks/  exams/  settings/   (מסך + css + בדיקות לכל אחד)
+  ui/          PillNav/  Sheet/  Countdown/  CalmPage/  ActionDialog/  ListRow/  ScreenHeader/  SampleBadge/
                orb/ (מנוע הכדור: ThinkingOrb, orbMath, paintOrb, orbClock, orbTiming)
                OrbDock/ (הכדור הקטן מעל הניווט)  OrbBackdrop/ (הכדור הגדול והחלש ברקע)
                Reveal/ (הקפצה של פריטים "בנייה מאפס")  SaveFailedBanner/ (אזהרת "השמירה נכשלה")
                format.ts (המשפטים בעברית)   color.ts (טקסט קריא על כל צבע)
+               Backdrop/ (הרקע: שמיים לפי השעה, או צבע)
   styles/      tokens.css  global.css  motion/press.css  motion/reveal.css
   app/         main.tsx  App.tsx  Shell.tsx  routes.tsx
   testing/     עזרים לבדיקות בלבד (memoryStorage, storageWith, renderScreen)
 public/        favicon.svg  icon-192.png  icon-512.png  apple-touch-icon.png
-docs/          PRD.md  DESIGN.md  ARCHITECTURE.md  SPEC.md  superpowers/ (תכנון ותוכניות)
+docs/          PRD.md  DESIGN.md  ARCHITECTURE.md  SPEC.md  CREDITS.md  superpowers/ (תכנון ותוכניות)
 data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמיתי, לא בפרויקט)
 ```
 
@@ -62,7 +63,8 @@ data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמ�
 | אני רוצה... | לערוך |
 |---|---|
 | לשנות צבע או גודל גופן | `styles/tokens.css` |
-| להוסיף פלטת צבעים חדשה | `domain/theme.ts` (`PALETTES`) + שם בעברית ב-`features/settings/AppearanceCards.tsx` |
+| להוסיף או להחליף רקע | `domain/backgrounds.ts` + שם בעברית ב-`features/settings/BackgroundPicker.tsx`; איך הוא נראה: `ui/Backdrop/lookOf.ts` |
+| לשנות איך השמיים נראים (בהירות, צבע, מסלול השמש) | `ui/Backdrop/sky/computeSky.ts` (`LOOK` והקבועים שמתחתיו); הנצנוץ והנשימה ב-`Sky.module.css` |
 | לשנות את מהירות הכדור, את משך "העבודה", את אור הניווט, או כמה הכדור "פורח" ומתגלגל בזמן עבודה | `ui/orb/orbTiming.ts` (`ORB_TIMING` לזמנים, `ORB_SHAPE` לעוצמות; ו-`--sweep-seconds` ב-`tokens.css`) |
 | לשנות את הנפשת ה"שפיכה" אל האייקון (מהירות, קשת, פיזור) | `ui/orb/orbPour.ts` (`POUR_TIMING` והמתמטיקה של הנתיב) |
 | לשנות כמה חלקיקים יש בכדור | `ui/orb/ThinkingOrb.tsx` (הגדלים והספירה לכל סוג) |
@@ -73,6 +75,8 @@ data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמ�
 | לשנות איך נספרים ימים למבחן | `domain/time.ts` / `domain/exams.ts` |
 | לשנות אנימציה | `styles/motion/` (קובץ בשם האנימציה) או `ui/orb/` לכדור |
 | לשנות איך נראה מסך "היום" | `features/today/` |
+| לשנות את הניצוץ כשמסמנים מטלה | `ui/DoneButton/spark.ts` (`SPARK`: כמות, מרחק, גודל ומשך) |
+| להעביר מסך למראה הרגוע (בלי כדור ואור) | `app/calmScreens.ts` ו-`docs/DESIGN.md` סעיף 11 |
 | להוסיף מסך חדש | תיקייה חדשה ב-`features/` + שורה ב-`app/routes.tsx` |
 | להוסיף שדה לנתונים | `domain/types.ts` + `data/migrate.ts` (גרסה חדשה) |
 | לשנות את פורמט הגיבוי | `data/backup.ts` |
@@ -81,9 +85,10 @@ data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמ�
 | להחליף אייקון האפליקציה | `public/favicon.svg` ואת קובצי ה-PNG לצידו |
 | לשנות איך האפליקציה נשמרת במסך הבית | `vite.config.ts` (בלוק `manifest`) |
 | להוסיף פעולה חדשה על הנתונים | `data/reducer.ts` (עוד סוג Action; כבר קיימות: הוספה/עריכה/מחיקה של מטלות ושל אירועים אישיים) |
-| לשנות את טופס הקורס, השיעור או המבחן | `features/courses/CourseDialog.tsx`, `features/courses/MeetingDialog.tsx`, `features/exams/ExamDialog.tsx` (שדות משותפים: `features/tasks/FormParts.tsx`; הכללים: `domain/timetableRules.ts`) |
+| לשנות את טופס הקורס, השיעור או המבחן | `features/courses/CourseDialog.tsx`, `features/courses/MeetingDialog.tsx`, `features/exams/ExamDialog.tsx`, ולתאריכי הסמסטר `features/courses/SemesterDialog.tsx` (שדות משותפים: `features/tasks/FormParts.tsx`; הכללים: `domain/timetableRules.ts`) |
 | לשנות את מסך המערכת השבועית | `features/courses/TimetableScreen.tsx` |
 | לשנות את טופס המטלה או האירוע | `features/tasks/AssignmentForm.tsx`, `PersonalEventForm.tsx` (חלון: `ui/Dialog/`) |
+| לשנות את הטפסים של ביטול שיעור, חדר לפעם אחת, שיעור השלמה או חופשה | `features/changes/ChangeForms.tsx` (המסך: `ChangesScreen.tsx`, הכללים: `domain/timetableRules.ts`) |
 
 ## 5. איך המידע זורם
 1. **שמירה:** כל הנתונים נשמרים בטלפון כקובץ אחד עם מספר גרסה. בפתיחה, `migrate` משדרג גרסה ישנה אם צריך, ו-`validate` בודק שהמידע תקין.
@@ -113,20 +118,21 @@ data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמ�
 - המסמך הזה, `PRD.md` ו-`DESIGN.md` מתעדכנים כשמשהו משתנה.
 
 ## 10. מראה: בהיר/כהה, צבע, תנועה והכדור
-- **הגדרות שנשמרות:** `preferences` בתוך הנתונים (`mode`: בהיר/כהה/אוטומטי, `palette`: חמש פלטות או `custom`, `motion`: מלאה/רגועה/כבויה). הנתונים בגרסה 2; `migrate.ts` משדרג נתונים ישנים (גרסה 1) ומוסיף ברירות מחדל.
-- **איך זה מופעל:** `AppearanceProvider` קורא את ההגדרות, שם `data-theme` על `<html>` ואת `--p1..--p3` (צבעי הפלטה) ומעדכן את צבע שורת המצב של הטלפון. "אוטומטי" עוקב אחרי האייפון בזמן אמת. כשהטלפון מבקש פחות תנועה, תנועה "מלאה" נחשבת ל"כבויה".
-- **תנועה כבויה גם ב-CSS:** `data-motion` על `<html>` מפעיל את `styles/motion/off.css`, שעוצר כל אנימציה ומעבר. צבע הכותרות הקטנות (`--kick`) מחושב ב-`domain/theme.ts` (`readableAccent`) כך שיהיה קריא (4.5:1) בכל פלטה וצבע משלי; טבעות פוקוס בצבע הטקסט (`--focus`).
+- **הגדרות שנשמרות:** `preferences` בתוך הנתונים (`mode`: בהיר/כהה/אוטומטי, `background`: אחד מארבעה רקעים, `motion`: מלאה/רגועה/כבויה). הנתונים בגרסה 2; `migrate.ts` משדרג נתונים ישנים (גרסה 1) ומוסיף ברירות מחדל. נתונים שנשמרו עם בחירת הצבע הישנה (`palette`) נטענים כרגיל, הצבע מתעלמים ממנו והרקע מתחיל בשמיים.
+- **איך זה מופעל:** `AppearanceProvider` קורא את ההגדרות, שם `data-theme` על `<html>` ואת `--p1..--p3` (הצבעים של הרקע שנבחר) ומעדכן את צבע שורת המצב של הטלפון. "אוטומטי" עוקב אחרי האייפון בזמן אמת. כשהטלפון מבקש פחות תנועה, תנועה "מלאה" נחשבת ל"כבויה".
+- **תנועה כבויה גם ב-CSS:** `data-motion` על `<html>` מפעיל את `styles/motion/off.css`, שעוצר כל אנימציה ומעבר. צבע הכותרות הקטנות (`--kick`) מחושב ב-`domain/theme.ts` (`readableAccent`) כך שיהיה קריא (4.5:1) על כל רקע; טבעות פוקוס בצבע הטקסט (`--focus`).
+- **הרקע (`ui/Backdrop`, בטלפון בלבד):** צבע אחד או שמיים. השמיים מחושבים מפיזור אור באוויר (`sky/atmosphere.ts`) על ציור של 66×143 נקודות שהדפדפן מגדיל, פעם בדקה עם השעון של האפליקציה וכשחוזרים אליה. בין לבין זזים רק שקיפות וגודל ב-CSS, והטלפון עוצר אותם כשהאפליקציה מוסתרת. ב"היום" וב"מטלות" עותק שני של הרקע, מלפנים ועם מסכה, ממיס את הטקסט לפני התפריט.
 - **הכדור:** מצויר על `canvas` (ענן חלקיקים על כדור). שעון אחד משותף (`orbClock`) מריץ את כל הכדורים, עוצר כשהאפליקציה מוסתרת, ולא רץ בכלל כשהתנועה כבויה.
 - **הכדור נשפך אל האייקון:** לחיצה על פריט בתפריט שולחת את מיקום האייקון (`ui/orb/pourBus.ts`), והכדור הקטן בלבד שופך את הנקודות אליו, נספג בו (מתכווץ ונעלם, בלי כתם שנשאר) ואז הכדור מתגבש מחדש: כל נקודה מופיעה חלשה בענן רחב סביב מקומה ונאספת פנימה (`ui/orb/orbPour.ts`, כל הזמנים ב-`POUR_TIMING`). האייקון קופץ והזוהר נדלק ברגע הנחיתה (`PillNav`). הכדור הגדול ברקע אף פעם לא מגיב, ובתנועה כבויה אין שפיכה.
 - **פריסת טאבלט (אייפד):** במסך רחב וגבוה (`WIDE_LAYOUT_QUERY` ב-`hooks/useLayout.ts`, חייב להיות זהה ל-`@media` ב-CSS) התפריט הופך למסילת אייקונים צרה מזכוכית בקצה ההתחלה (`--sidebar-width`), הכדור הקטן בתחתיתה והאייקונים מעליו (הכדור נשפך כלפי מעלה, קנבס גבוה), והתוכן זז לצד. מסך הבית הופך ללוח מחוונים של כרטיסי זכוכית (`features/today/TodayDashboard.tsx`): השיעור הבא בגדול, ומתחתיו היום, מבחנים, מטלות וקורסים. כרטיסי הקורסים בשני טורים. טלפון שמסובבים לרוחב נשאר בפריסת טלפון (דרושים גם רוחב וגם גובה).
-- **שני כדורים:** גדול וחלש ברקע (`OrbBackdrop`, אף פעם לא מגיב לפעולות), וקטן מעל מרכז הניווט (`OrbDock`, מגיב ל"עבודה").
+- **שני כדורים:** גדול וחלש ברקע (`OrbBackdrop`, בטאבלט בלבד, אף פעם לא מגיב לפעולות), וקטן מעל מרכז הניווט (`OrbDock`, מגיב ל"עבודה").
 - **נשימה:** כל לחיצה על כפתור, קישור או תיבת סימון שאינם בתפריט (`Shell.tsx` מאזין ל-click ושולח `fireTap` ב-`pourBus.ts`), וגם כל זמן שהאפליקציה עובדת, גורמת לכדור הקטן לנשום: התרחבות איטית והתכווצות (`breathAmount`, `ORB_TIMING.breathSeconds`, עומק ב-`ORB_SHAPE.bloom`). בלי גלים חזקים ובלי רעד. אייקון בתפריט שופך את הכדור במקום, והכדור רגוע בזמן השפיכה.
 - **"עבודה":** `useActivity().begin('תווית')` מחזיר פונקציית סיום. מעבר מסך מפעיל ~450ms, טקסט סטטוס מופיע רק אחרי 600ms, והאור סביב הניווט עושה הקפה אחת ב-1.2 שניות. ייבוא וייצוא גיבוי מפעילים אותו גם הם.
 - **שכבות התוכן:** גיליון הזכוכית (`Sheet`) ורשימת הקורסים נגמרים מעל `--orb-zone` (האזור של הכדור והניווט), כך שתוכן אף פעם לא מוסתר מתחת לכדור.
 - **בטיחות נתונים:** אם הטלפון מסרב לשמור, `saveFailed` נדלק ומוצגת אזהרה (`SaveFailedBanner` בכל מסך, ובהגדרות גם הודעה גדולה). נתונים שלא נקראו נשמרים בעותק הצלה, אפשר להורידו מההגדרות. ייצוא הגיבוי משתמש בגיליון השיתוף של הטלפון כשאפשר.
 
 ## 11. הוספה ידנית (מטלות ואירועים אישיים)
-- במסך "מטלות": כפתור "הוספת מטלה", כפתור עריכה (עיפרון) בכל שורה, וחלק "אירועים אישיים" עם "הוספת אירוע". הטופס נפתח כחלון (`ui/Dialog`): גיליון מלמטה בטלפון וכרטיס במרכז באייפד, עם Escape, מלכודת מקלדת ומיקוד שחוזר.
+- במסך "מטלות": כפתור + אחד בפינה (מטלה או אירוע אישי), לחיצה על שורה פותחת קישורים, תזכורת ביומן ועריכה, וחלק "אירועים אישיים". הטופס נפתח כחלון (`ui/Dialog`): גיליון מלמטה בטלפון וכרטיס במרכז באייפד, עם Escape, מלכודת מקלדת ומיקוד שחוזר.
 - מחיקה דורשת אישור. מטלה שנוספה ידנית מסומנת `source: "manual"`, וקישור חייב להתחיל ב-http(s).
 - אירועים אישיים הם `personalEvents` בנתונים. **בלי העלאת גרסת סכמה:** נתונים ישנים בלי השדה נטענים כרשימה ריקה (`data/validate.ts`), כי זו תוספת שאינה שוברת דבר.
 - הם נכנסים גם לייצוא היומן (`domain/calendar.ts`): כל היום אם אין שעת התחלה.
@@ -181,6 +187,7 @@ data/          seed.example.json (דוגמה, בפרויקט)   seed.json (אמ�
 - **נתונים:** `domain/limits.ts` מגדיר כמה פריטים מותר בכל רשימה, כי הטעינה דוחה רשימה ארוכה יותר. `saveAppData` לא כותב נתונים שהטעינה הייתה דוחה, וייבוא יומן לא מוסיף מעבר למגבלה.
 - **שינויים חד-פעמיים, שיעורי השלמה וחופשות:** `AppData` מכיל `exceptions` (שיעור שבוטל או עבר חדר בתאריך אחד), `extraClasses` (שיעור השלמה) ו-`breaks` (חופשות). שיעור מזוהה במפתח `courseId|weekday|start` (`meetingKey`), בלי מזהה משלו. `domain/schedule.ts` (`meetingsForDate`, `nextClass`) מכבד אותם, וגם ייצוא היומן (`domain/calendar.ts`): תאריך שבוטל, הוחלף או נופל בחופשה יוצא מהאירוע החוזר (`EXDATE`), שיעור שעבר חדר נוסף כאירוע בודד, ושיעור השלמה הוא אירוע משלו. כל הכללים ב-`domain/timetableRules.ts` ומשותפים לטפסים ול-reducer, כך שמה שנשמר תמיד נטען חזרה.
 - **חבילת קורסים:** `domain/coursePack.ts` מגדיר את הפורמט (קורסים, שיעורים עם קבוצת תרגול אופציונלית, מבחנים, תאריכי סמסטר, חופשות) ואת האימות: בלי קישורים, בלי נתונים אישיים, עד 100KB, ושדות לא מוכרים נזרקים. `domain/packImport.ts` (`planPackImport`) מחזיר נתונים חדשים או רשימת בעיות, בלי לשנות את המקור. מזהי קורסים יציבים נגזרים מהחבילה (מוסד, מסלול, שנה, סמסטר) ומפתח הקורס, ולכן ייבוא חוזר **מעדכן** (שיעורים ומבחנים מהחבילה מוחלפים; מטלות, מבחנים אישיים וצבע שהסטודנט בחר נשארים). ייבוא על נתוני דוגמה מחליף אותם לגמרי.
+- **שיתוף חבילה כטקסט:** `data/packText.ts` הופך חבילה ל-`UniDash:` ואחריו base64url של JSON דחוס (zlib, עם סכום ביקורת שמגלה טקסט חתוך), וקורא אותה חזרה גם מתוך הודעת צ'אט. הפריסה נעצרת ב-100KB, וכל חבילה עוברת `parseCoursePack` ביצוא וגם בייבוא. המסכים הם שני כרטיסים בהגדרות: `PackExportCard.tsx` ו-`PackImportCard.tsx`. מפתח הקורס בחבילה נגזר ממזהה הקורס, כך שהוא לא משתנה כשמשתפים בחירה אחרת של קורסים. שם של חופשה הוא טקסט חופשי, ולכן חופשות נכנסות לחבילה רק אם סומנו. תאריכי הסמסטר של נתונים אמיתיים מוחלפים רק אם הסטודנט סימן זאת.
 - **ה-service worker:** הוחלף מ-`generateSW` ל-`injectManifest` (`vite.config.ts`, `src/sw.ts`), ושומר על אותה התנהגות מטמון. `tsconfig.sw.json` בודק אותו עם טיפוסי WebWorker.
 - **בדיקות:** `worker/repository.test.ts` מריץ את `schema.sql` האמיתי על SQLite של Node. `pushSync.test.ts` מריץ את קוד ה-API האמיתי על מה שהאפליקציה שולחת (בדיקת חוזה). `webpush.test.ts` מוודא את הצפנת ה-push מול הדוגמה הרשמית של RFC 8291.
 

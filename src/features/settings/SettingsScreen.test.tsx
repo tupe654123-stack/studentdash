@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import seed from '../../../data/seed.example.json'
@@ -24,8 +24,12 @@ function setup(storage: Storage = memoryStorage()) {
   return { download, persist, storage }
 }
 
+/** Presses a row of the settings screen; its window opens. */
+const open = (row: string) => userEvent.click(screen.getByRole('button', { name: row }))
+
 /** pasting with userEvent treats { and [ as special keys, so set the text with paste(). */
 async function pasteImport(text: string) {
+  if (!screen.queryByRole('dialog')) await open('ייבוא נתונים')
   await userEvent.click(screen.getByLabelText('הדבקת נתונים'))
   await userEvent.paste(text)
   await userEvent.click(screen.getByRole('button', { name: 'טען נתונים' }))
@@ -58,13 +62,13 @@ describe('SettingsScreen: status and backup', () => {
 })
 
 describe('SettingsScreen: import keeps the look', () => {
-  const darkSunset = (data: AppData) => ({ ...data, preferences: { ...data.preferences, mode: 'dark' as const, palette: 'sunset' as const } })
+  const darkSunset = (data: AppData) => ({ ...data, preferences: { ...data.preferences, mode: 'dark' as const, background: 'mist' as const } })
 
   it('importing a file without preferences (seed, old backup) keeps the chosen look', async () => {
     const storage = storageWith(darkSunset)
     setup(storage)
     await pasteImport(realData)
-    expect(savedPreferences(storage)).toMatchObject({ mode: 'dark', palette: 'sunset' })
+    expect(savedPreferences(storage)).toMatchObject({ mode: 'dark', background: 'mist' })
   })
 
   it('importing a backup that has preferences restores them', async () => {
@@ -91,6 +95,7 @@ describe('SettingsScreen: import', () => {
   it('loads a chosen file', async () => {
     const { storage } = setup()
     const file = new File([realData], 'backup.json', { type: 'application/json' })
+    await open('ייבוא נתונים')
     await userEvent.upload(screen.getByLabelText('בחירת קובץ גיבוי'), file)
 
     expect(await screen.findByText('הנתונים נטענו')).toBeInTheDocument()
@@ -125,8 +130,9 @@ describe('SettingsScreen: import', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('גדול מדי')
   })
 
-  it('keeps the load button disabled while nothing is pasted', () => {
+  it('keeps the load button disabled while nothing is pasted', async () => {
     setup()
+    await open('ייבוא נתונים')
     expect(screen.getByRole('button', { name: 'טען נתונים' })).toBeDisabled()
   })
 
@@ -145,7 +151,8 @@ const savedPreferences = (storage: Storage) => JSON.parse(storage.getItem(STORAG
 describe('SettingsScreen: calendar export', () => {
   it('exports the schedule, exams and assignments as a .ics file', async () => {
     const { download } = setup()
-    await userEvent.click(screen.getByRole('button', { name: 'ייצוא ליומן' }))
+    await open('ייצוא ליומן')
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'ייצוא ליומן' }))
     expect(download).toHaveBeenCalledTimes(1)
     const [filename, text] = download.mock.calls[0]
     expect(filename).toBe('studentdash-calendar-2026-11-16.ics')
@@ -153,19 +160,22 @@ describe('SettingsScreen: calendar export', () => {
     expect(text).toContain('RRULE:FREQ=WEEKLY')
   })
 
-  it('says the iPhone Calendar app opens the file and lets you choose iCloud or Google', () => {
+  it('says the iPhone Calendar app opens the file and lets you choose iCloud or Google', async () => {
     setup()
+    await open('ייצוא ליומן')
     expect(screen.getByText(/היומן של האייפון/)).toBeInTheDocument()
     expect(screen.getByText(/Google/)).toBeInTheDocument()
   })
 
-  it('warns that sample data is what would be exported', () => {
+  it('warns that sample data is what would be exported', async () => {
     setup()
+    await open('ייצוא ליומן')
     expect(screen.getByText(/נתוני דוגמה/, { selector: 'p[data-sample-note]' })).toBeInTheDocument()
   })
 
-  it('shows no sample warning for real data', () => {
+  it('shows no sample warning for real data', async () => {
     setup(storageWith((data) => data))
+    await open('ייצוא ליומן')
     expect(document.querySelector('[data-sample-note]')).toBeNull()
   })
 })
@@ -185,18 +195,27 @@ describe('SettingsScreen: appearance', () => {
     expect(document.documentElement.dataset.theme).toBe('light')
   })
 
-  it('choosing a colour swatch changes the main palette colour at once', async () => {
+  it('offers four backgrounds, starting with the sky, and applies a choice at once', async () => {
     const { storage } = setup()
-    await userEvent.click(screen.getByRole('radio', { name: 'שקיעה' }))
-    expect(document.documentElement.style.getPropertyValue('--p1')).toBe('#ff6b8b')
-    expect(savedPreferences(storage).palette).toBe('sunset')
+    const choices = within(screen.getByRole('radiogroup', { name: 'רקע' }))
+    expect(choices.getAllByRole('radio')).toHaveLength(4)
+    expect(choices.getByRole('radio', { name: 'שמיים' })).toBeChecked()
+
+    await userEvent.click(choices.getByRole('radio', { name: 'אלמוג' }))
+    expect(choices.getByRole('radio', { name: 'אלמוג' })).toBeChecked()
+    expect(savedPreferences(storage).background).toBe('coral')
+    expect(document.documentElement.style.getPropertyValue('--p1')).toBe('#ff7a70')
   })
 
-  it('a custom colour makes the palette "custom" and is saved', () => {
+  it('the night background turns the app dark and keeps the light/dark choice for later', async () => {
     const { storage } = setup()
-    fireEvent.change(screen.getByLabelText('צבע מותאם אישית'), { target: { value: '#ff00aa' } })
-    expect(savedPreferences(storage)).toMatchObject({ palette: 'custom', customColor: '#ff00aa' })
-    expect(document.documentElement.style.getPropertyValue('--p1')).toBe('#ff00aa')
+    await userEvent.click(screen.getByRole('radio', { name: 'בהיר' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'לילה' }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(savedPreferences(storage)).toMatchObject({ mode: 'light', background: 'night' })
+
+    await userEvent.click(screen.getByRole('radio', { name: 'ערפל' }))
+    expect(document.documentElement.dataset.theme).toBe('light')
   })
 
   it('offers three motion levels and saves the choice', async () => {

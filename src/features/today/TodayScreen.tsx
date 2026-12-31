@@ -1,9 +1,12 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
+import { useAppData } from '../../data/store'
 import { useWideLayout } from '../../hooks/useLayout'
+import { useLinger } from '../../hooks/useLinger'
+import { DaysLeft } from '../../ui/DaysLeft/DaysLeft'
+import { DoneButton } from '../../ui/DoneButton/DoneButton'
 import { Reveal } from '../../ui/Reveal/Reveal'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
-import { Sheet } from '../../ui/Sheet/Sheet'
 import styles from './TodayScreen.module.css'
 import { TodayDashboard } from './TodayDashboard'
 import { AnimatedClock, ClassRow, WhenLabel } from './TodayParts'
@@ -30,14 +33,14 @@ function Hero({ next }: { next: TodayView['next'] }) {
       <Reveal as="h1" index={2} className={styles.course}>
         {next.course.name}
       </Reveal>
-      <Reveal index={3} className={styles.chips}>
+      <Reveal as="p" index={3} className={styles.place}>
         {next.meeting.room && (
-          <span className={styles.chip}>
-            כיתה <bdi>{next.meeting.room}</bdi>
+          <span>
+            כיתה <bdi className="mono">{next.meeting.room}</bdi>
           </span>
         )}
         {next.meeting.building && (
-          <span className={styles.chip}>
+          <span>
             בניין <bdi className="mono">{next.meeting.building}</bdi>
           </span>
         )}
@@ -46,19 +49,53 @@ function Hero({ next }: { next: TodayView['next'] }) {
   )
 }
 
-function Strip({ strip }: { strip: UpcomingStrip }) {
+/** The nearest deadline. An assignment can be marked as submitted right here; an exam only leads to its screen. */
+function Strip({ strip, done, onToggle }: { strip: UpcomingStrip; done: boolean; onToggle: () => void }) {
   return (
-    <Link to={strip.to} className={`${styles.strip} press`} style={{ '--c': strip.color } as CSSProperties}>
-      <span className={styles.stripBar} aria-hidden="true" />
-      <span className={styles.stripText}>
-        <span className={styles.stripKicker}>
-          {strip.kind === 'exam' ? 'המבחן הקרוב' : 'ההגשה הקרובה'} · <span className="mono">{strip.courseCode}</span>
+    <div className={styles.strip}>
+      {strip.kind === 'assignment' ? (
+        <DoneButton done={done} onToggle={onToggle} />
+      ) : (
+        <span className={styles.stripBar} style={{ '--c': strip.color } as CSSProperties} aria-hidden="true" />
+      )}
+      <Link to={strip.to} className={styles.stripLink} data-done={done}>
+        <span className={styles.stripText}>
+          <span className={styles.stripTitle}>{strip.title}</span>
+          <span className={styles.stripKicker}>
+            {strip.kind === 'exam' ? 'המבחן הקרוב' : `ההגשה הקרובה · ${strip.courseName}`}
+          </span>
         </span>
-        <span className={styles.rowName}>{strip.title}</span>
-      </span>
-      <span className={styles.stripDays}>{strip.daysLabel}</span>
-    </Link>
+        <span className={styles.stripDays} data-urgent={strip.urgent}>
+          {done ? 'הוגש' : <DaysLeft days={strip.days} />}
+        </span>
+      </Link>
+    </div>
   )
+}
+
+/**
+ * The nearest deadline, with a short memory: an assignment that was just marked as submitted stays for a moment
+ * (the spark plays, a slip can be undone) before the next deadline takes its place.
+ */
+function NearestDeadline({ upcoming }: { upcoming: UpcomingStrip | null }) {
+  const { dispatch } = useAppData()
+  const { held, hold, release } = useLinger()
+  const [submitted, setSubmitted] = useState<UpcomingStrip | null>(null)
+
+  const lingering = submitted && held.includes(submitted.id) ? submitted : null
+  const strip = lingering ?? upcoming
+  if (!strip) return null
+
+  const toggle = (): void => {
+    dispatch({ type: 'toggleAssignment', id: strip.id })
+    if (lingering) {
+      release(strip.id)
+    } else {
+      setSubmitted(strip)
+      hold(strip.id)
+    }
+  }
+  return <Strip key={strip.id} strip={strip} done={lingering !== null} onToggle={toggle} />
 }
 
 function classesCount(count: number): string {
@@ -78,23 +115,23 @@ export function TodayScreen() {
         <p className={styles.date}>{today.dateLabel}</p>
       </header>
       <Hero next={today.next} />
-      <Sheet revealIndex={4}>
-        <div className={styles.sheetHead}>
-          <h2 className={styles.sheetTitle}>היום</h2>
+      <section className={styles.day} aria-labelledby="today-title">
+        <div className={styles.dayHead}>
+          <h2 id="today-title" className={styles.dayTitle}>היום</h2>
           {today.classesToday > 0 && <span className={styles.count}>{classesCount(today.classesToday)}</span>}
         </div>
         {today.rows.length > 0 ? (
           <ul className={styles.list} aria-label="שיעורי היום">
             {today.rows.map((row, index) => (
-              <ClassRow key={`${row.meeting.courseId}-${row.meeting.start}`} index={index} {...row} />
+              <ClassRow key={`${row.meeting.courseId}-${row.meeting.start}`} index={index} plain {...row} />
             ))}
           </ul>
         ) : (
           <p className={styles.empty}>{emptyMessage}</p>
         )}
-        {today.upcoming && <Strip strip={today.upcoming} />}
+        <NearestDeadline upcoming={today.upcoming} />
         <SampleBadge />
-      </Sheet>
+      </section>
     </div>
   )
 }

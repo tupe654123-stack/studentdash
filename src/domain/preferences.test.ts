@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES, sanitizePreferences } from './preferences'
 
 describe('DEFAULT_PREFERENCES', () => {
-  it('is automatic mode, the ocean palette and full motion', () => {
-    expect(DEFAULT_PREFERENCES).toEqual({ mode: 'auto', palette: 'ocean', motion: 'full' })
+  it('is automatic mode, the sky and full motion', () => {
+    expect(DEFAULT_PREFERENCES).toEqual({ mode: 'auto', background: 'sky', motion: 'full' })
   })
 })
 
@@ -13,36 +13,24 @@ describe('sanitizePreferences', () => {
   })
 
   it('keeps valid values', () => {
-    const input = { mode: 'dark', palette: 'sunset', motion: 'calm' }
+    const input = { mode: 'dark', background: 'coral', motion: 'calm' }
     expect(sanitizePreferences(input)).toEqual(input)
   })
 
   it('replaces each invalid value with its own default and keeps the valid ones', () => {
-    expect(sanitizePreferences({ mode: 'neon', palette: 'mint', motion: 'turbo' })).toEqual({
+    expect(sanitizePreferences({ mode: 'neon', background: 'mist', motion: 'turbo' })).toEqual({
       mode: 'auto',
-      palette: 'mint',
+      background: 'mist',
       motion: 'full',
     })
   })
 
-  it('keeps a custom colour together with the custom palette', () => {
-    expect(sanitizePreferences({ palette: 'custom', customColor: '#12ab34' })).toEqual({
-      mode: 'auto',
-      palette: 'custom',
-      motion: 'full',
-      customColor: '#12ab34',
+  it('reads data saved with the old colour choice: the colour is dropped, everything else is kept', () => {
+    expect(sanitizePreferences({ mode: 'dark', palette: 'custom', customColor: '#12ab34', motion: 'calm' })).toEqual({
+      mode: 'dark',
+      background: 'sky',
+      motion: 'calm',
     })
-  })
-
-  it('falls back to the ocean palette when the custom colour is missing or invalid', () => {
-    expect(sanitizePreferences({ palette: 'custom' }).palette).toBe('ocean')
-    const bad = sanitizePreferences({ palette: 'custom', customColor: 'red' })
-    expect(bad.palette).toBe('ocean')
-    expect(bad).not.toHaveProperty('customColor')
-  })
-
-  it('drops a custom colour when the palette is a preset', () => {
-    expect(sanitizePreferences({ palette: 'ocean', customColor: '#123456' })).not.toHaveProperty('customColor')
   })
 
   it('does not keep unknown keys', () => {

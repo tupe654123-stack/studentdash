@@ -1,13 +1,13 @@
-/* Today screen. Layout numbers follow the mockup (docs/DESIGN.md §5, §7). */
+/*
+  Today screen on a phone, in the calm look (docs/DESIGN.md section 11): everything lies directly on the page and
+  scrolls with it. One thin line on the whole screen, above the nearest deadline.
+  The rows (.times, .rowText, ...) are shared with the tablet dashboard through TodayParts.tsx.
+*/
 .screen {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
-}
-
-.header {
-  position: absolute;
-  top: var(--header-top);
-  inset-inline: var(--space-screen);
+  padding: var(--header-top) var(--space-screen) calc(118px + var(--safe-bottom));
 }
 
 .date {
@@ -18,19 +18,17 @@
 
 /* ---- Hero: the next class ---- */
 .hero {
-  position: absolute;
-  top: calc(var(--header-top) + 60px);
-  inset-inline: var(--space-screen);
   display: flex;
   flex-direction: column;
   gap: 6px;
+  margin-top: 40px;
 }
 
 .kicker {
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-  color: var(--kick);
+  color: var(--muted);
 }
 
 .time {
@@ -46,31 +44,35 @@
   margin: 4px 0 0;
   font-size: 24px;
   font-weight: 700;
+  line-height: 1.25;
 }
 
-.chips {
+.place {
   display: flex;
-  gap: 8px;
-  margin-top: 6px;
+  margin: 0;
+  color: var(--muted);
 }
 
-.chip {
-  padding: 7px 14px;
-  font-size: 14px;
-  border-radius: var(--radius-chip);
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
+.place > * + *::before {
+  content: '·';
+  margin-inline: 8px;
 }
 
-/* ---- Sheet content ---- */
-.sheetHead {
+/* ---- The rest of the day ---- */
+.day {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-top: 34px;
+}
+
+.dayHead {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 6px 4px 2px;
 }
 
-.sheetTitle {
+.dayTitle {
   margin: 0;
   font-size: 19px;
   font-weight: 700;
@@ -84,14 +86,13 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
   margin: 0;
   padding: 0;
 }
 
 .empty {
   margin: 0;
-  padding: 14px 4px;
+  padding: 14px 0;
   color: var(--muted);
 }
 
@@ -138,27 +139,48 @@
   border-radius: var(--radius-box);
 }
 
-/* ---- Nearest deadline / exam strip ---- */
+/* The calm building letter: no box. */
+.buildingPlain {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* ---- Nearest deadline ---- */
 .strip {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 6px;
-  padding: 14px;
-  color: inherit;
-  text-decoration: none;
-  border-radius: var(--radius-row);
-  background: var(--card-bg);
-  border: 1px solid var(--card-edge);
-  box-shadow: var(--card-shadow);
+  min-height: 64px;
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--calm-line);
 }
 
 .stripBar {
   flex: none;
   align-self: stretch;
-  width: 5px;
+  width: 3px;
+  margin-block: 10px;
   border-radius: 3px;
-  background: var(--c);
+  background: color-mix(in srgb, var(--c) 50%, var(--muted));
+}
+
+.stripLink {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 56px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.stripLink:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-small);
 }
 
 .stripText {
@@ -166,16 +188,32 @@
   flex: 1;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+}
+
+.stripTitle {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  transition: color 0.3s;
 }
 
 .stripKicker {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
   color: var(--muted);
 }
 
 .stripDays {
+  flex: none;
   font-size: 14px;
-  font-weight: 700;
-  color: var(--urgent);
+  color: var(--muted);
+}
+
+.stripDays[data-urgent='true'] {
+  font-weight: 600;
+  color: var(--calm-urgent);
+}
+
+.stripLink[data-done='true'] .stripTitle,
+.stripLink[data-done='true'] .stripDays {
+  color: var(--muted);
 }

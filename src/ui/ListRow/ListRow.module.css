@@ -33,3 +33,18 @@
   border-radius: 3px;
   background: var(--c);
 }
+
+/* The calm look: the row lies directly on the page, and the course colour is a thin, slightly greyed line. */
+.plain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 0;
+  list-style: none;
+}
+
+.plain .bar {
+  width: 3px;
+  background: color-mix(in srgb, var(--c) 50%, var(--muted));
+}

@@ -1,19 +1,26 @@
 import { useEffect } from 'react'
-import { NavLink } from 'react-router'
+import { NavLink, useLocation } from 'react-router'
 import { useRouteActivity } from '../hooks/useActivity'
 import { useCalendarSync } from '../hooks/useCalendarSync'
 import { useReminderSync } from '../hooks/useReminderSync'
+import { useWideLayout } from '../hooks/useLayout'
+import { Backdrop } from '../ui/Backdrop/Backdrop'
 import { OrbBackdrop } from '../ui/OrbBackdrop/OrbBackdrop'
 import { OrbDock } from '../ui/OrbDock/OrbDock'
 import { fireTap } from '../ui/orb/pourBus'
 import { PillNav } from '../ui/PillNav/PillNav'
 import { SaveFailedBanner } from '../ui/SaveFailedBanner/SaveFailedBanner'
+import { useCalmFrame, useGearHidden } from './calmScreens'
 import { AppRoutes } from './routes'
 import styles from './Shell.module.css'
 
-/** The frame around every screen: faint orb behind, settings gear, current screen, small orb and floating nav. */
+/** The frame around every screen: the background, settings gear, current screen, small orb and floating nav. */
 export function Shell() {
   useRouteActivity()
+  const calm = useCalmFrame()
+  const gearHidden = useGearHidden()
+  const wide = useWideLayout()
+  const { pathname } = useLocation()
   useReminderSync() // keeps the reminders server up to date (does nothing unless reminders are on)
   useCalendarSync() // brings new assignments from the college calendar (does nothing unless it is connected)
 
@@ -30,11 +37,16 @@ export function Shell() {
     return () => document.removeEventListener('click', onClick)
   }, [])
 
+  // Calm screens scroll as a page, so a new screen must start at its top and not where the last one was left.
+  useEffect(() => {
+    document.documentElement.scrollTop = 0
+  }, [pathname])
+
   return (
-    <div className={styles.shell}>
-      <OrbBackdrop />
+    <div className={styles.shell} data-calm={calm} data-backdrop={!wide}>
+      {wide ? <OrbBackdrop /> : <Backdrop fadeAtMenu={calm} cards={!calm || pathname === '/settings'} />}
       <SaveFailedBanner />
-      <NavLink to="/settings" className={styles.gear} aria-label="הגדרות">
+      <NavLink to="/settings" className={styles.gear} data-hidden={gearHidden} aria-label="הגדרות">
         <svg
           width="22"
           height="22"
@@ -53,8 +65,8 @@ export function Shell() {
       <main className={styles.main}>
         <AppRoutes />
       </main>
-      <OrbDock />
-      <PillNav />
+      <OrbDock quiet={calm} />
+      <PillNav quiet={calm} />
     </div>
   )
 }

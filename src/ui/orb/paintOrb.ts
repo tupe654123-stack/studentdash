@@ -1,6 +1,7 @@
 // Draws the particle sphere on a canvas. Dark theme: dots add light to each other (glow).
 // Light theme: soft darker dots, because adding light to a light background would vanish.
-import type { Palette, Theme } from '../../domain/theme'
+import type { Palette } from '../../domain/backgrounds'
+import type { Theme } from '../../domain/theme'
 import { displacement, projectPoint, type SpherePoint } from './orbMath'
 import { pourFlash, pourPosition } from './orbPour'
 

@@ -114,6 +114,9 @@ export function checkException(data: AppData, exception: ClassException): string
   if (exception.kind === 'changed' && exception.room === undefined && exception.building === undefined) problems.push('נא להזין חדר או בניין חדשים')
   if (exception.building !== undefined && !BUILDINGS.includes(exception.building)) problems.push('בניין לא תקין')
   problems.push(...roomProblems(exception.room))
+  // A second change of the same class and date replaces the first, so only a new one makes the list longer.
+  const replaces = data.exceptions.some((other) => meetingKey(other) === meetingKey(exception) && other.date === exception.date)
+  if (!replaces && data.exceptions.length >= MAX_LIST_ITEMS) problems.push('הגעת למספר השינויים המרבי')
   return problems
 }
 

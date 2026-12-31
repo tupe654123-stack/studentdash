@@ -5,11 +5,9 @@ import { useAppData } from '../../data/store'
 import { normalizeCalendarLink } from '../../domain/calendarLink'
 import { applyCollegeCalendar } from '../../domain/collegeClasses'
 import { useActivity } from '../../hooks/useActivity'
-import { Reveal } from '../../ui/Reveal/Reveal'
 import styles from './SettingsScreen.module.css'
 
 interface CollegeSyncCardProps {
-  revealIndex: number
   /** The network, storage and clock. Tests pass a fake. */
   env?: PushEnvironment
 }
@@ -36,7 +34,7 @@ const NOTIFICATION_PROBLEMS = {
 const clock = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 /** Connects the college's calendar by its link: assignments and their deadlines then arrive by themselves. */
-export function CollegeSyncCard({ revealIndex, env: providedEnv }: CollegeSyncCardProps) {
+export function CollegeSyncCard({ env: providedEnv }: CollegeSyncCardProps) {
   const { data, dispatch } = useAppData()
   const { begin } = useActivity()
   const env = useMemo(() => providedEnv ?? browserEnvironment(), [providedEnv])
@@ -109,8 +107,7 @@ export function CollegeSyncCard({ revealIndex, env: providedEnv }: CollegeSyncCa
   }
 
   return (
-    <Reveal as="section" index={revealIndex} className={styles.card}>
-      <h2 className={styles.heading}>סנכרון עם יומן המכללה</h2>
+    <div className={styles.body}>
       {calendar ? (
         <>
           <p className={styles.text}>
@@ -168,6 +165,6 @@ export function CollegeSyncCard({ revealIndex, env: providedEnv }: CollegeSyncCa
           {done}
         </p>
       )}
-    </Reveal>
+    </div>
   )
 }

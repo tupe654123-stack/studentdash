@@ -11,20 +11,19 @@ const KEY = `uda_${'k'.repeat(43)}`
 
 function setup(status = 200, storage = memoryStorage()) {
   const fetchImpl = vi.fn(async () => new Response('{}', { status }))
-  renderScreen(<AdminAccessCard revealIndex={0} fetchImpl={fetchImpl as unknown as typeof fetch} storage={storage} />, { now })
+  renderScreen(<AdminAccessCard fetchImpl={fetchImpl as unknown as typeof fetch} storage={storage} />, { now })
   return { fetchImpl, storage }
 }
 
 async function enter(key = KEY) {
-  await userEvent.click(screen.getByText('גישה למנהל'))
   await userEvent.type(screen.getByLabelText('קוד מנהל'), key)
   await userEvent.click(screen.getByRole('button', { name: 'כניסה' }))
 }
 
 describe('AdminAccessCard', () => {
-  it('is a small closed section that asks for the admin code', () => {
+  it('asks for the admin code', () => {
     setup()
-    expect(screen.getByText('גישה למנהל')).toBeInTheDocument()
+    expect(screen.getByLabelText('קוד מנהל')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'מסך מנהל' })).not.toBeInTheDocument()
   })
 

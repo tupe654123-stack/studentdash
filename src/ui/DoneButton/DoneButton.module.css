@@ -1,0 +1,57 @@
+/* A full-size touch target (44px) around a 24px ring. The negative margin lines the ring up with the text above it. */
+.button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin-inline: -10px -6px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  border-radius: var(--radius-small);
+}
+
+.ring {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid color-mix(in srgb, var(--ink) 48%, transparent);
+  border-radius: 50%;
+  transition:
+    background-color 0.18s,
+    border-color 0.18s;
+}
+
+/* The check mark: two sides of a turned box. */
+.ring::after {
+  content: '';
+  width: 5px;
+  height: 10px;
+  margin-top: -3px;
+  border: solid var(--bg);
+  border-width: 0 2.5px 2.5px 0;
+  opacity: 0;
+  transform: rotate(45deg) scale(0.4);
+  transition:
+    opacity 0.22s 0.06s,
+    transform 0.22s 0.06s;
+}
+
+.ring[data-done='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.ring[data-done='true']::after {
+  opacity: 1;
+  transform: rotate(45deg);
+}

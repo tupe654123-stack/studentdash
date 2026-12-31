@@ -1,27 +1,56 @@
 import { useState } from 'react'
 import { useAppData } from '../../data/store'
 import { examDaysLeft, pastExams, upcomingExams } from '../../domain/exams'
-import { atTime, parseLocalDate } from '../../domain/time'
-import type { Exam } from '../../domain/types'
+import { parseLocalDate } from '../../domain/time'
+import type { Course, Exam } from '../../domain/types'
 import { useNow } from '../../hooks/useNow'
-import { Countdown } from '../../ui/Countdown/Countdown'
-import { EditButton } from '../../ui/EditButton/EditButton'
+import { AddButton, CalmList, CalmPage, CalmRow } from '../../ui/CalmPage/CalmPage'
+import { CountUp } from '../../ui/CountUp/CountUp'
+import { DaysLeft } from '../../ui/DaysLeft/DaysLeft'
 import { formatDateHeading, formatDaysLeft } from '../../ui/format'
-import { ListRow } from '../../ui/ListRow/ListRow'
+import { Reveal } from '../../ui/Reveal/Reveal'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
-import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader'
-import { Sheet } from '../../ui/Sheet/Sheet'
+import { ExamDetails } from './ExamDetails'
 import { ExamDialog } from './ExamDialog'
 import styles from './ExamsScreen.module.css'
 
-const MOED_LABEL = { A: 'מועד א׳', B: 'מועד ב׳' } as const
+/** From this many days or fewer the big number turns warm. */
+const URGENT_DAYS = 2
 
-function examsSummary(count: number): string {
-  if (count === 0) return 'אין מבחנים קרובים'
-  return count === 1 ? 'מבחן אחד קרוב' : `${count} מבחנים קרובים`
+interface NextExamProps {
+  exam: Exam
+  course: Course
+  now: Date
+  onPress: () => void
 }
 
-/** Upcoming exams, soonest first, each with a countdown in calendar days. Past ones are listed below, so a wrong date can be fixed. */
+/** The nearest exam, big: how many days are left, then what and when. */
+function NextExam({ exam, course, now, onPress }: NextExamProps) {
+  const days = examDaysLeft(exam, now)
+  const asNumber = days >= 2
+  return (
+    <button type="button" className={styles.next} onClick={onPress}>
+      <Reveal as="span" index={1} className={styles.kicker}>
+        {asNumber ? 'המבחן הבא, בעוד' : 'המבחן הבא'}
+      </Reveal>
+      <Reveal as="span" index={2} className={styles.days}>
+        <span className={styles.number} data-urgent={days <= URGENT_DAYS}>
+          {asNumber ? <bdi className="mono"><CountUp value={days} /></bdi> : formatDaysLeft(days)}
+        </span>
+        {asNumber && <span className={styles.unit}>ימים</span>}
+      </Reveal>
+      <Reveal as="span" index={3} className={styles.course}>
+        {course.name}
+      </Reveal>
+      <Reveal as="span" index={4} className={styles.when}>
+        {formatDateHeading(parseLocalDate(exam.date))}
+        <ExamDetails exam={exam} />
+      </Reveal>
+    </button>
+  )
+}
+
+/** The nearest exam big, the later ones below it, and past ones at the end, so a wrong date can still be fixed. */
 export function ExamsScreen() {
   const { data } = useAppData()
   const now = useNow()
@@ -30,92 +59,47 @@ export function ExamsScreen() {
     const course = courseById.get(exam.courseId)
     return course ? [{ exam, course }] : []
   }
-  const exams = upcomingExams(data.exams, now).flatMap(withCourse)
+  const [next, ...later] = upcomingExams(data.exams, now).flatMap(withCourse)
   const past = pastExams(data.exams, now).flatMap(withCourse)
   /** The open form: none, a new exam (no `exam`), or the exam being edited. */
   const [editing, setEditing] = useState<{ exam?: Exam } | null>(null)
 
+  const list = (title: string, items: typeof past, firstIndex: number) =>
+    items.length > 0 && (
+      <CalmList title={title}>
+        {items.map(({ exam, course }, index) => (
+          <CalmRow
+            key={exam.id}
+            color={course.color}
+            title={course.name}
+            details={
+              <>
+                {formatDateHeading(parseLocalDate(exam.date))}
+                <ExamDetails exam={exam} />
+              </>
+            }
+            end={<DaysLeft days={examDaysLeft(exam, now)} />}
+            action="עריכת המבחן"
+            onPress={() => setEditing({ exam })}
+            revealIndex={firstIndex + index}
+          />
+        ))}
+      </CalmList>
+    )
+
   return (
-    <div className={styles.screen}>
-      <ScreenHeader kicker="לוח מבחנים" title="מבחנים" subtitle={examsSummary(exams.length)} />
-      <div className={styles.bar}>
-        <button type="button" className={styles.barButton} onClick={() => setEditing({})}>
-          הוספת מבחן
-        </button>
-      </div>
-      <Sheet top={300} revealIndex={3}>
-        {exams.length > 0 ? (
-          <ul className={styles.list} aria-label="מבחנים">
-            {exams.map(({ exam, course }, index) => (
-              <ListRow key={exam.id} color={course.color} revealIndex={4 + index}>
-                <Countdown
-                  target={atTime(parseLocalDate(exam.date), exam.start ?? '00:00')}
-                  now={now}
-                  delayMs={500 + index * 160}
-                />
-                <div className={styles.text}>
-                  <span className={styles.name}>
-                    <span className={`${styles.code} mono`}>{course.code}</span> {course.name}
-                  </span>
-                  <span className={styles.sub}>
-                    {formatDateHeading(parseLocalDate(exam.date))}
-                    {exam.start && (
-                      <>
-                        {' · '}
-                        <bdi className="mono">{exam.start}</bdi>
-                      </>
-                    )}
-                  </span>
-                  {(exam.moed || exam.room || exam.building) && (
-                    <span className={styles.sub}>
-                      {exam.moed && MOED_LABEL[exam.moed]}
-                      {exam.moed && (exam.room || exam.building) && ' · '}
-                      {exam.room && (
-                        <>
-                          כיתה <bdi>{exam.room}</bdi>
-                        </>
-                      )}
-                      {exam.room && exam.building && ' · '}
-                      {exam.building && (
-                        <>
-                          בניין <bdi className="mono">{exam.building}</bdi>
-                        </>
-                      )}
-                    </span>
-                  )}
-                </div>
-                <EditButton label={`עריכת המבחן ב${course.name}`} onClick={() => setEditing({ exam })} />
-              </ListRow>
-            ))}
-          </ul>
-        ) : (
-          <p className={styles.empty}>אין מבחנים קרובים</p>
-        )}
-        {past.length > 0 && (
-          <>
-            <h2 className={styles.sectionTitle}>מבחנים שעברו</h2>
-            <ul className={styles.list} aria-label="מבחנים שעברו">
-              {past.map(({ exam, course }, index) => (
-                <ListRow key={exam.id} color={course.color} revealIndex={4 + exams.length + index}>
-                  <div className={styles.text}>
-                    <span className={styles.name}>
-                      <span className={`${styles.code} mono`}>{course.code}</span> {course.name}
-                    </span>
-                    <span className={styles.sub}>
-                      {formatDateHeading(parseLocalDate(exam.date))}
-                      {exam.moed && ` · ${MOED_LABEL[exam.moed]}`}
-                    </span>
-                  </div>
-                  <span className={styles.days}>{formatDaysLeft(examDaysLeft(exam, now))}</span>
-                  <EditButton label={`עריכת המבחן ב${course.name}`} onClick={() => setEditing({ exam })} />
-                </ListRow>
-              ))}
-            </ul>
-          </>
-        )}
-        <SampleBadge />
-      </Sheet>
+    <CalmPage>
+      <h1 className={styles.heading}>מבחנים</h1>
+      <AddButton label="הוספת מבחן" onClick={() => setEditing({})} />
+      {next ? (
+        <NextExam key={next.exam.id} {...next} now={now} onPress={() => setEditing({ exam: next.exam })} />
+      ) : (
+        <p className={styles.empty}>אין מבחנים קרובים</p>
+      )}
+      {list('אחר כך', later, 5)}
+      {list('מבחנים שעברו', past, 5 + later.length)}
+      <SampleBadge />
       {editing && <ExamDialog exam={editing.exam} onClose={() => setEditing(null)} />}
-    </div>
+    </CalmPage>
   )
 }

@@ -77,7 +77,7 @@ describe('parseIcs: reading events', () => {
 
   it('reads back what UniDash itself exports (a round trip)', () => {
     const data: AppData = {
-      schemaVersion: 2, preferences: { mode: 'auto', palette: 'ocean', motion: 'full' }, isSample: false,
+      schemaVersion: 2, preferences: { mode: 'auto', background: 'sky', motion: 'full' }, isSample: false,
       semester: { start: '2026-11-09', end: '2027-01-28' },
       courses: [{ id: 'ds', code: 'DS', name: 'מבני נתונים', color: '#6EA8FF' }],
       meetings: [], exams: [],

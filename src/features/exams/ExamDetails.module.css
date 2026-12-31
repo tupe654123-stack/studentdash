@@ -1,0 +1,10 @@
+/* The known details, on the next line, with a dot between them. */
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.parts > * + *::before {
+  content: '·';
+  margin-inline: 6px;
+}

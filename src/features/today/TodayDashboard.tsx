@@ -6,7 +6,8 @@ import { upcomingExams } from '../../domain/exams'
 import { atTime, calendarDaysBetween, parseLocalDate } from '../../domain/time'
 import { useNow } from '../../hooks/useNow'
 import { Countdown } from '../../ui/Countdown/Countdown'
-import { formatDateHeading, formatDaysLeft } from '../../ui/format'
+import { DaysLeft } from '../../ui/DaysLeft/DaysLeft'
+import { formatDateHeading } from '../../ui/format'
 import { Reveal } from '../../ui/Reveal/Reveal'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
 import styles from './TodayDashboard.module.css'
@@ -139,7 +140,7 @@ export function TodayDashboard({ today }: { today: TodayView }) {
                 <span className={styles.itemText}>
                   <span className={styles.itemName}>{assignment.title}</span>
                   <span className={styles.itemSub}>
-                    <span className="mono">{course.code}</span> · {formatDaysLeft(calendarDaysBetween(now, dueDate(assignment)))}
+                    <span className="mono">{course.code}</span> · <DaysLeft days={calendarDaysBetween(now, dueDate(assignment))} />
                   </span>
                 </span>
               </li>

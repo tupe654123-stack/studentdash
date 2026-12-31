@@ -26,9 +26,9 @@ export function WhenLabel({ next }: { next: NextClassView }) {
   return <>בעוד {formatMinutes(counted)}</>
 }
 
-export function ClassRow({ meeting, course, index }: TodayRow & { index: number }) {
+export function ClassRow({ meeting, course, index, plain }: TodayRow & { index: number; plain?: boolean }) {
   return (
-    <ListRow color={course.color} revealIndex={5 + index}>
+    <ListRow color={course.color} revealIndex={5 + index} plain={plain}>
       <div className={`${styles.times} mono`}>
         <bdi>{meeting.start}</bdi>
         <bdi className={styles.endTime}>{meeting.end}</bdi>
@@ -42,7 +42,7 @@ export function ClassRow({ meeting, course, index }: TodayRow & { index: number 
         )}
       </div>
       {meeting.building && (
-        <span className={`${styles.building} mono`} aria-label={`בניין ${meeting.building}`}>
+        <span className={`${plain ? styles.buildingPlain : styles.building} mono`} aria-label={`בניין ${meeting.building}`}>
           <bdi>{meeting.building}</bdi>
         </span>
       )}

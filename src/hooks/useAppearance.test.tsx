@@ -1,22 +1,23 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppDataProvider } from '../data/store'
-import { THEME_COLOR, contrastRatio } from '../domain/theme'
+import { BACKGROUNDS } from '../domain/backgrounds'
+import { THEME_COLOR } from '../domain/theme'
 import type { Preferences } from '../domain/types'
 import { memoryStorage } from '../testing/memoryStorage'
 import { storageWith } from '../testing/storageWith'
 import { AppearanceProvider, useAppearance } from './useAppearance'
 
 /** A fake window.matchMedia whose answers the test can change, notifying listeners like a real phone does. */
-function mockMedia(initial: { dark: boolean; reduced?: boolean }) {
-  const state = { dark: initial.dark, reduced: Boolean(initial.reduced) }
+function mockMedia(initial: { dark: boolean; reduced?: boolean; wide?: boolean }) {
+  const state = { dark: initial.dark, reduced: Boolean(initial.reduced), wide: Boolean(initial.wide) }
   const listeners = new Set<() => void>()
   const matchMedia = (query: string) => ({
     media: query,
     get matches() {
       if (query.includes('prefers-color-scheme: dark')) return state.dark
       if (query.includes('prefers-reduced-motion')) return state.reduced
-      return false
+      return query.includes('min-width: 700px') && state.wide
     },
     addEventListener: (_type: string, cb: () => void) => listeners.add(cb),
     removeEventListener: (_type: string, cb: () => void) => listeners.delete(cb),
@@ -73,38 +74,34 @@ describe('AppearanceProvider', () => {
     expect(document.documentElement.dataset.theme).toBe('light')
   })
 
-  it('sets the three palette colours as CSS variables on the root', () => {
+  it('sets the three colours of the sky as CSS variables on the root', () => {
     mockMedia({ dark: true })
     renderAppearance()
     const style = document.documentElement.style
     expect([style.getPropertyValue('--p1'), style.getPropertyValue('--p2'), style.getPropertyValue('--p3')]).toEqual([
       '#5b8cff',
-      '#7a5cff',
-      '#22d3ee',
+      '#9db8ff',
+      '#ffb38a',
     ])
   })
 
-  it('uses the chosen palette and a custom colour', () => {
+  it('takes the colours from the chosen background', () => {
     mockMedia({ dark: true })
-    renderAppearance({ palette: 'sunset' })
-    expect(document.documentElement.style.getPropertyValue('--p1')).toBe('#ff6b8b')
-    renderAppearance({ palette: 'custom', customColor: '#12ab34' })
-    expect(document.documentElement.style.getPropertyValue('--p1')).toBe('#12ab34')
+    renderAppearance({ background: 'coral' })
+    expect(document.documentElement.style.getPropertyValue('--p1')).toBe(BACKGROUNDS.coral.colors[0])
   })
 
-  it('sets a readable accent (--kick) for small text, whatever palette is chosen', () => {
+  it('makes the page and the browser bar match the background, and the flat page on a tablet', () => {
     mockMedia({ dark: false })
-    renderAppearance({ mode: 'light', palette: 'graphite' })
-    const kick = document.documentElement.style.getPropertyValue('--kick')
-    expect(contrastRatio(kick, THEME_COLOR.light)).toBeGreaterThanOrEqual(4.5)
-  })
+    const phone = renderAppearance({ background: 'mist' })
+    const bar = () => document.querySelector('meta[name="theme-color"]')?.getAttribute('content')
+    expect(bar()).toBe(BACKGROUNDS.mist.surface.light)
+    expect(document.documentElement.style.getPropertyValue('--page')).toBe(BACKGROUNDS.mist.surface.light)
+    phone.unmount()
 
-  it('updates the browser bar colour meta tag to match the theme', () => {
-    mockMedia({ dark: false })
-    renderAppearance({ mode: 'auto' })
-    expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', '#f2f0ed')
-    renderAppearance({ mode: 'dark' })
-    expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', '#05060a')
+    mockMedia({ dark: true, wide: true })
+    renderAppearance({ background: 'mist' })
+    expect(bar()).toBe(THEME_COLOR.dark)
   })
 
   it.each([

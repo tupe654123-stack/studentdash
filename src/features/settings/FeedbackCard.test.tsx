@@ -8,7 +8,7 @@ const now = new Date('2026-11-22T12:00:00')
 
 function setup(status = 200) {
   const fetchImpl = vi.fn(async () => new Response('{}', { status }))
-  renderScreen(<FeedbackCard revealIndex={0} fetchImpl={fetchImpl as unknown as typeof fetch} />, { now })
+  renderScreen(<FeedbackCard fetchImpl={fetchImpl as unknown as typeof fetch} />, { now })
   return { fetchImpl }
 }
 

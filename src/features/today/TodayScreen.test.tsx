@@ -1,7 +1,9 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { STORAGE_KEY } from '../../data/storage'
 import { d } from '../../domain/fixtures'
 import { WIDE_LAYOUT_QUERY } from '../../hooks/useLayout'
+import { LINGER_MS } from '../../hooks/useLinger'
 import { renderScreen } from '../../testing/renderScreen'
 import { storageWith } from '../../testing/storageWith'
 import { TodayScreen } from './TodayScreen'
@@ -71,12 +73,35 @@ describe('TodayScreen', () => {
     expect(screen.getByRole('region', { name: 'השיעור הבא' })).toHaveTextContent('אין שיעורים קרובים')
   })
 
-  it('shows the nearest deadline with its course code and days left', () => {
+  it('shows the nearest deadline with its course and days left', () => {
     renderScreen(<TodayScreen />, { now: d(2026, 11, 16, 8, 18) })
     const strip = screen.getByRole('link', { name: /תרגיל 1/ })
-    expect(strip).toHaveTextContent('DS')
+    expect(strip).toHaveTextContent('מבני נתונים')
     expect(strip).toHaveTextContent('בעוד 7 ימים')
     expect(strip).toHaveAttribute('href', '/tasks')
+  })
+
+  it('marks the nearest assignment as submitted in place, saves it, and then moves on to the next deadline', () => {
+    vi.useFakeTimers()
+    const storage = storageWith((data) => data)
+    renderScreen(<TodayScreen />, { now: d(2026, 11, 16, 8, 18), storage })
+    fireEvent.click(screen.getByRole('button', { name: 'סמן כהוגש' }))
+    expect(screen.getByRole('link', { name: /תרגיל 1/ })).toHaveTextContent('הוגש')
+    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}').assignments[0].done).toBe(true)
+
+    act(() => vi.advanceTimersByTime(LINGER_MS))
+    expect(screen.queryByRole('link', { name: /תרגיל 1/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /המבחן הקרוב/ })).toHaveAttribute('href', '/exams')
+    vi.useRealTimers()
+  })
+
+  it('a second press while the row is still there takes the mark back', () => {
+    const storage = storageWith((data) => data)
+    renderScreen(<TodayScreen />, { now: d(2026, 11, 16, 8, 18), storage })
+    fireEvent.click(screen.getByRole('button', { name: 'סמן כהוגש' }))
+    fireEvent.click(screen.getByRole('button', { name: 'סמן כלא הוגש' }))
+    expect(screen.getByRole('button', { name: 'סמן כהוגש' })).toBeInTheDocument()
+    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}').assignments[0].done).toBe(false)
   })
 
   it('builds the clock and the minutes up from zero when motion is full, and ends on the real values', () => {

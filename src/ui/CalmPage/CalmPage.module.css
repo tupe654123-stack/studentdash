@@ -1,0 +1,156 @@
+/* The width limit only matters on a tablet. The room at the bottom is for the navigation. */
+.page {
+  display: flex;
+  flex-direction: column;
+  max-width: 640px;
+  min-height: 100dvh;
+  padding: var(--header-top) var(--space-screen) calc(118px + var(--safe-bottom));
+}
+
+.corner {
+  position: absolute;
+  top: calc(var(--header-top) - 10px);
+  inset-inline-end: calc(var(--space-screen) - 8px);
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* Tablet: the settings gear stays in its corner, so the button stands at the end of the column instead. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .page {
+    position: relative;
+  }
+}
+
+/* A tap target of full height that does not push the title down. */
+.back {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--tap-min);
+  margin: -10px 0 -34px;
+  padding-inline-end: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--muted);
+}
+
+.heading {
+  margin: 56px 0 0;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+/* ---- Lists ---- */
+.section {
+  margin-top: 30px;
+}
+
+.section[data-line='true'] {
+  margin-top: 14px;
+  padding-top: 22px;
+  border-top: 1px solid var(--calm-line);
+}
+
+.sectionTitle {
+  margin: 0 0 4px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+}
+
+button.row {
+  cursor: pointer;
+}
+
+.bar {
+  flex: none;
+  align-self: stretch;
+  width: 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--c) 50%, var(--muted));
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.details {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.end {
+  flex: none;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Only for screen readers. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.corner:focus-visible,
+.back:focus-visible,
+.row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-small);
+}

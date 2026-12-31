@@ -24,7 +24,7 @@ describe('parseAppData: accepting good data', () => {
     if (result.ok) {
       expect(result.data.schemaVersion).toBe(2)
       expect(result.data.isSample).toBe(false)
-      expect(result.data.preferences).toEqual({ mode: 'auto', palette: 'ocean', motion: 'full' })
+      expect(result.data.preferences).toEqual({ mode: 'auto', background: 'sky', motion: 'full' })
       expect(result.data.courses).toHaveLength(3)
     }
   })
@@ -46,15 +46,15 @@ describe('parseAppData: accepting good data', () => {
   })
 
   it('keeps valid stored preferences', () => {
-    const preferences = { mode: 'dark', palette: 'custom', customColor: '#5b8cff', motion: 'calm' }
+    const preferences = { mode: 'dark', background: 'mist', motion: 'calm' }
     const result = parseAppData({ ...seed, schemaVersion: 2, preferences })
     expect(result.ok && result.data.preferences).toEqual(preferences)
   })
 
   it('falls back to defaults for garbage preferences instead of rejecting the file', () => {
-    const result = parseAppData({ ...seed, schemaVersion: 2, preferences: { mode: 'neon', palette: 7, motion: null } })
+    const result = parseAppData({ ...seed, schemaVersion: 2, preferences: { mode: 'neon', background: 7, motion: null } })
     expect(result.ok).toBe(true)
-    expect(result.ok && result.data.preferences).toEqual({ mode: 'auto', palette: 'ocean', motion: 'full' })
+    expect(result.ok && result.data.preferences).toEqual({ mode: 'auto', background: 'sky', motion: 'full' })
   })
 })
 

@@ -1,0 +1,49 @@
+/* The one-time changes and holidays screen, and the choice inside its form. */
+.empty {
+  margin: 30px 0 0;
+  color: var(--muted);
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.kinds legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap-min);
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+
+.kind:has(:checked) {
+  border-color: var(--ink);
+}
+
+.kind input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.kind:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

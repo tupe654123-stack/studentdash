@@ -3,7 +3,6 @@ import { useAppData } from '../../data/store'
 import { parseIcs } from '../../domain/icsImport'
 import { useActivity } from '../../hooks/useActivity'
 import { useNow } from '../../hooks/useNow'
-import { Reveal } from '../../ui/Reveal/Reveal'
 import { MAX_USER_ITEMS } from '../../domain/limits'
 import type { CollegeClass } from '../../domain/collegeClasses'
 import { localMinute } from '../../data/calendarSync'
@@ -18,7 +17,7 @@ const MAX_FILE_BYTES = 3_000_000
 const SHORT_LIST = 12
 
 /** Load events from a calendar file (.ics) of any college or calendar app, review them, and add the ones you want. */
-export function IcsImportCard({ revealIndex }: { revealIndex: number }) {
+export function IcsImportCard() {
   const { data, dispatch } = useAppData()
   const now = useNow()
   const { begin } = useActivity()
@@ -90,8 +89,7 @@ export function IcsImportCard({ revealIndex }: { revealIndex: number }) {
   const open = rows.length <= SHORT_LIST || search.trim() !== ''
 
   return (
-    <Reveal as="section" index={revealIndex} className={styles.card}>
-      <h2 className={styles.heading}>טעינה מקובץ יומן</h2>
+    <div className={styles.body}>
       <p className={styles.text}>
         קובץ יומן (.ics) אפשר להוריד מכמעט כל אתר מכללה, מהמודל או מיומן גוגל. תראה מה נמצא בו ותבחר מה להוסיף.
       </p>
@@ -190,6 +188,6 @@ export function IcsImportCard({ revealIndex }: { revealIndex: number }) {
           </button>
         </>
       )}
-    </Reveal>
+    </div>
   )
 }

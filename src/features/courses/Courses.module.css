@@ -1,192 +1,38 @@
-/* Styles for the courses list and the course detail page. */
-.screen {
-  position: relative;
-  min-height: 100dvh;
-}
-
-/* ---- The buttons between the title and the content (never inside the glass card) ---- */
-.bar {
-  position: absolute;
-  top: calc(var(--header-top) + 142px);
-  inset-inline: var(--space-screen);
-  display: flex;
-  gap: 10px;
-}
-
-.barButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--tap-min);
-  padding: 0 14px;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  white-space: nowrap;
-  text-decoration: none;
-  color: var(--ink);
-  background: var(--card-bg);
-  border: 1px solid var(--card-edge);
-  border-radius: var(--radius-control);
-  box-shadow: var(--card-shadow);
-  cursor: pointer;
-}
-
-.barButton:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-/* The course page: a long course name takes two lines, so its buttons sit lower. */
-.barLow {
-  top: calc(var(--header-top) + 184px);
-}
-
-/* Smallest phones: three buttons must still fit in one row. */
-@media (max-width: 360px) {
-  .bar {
-    gap: 6px;
-  }
-
-  .barButton {
-    padding: 0 9px;
-    font-size: 14px;
-  }
-}
-
-/* ---- Courses list ---- */
-.cards {
-  position: absolute;
-  top: calc(var(--header-top) + 200px); /* below the button bar */
-  bottom: var(--orb-zone);
-  inset-inline: 0; /* the side gutter is padding INSIDE the scroller, so a pressed (enlarged) card is never clipped */
+/* The courses list, the course page and the weekly timetable, in the calm look (docs/DESIGN.md section 11). */
+.courses,
+.links {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 6px var(--space-screen) 12px;
-  overflow: hidden auto;
-}
-
-.empty {
-  margin: 0;
-  padding: 14px 4px;
-  color: var(--muted);
-}
-
-/* The empty message of the list sits on the dark screen, not on the sheet. */
-.cards .empty {
-  color: var(--muted);
-}
-
-/* ---- Course detail ---- */
-.back {
-  position: absolute;
-  top: calc(var(--header-top) - 10px);
-  inset-inline-start: calc(var(--space-screen) - 8px);
-  display: flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  padding-inline: 8px;
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: none;
-  color: var(--muted);
-}
-
-.sectionTitle {
-  margin: 8px 4px 0;
-  font-size: 17px;
-  font-weight: 700;
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   margin: 0;
   padding: 0;
 }
 
-.rowText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
+.courses {
+  margin-top: 22px;
 }
 
-.rowName {
-  font-size: 16px;
-  font-weight: 600;
+/* The one thin line of the screen, above the ways to go on from it. */
+.links {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--calm-line);
 }
 
-.rowSub {
-  font-size: 13px;
+.empty {
+  margin: 30px 0 0;
+  line-height: 1.5;
   color: var(--muted);
-}
-
-.days {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--urgent);
 }
 
 /* ---- Weekly timetable ---- */
 .week {
-  display: grid;
-  gap: 14px 18px;
-}
-
-.day {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  min-width: 0;
+  margin-bottom: 16px;
 }
 
-.dayHead {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.dayHead .sectionTitle {
-  margin: 0 4px;
-}
-
-.addToDay {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--tap-min);
-  height: var(--tap-min);
-  margin-inline-start: auto;
-  color: var(--ink);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-small);
-  cursor: pointer;
-}
-
-.addToDay:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.dayEmpty {
-  font-size: 14px;
+.freeDay {
+  margin: 26px 0 0;
+  font-size: 15px;
   color: var(--muted);
-}
-
-/* Tablet layout: the course cards sit in two columns. */
-@media (min-width: 700px) and (min-height: 600px) {
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: start;
-  }
-
-  .week {
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    align-items: start;
-  }
 }
