@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { useAppData } from '../../data/store'
 import { useWideLayout } from '../../hooks/useLayout'
@@ -9,10 +9,11 @@ import { Reveal } from '../../ui/Reveal/Reveal'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
 import { UndoNotice } from '../../ui/UndoNotice/UndoNotice'
 import { useUndo } from '../../ui/UndoNotice/useUndo'
+import row from '../tasks/TaskRow.module.css'
 import styles from './TodayScreen.module.css'
 import { TodayDashboard } from './TodayDashboard'
 import { AnimatedClock, ClassRow, WhenLabel } from './TodayParts'
-import { useToday, type TodayView, type UpcomingStrip } from './useToday'
+import { useComingUp, useToday, type ComingItem, type TodayView } from './useToday'
 
 function Hero({ next }: { next: TodayView['next'] }) {
   if (!next) {
@@ -51,70 +52,77 @@ function Hero({ next }: { next: TodayView['next'] }) {
   )
 }
 
-/** The nearest deadline. An assignment can be marked as submitted right here; an exam only leads to its screen. */
-function Strip({ strip, done, onToggle }: { strip: UpcomingStrip; done: boolean; onToggle: () => void }) {
+/** One thing that is coming up. An assignment can be marked as submitted right here; an exam only leads to its screen. */
+function ComingRow({ item, index, leaving, onToggle }: { item: ComingItem; index: number; leaving: boolean; onToggle: () => void }) {
   return (
-    <div className={styles.strip}>
-      {strip.kind === 'assignment' ? (
-        <DoneButton done={done} onToggle={onToggle} />
-      ) : (
-        <span className={styles.stripBar} style={{ '--c': strip.color } as CSSProperties} aria-hidden="true" />
-      )}
-      <Link to={strip.to} className={styles.stripLink} data-done={done}>
-        <span className={styles.stripText}>
-          <span className={styles.stripTitle}>{strip.title}</span>
-          <span className={styles.stripKicker}>
-            {strip.kind === 'exam' ? 'המבחן הקרוב' : `ההגשה הקרובה · ${strip.courseName}`}
+    <Reveal as="li" index={index}>
+      <div className={row.row} data-leaving={leaving}>
+        {item.kind === 'assignment' ? (
+          <DoneButton done={item.done} onToggle={onToggle} />
+        ) : (
+          <span className={styles.examMark} style={{ '--c': item.color } as CSSProperties} aria-hidden="true" />
+        )}
+        <Link to={item.to} className={`${row.open} ${styles.comingLink}`}>
+          <span className={row.text}>
+            <span className={row.title} data-done={item.done}>
+              {item.title}
+            </span>
+            <span className={row.sub}>{item.sub}</span>
           </span>
-        </span>
-        <span className={styles.stripDays} data-urgent={strip.urgent}>
-          {done ? 'הוגש' : <DaysLeft days={strip.days} />}
-        </span>
-      </Link>
-    </div>
+          <span className={row.due} data-urgent={item.urgent && !item.done}>
+            {item.done ? 'הוגש' : <DaysLeft days={item.days} />}
+          </span>
+        </Link>
+      </div>
+    </Reveal>
   )
 }
 
 /**
- * The nearest deadline, with a short memory: an assignment that was just marked as submitted stays for a moment
- * (the spark plays, a slip can be undone) before the next deadline takes its place.
+ * The next few deadlines, with a short memory: an assignment that was just marked as submitted stays for a moment
+ * (the spark plays, a slip can be undone) before the next one takes its place.
  */
-function NearestDeadline({ upcoming }: { upcoming: UpcomingStrip | null }) {
+function ComingUp({ firstIndex }: { firstIndex: number }) {
   const { dispatch } = useAppData()
-  const { held, hold, release, locked } = useLinger()
+  const { held, hold, release, folding, locked } = useLinger()
   const { marked, offer, clear } = useUndo()
-  const [submitted, setSubmitted] = useState<UpcomingStrip | null>(null)
+  const items = useComingUp(held)
 
-  const lingering = submitted && held.includes(submitted.id) ? submitted : null
-  const strip = lingering ?? upcoming
-  const undo = marked && (
-    <UndoNotice
-      title={marked.title}
-      onUndo={() => {
-        dispatch({ type: 'toggleAssignment', id: marked.id })
-        release(marked.id)
-        clear()
-      }}
-    />
-  )
-  if (!strip) return undo
-
-  const toggle = (): void => {
+  const toggle = (item: ComingItem): void => {
     if (locked) return
-    dispatch({ type: 'toggleAssignment', id: strip.id })
-    if (lingering) {
-      release(strip.id)
-      clear()
+    dispatch({ type: 'toggleAssignment', id: item.id })
+    if (item.done) {
+      release(item.id)
+      if (marked?.id === item.id) clear()
     } else {
-      setSubmitted(strip)
-      hold(strip.id)
-      offer(strip)
+      hold(item.id)
+      offer(item)
     }
   }
   return (
     <>
-      <Strip key={strip.id} strip={strip} done={lingering !== null} onToggle={toggle} />
-      {undo}
+      {items.length > 0 && (
+        <section className={styles.coming} aria-labelledby="coming-title">
+          <h2 id="coming-title" className={styles.dayTitle}>
+            בקרוב
+          </h2>
+          <ul className={styles.list} aria-label="בקרוב">
+            {items.map((item, index) => (
+              <ComingRow key={item.id} item={item} index={firstIndex + index} leaving={folding && item.done} onToggle={() => toggle(item)} />
+            ))}
+          </ul>
+        </section>
+      )}
+      {marked && (
+        <UndoNotice
+          title={marked.title}
+          onUndo={() => {
+            dispatch({ type: 'toggleAssignment', id: marked.id })
+            release(marked.id)
+            clear()
+          }}
+        />
+      )}
     </>
   )
 }
@@ -123,12 +131,13 @@ function classesCount(count: number): string {
   return count === 1 ? 'שיעור אחד' : `${count} שיעורים`
 }
 
-/** Home screen: the next class big, today's remaining classes, the nearest deadline. */
+/** Home screen: the next class big, the classes left today (or the next day with classes), and what is coming up. */
 export function TodayScreen() {
   const today = useToday()
   const wide = useWideLayout()
   if (wide) return <TodayDashboard today={today} />
-  const emptyMessage = today.classesToday === 0 ? 'אין שיעורים היום' : 'אין עוד שיעורים היום'
+  const day = today.nextDay ?? { title: 'היום', rows: today.rows }
+  const count = today.nextDay ? day.rows.length : today.classesToday
 
   return (
     <div className={styles.screen}>
@@ -138,19 +147,19 @@ export function TodayScreen() {
       <Hero next={today.next} />
       <section className={styles.day} aria-labelledby="today-title">
         <div className={styles.dayHead}>
-          <h2 id="today-title" className={styles.dayTitle}>היום</h2>
-          {today.classesToday > 0 && <span className={styles.count}>{classesCount(today.classesToday)}</span>}
+          <h2 id="today-title" className={styles.dayTitle}>{day.title}</h2>
+          {count > 0 && <span className={styles.count}>{classesCount(count)}</span>}
         </div>
-        {today.rows.length > 0 ? (
-          <ul className={styles.list} aria-label="שיעורי היום">
-            {today.rows.map((row, index) => (
-              <ClassRow key={`${row.meeting.courseId}-${row.meeting.start}`} index={index} plain {...row} />
+        {day.rows.length > 0 ? (
+          <ul className={styles.list} aria-label={today.nextDay ? `שיעורים, ${day.title}` : 'שיעורי היום'}>
+            {day.rows.map((item, index) => (
+              <ClassRow key={`${item.meeting.courseId}-${item.meeting.start}`} index={index} plain {...item} />
             ))}
           </ul>
         ) : (
-          <p className={styles.empty}>{emptyMessage}</p>
+          <p className={styles.empty}>{today.classesToday === 0 ? 'אין שיעורים היום' : 'אין עוד שיעורים היום'}</p>
         )}
-        <NearestDeadline upcoming={today.upcoming} />
+        <ComingUp firstIndex={5 + day.rows.length} />
         <SampleBadge />
       </section>
     </div>

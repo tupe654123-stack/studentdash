@@ -5,7 +5,7 @@ import { examDaysLeft } from '../../domain/exams'
 import { nextClass } from '../../domain/schedule'
 import { calendarDaysBetween } from '../../domain/time'
 import type { AppData, Course } from '../../domain/types'
-import { nearestUpcoming } from '../../domain/upcoming'
+import { comingUp } from '../../domain/upcoming'
 import { useNow } from '../../hooks/useNow'
 import { useTermView } from '../../hooks/useTermView'
 import { AddButton, CalmPage, CalmRow, CalmTitle } from '../../ui/CalmPage/CalmPage'
@@ -56,7 +56,7 @@ function nextMeetingText(data: AppData, course: Course, now: Date) {
 
 /** "מבחן בעוד 84 ימים" or "מטלה בעוד 7 ימים": whichever comes first. Nothing when none. */
 function nearestText(data: AppData, course: Course, now: Date): ReactNode {
-  const nearest = nearestUpcoming(
+  const [nearest] = comingUp(
     {
       exams: data.exams.filter((exam) => exam.courseId === course.id),
       assignments: data.assignments.filter((assignment) => assignment.courseId === course.id),

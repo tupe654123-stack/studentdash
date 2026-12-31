@@ -164,7 +164,7 @@ describe('personal events', () => {
 
     const list = within(screen.getByRole('list', { name: 'אירועים אישיים' }))
     expect(list.getByText('יום הולדת של אמא')).toBeInTheDocument()
-    expect(list.getByText('כל היום')).toBeInTheDocument()
+    expect(list.getByText(/כל היום/)).toBeInTheDocument()
     expect(saved(storage).personalEvents[0]).toMatchObject({ title: 'יום הולדת של אמא', date: '2026-12-05' })
     expect('start' in saved(storage).personalEvents[0]).toBe(false)
   })
@@ -283,7 +283,7 @@ describe('reminders', () => {
       now,
       storage: storageWith((data) => ({ ...data, assignments: data.assignments.map((a) => ({ ...a, done: true })) })),
     })
-    await userEvent.click(screen.getByRole('button', { name: /^הוגשו/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^מטלה אחת הוגשה/ }))
     await userEvent.click(screen.getByRole('button', { name: /^תרגיל 1/ }))
     expect(within(dialog('תרגיל 1 (דוגמה)')).getByRole('button', { name: 'עריכה' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'תזכורת ביומן' })).not.toBeInTheDocument()

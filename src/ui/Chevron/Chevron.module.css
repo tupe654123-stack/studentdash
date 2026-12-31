@@ -1,0 +1,8 @@
+.chevron {
+  flex: none;
+  transition: transform 0.25s;
+}
+
+.chevron[data-open='true'] {
+  transform: rotate(180deg);
+}

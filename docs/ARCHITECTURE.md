@@ -21,7 +21,7 @@ styles/     צבעים, גדלים ותנועות (לצד כולם)
 
 ```
 src/
-  domain/      types.ts  time.ts  schedule.ts  terms.ts  exams.ts  assignments.ts  upcoming.ts
+  domain/      types.ts  time.ts  schedule.ts  terms.ts  exams.ts  assignments.ts  upcoming.ts  personalEvents.ts
                preferences.ts (ברירות מחדל וניקוי של הגדרות המראה)  theme.ts (בהיר/כהה/אוטומטי)  backgrounds.ts (הרקעים והצבעים שלהם)
                timetableRules.ts (כללי הוספה ועריכה של קורסים, שיעורים ומבחנים)  courseDefaults.ts (צבע, קוד ומזהה לקורס חדש)
                coursePack.ts (פורמט חבילת קורסים ואימותו)  packImport.ts (ייבוא חבילה לנתונים)  fingerprint.ts (גיבוב קצר ליצירת מזהים)
