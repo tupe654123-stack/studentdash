@@ -9,6 +9,7 @@ import { localMinute } from '../../data/calendarSync'
 import { isoDate } from '../../domain/schedule'
 import { buildRows, groupRows, planCollegeImport, splitClasses, type ReviewRow, type RowKind } from './icsRows'
 import styles from './SettingsScreen.module.css'
+import { CourseOptions } from '../courses/CourseOptions'
 
 /** A calendar file bigger than this is refused before it is read. */
 const MAX_FILE_BYTES = 3_000_000
@@ -171,11 +172,7 @@ export function IcsImportCard() {
                         value={row.courseId}
                         onChange={(event) => change(index, { courseId: event.target.value })}
                       >
-                        {data.courses.map((course) => (
-                          <option key={course.id} value={course.id}>
-                            {course.name}
-                          </option>
-                        ))}
+                        <CourseOptions />
                       </select>
                     )}
                   </li>

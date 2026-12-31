@@ -8,6 +8,7 @@
 // (assignments, their own exams, the colour they chose).
 import type { CoursePack, PackCourse } from './coursePack'
 import { fingerprint } from './fingerprint'
+import { termsOfSemester } from './terms'
 import { checkBreak, checkCourse, checkExam, checkMeeting, meetingKey } from './timetableRules'
 import type { AppData, Break, ClassMeeting, Course, Exam } from './types'
 
@@ -75,7 +76,7 @@ function selectionProblems(pack: CoursePack, selection: PackSelection): string[]
 function withCourse(data: AppData, pack: CoursePack, course: PackCourse, group: string | undefined, problems: string[]): AppData {
   const id = packCourseId(pack, course.key)
   const existing = data.courses.find((item) => item.id === id)
-  const entry: Course = { id, code: course.code, name: course.name, color: existing?.color ?? course.color }
+  const entry: Course = { id, code: course.code, name: course.name, color: existing?.color ?? course.color, terms: termsOfSemester(pack.semester) }
   for (const problem of checkCourse(data, entry, { editing: existing !== undefined })) problems.push(`${course.name}: ${problem}`)
 
   let working: AppData = {

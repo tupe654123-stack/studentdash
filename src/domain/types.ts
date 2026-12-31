@@ -9,6 +9,8 @@ export interface Course {
   name: string
   /** Hex color like "#F5C842". Becomes the CSS variable --c for this course. */
   color: string
+  /** The semesters it is taught in, like "2027-a". Missing: worked out from the rest of the data. See domain/terms.ts. */
+  terms?: string[]
 }
 
 export interface ClassMeeting {

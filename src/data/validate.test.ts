@@ -308,3 +308,16 @@ describe('parseAppData: assignment reminders', () => {
     expect(result.ok && 'remindMinutes' in result.data.assignments[0]).toBe(false)
   })
 })
+
+describe('the semesters of a course', () => {
+  const load = (terms: unknown) => {
+    const result = parseAppData({ semester: { start: '2026-10-25', end: '2027-01-29' }, courses: [{ id: 'x', code: 'X', name: 'X', color: '#F5C842', terms }], meetings: [], exams: [], assignments: [] })
+    return result.ok ? result.data.courses[0] : undefined
+  }
+
+  it('are kept, and a bad value is dropped without refusing the data', () => {
+    expect(load(['2027-a', '2027-b'])?.terms).toEqual(['2027-a', '2027-b'])
+    expect(load(['soon', 7])).toEqual({ id: 'x', code: 'X', name: 'X', color: '#F5C842' })
+    expect(load('2027-a')).toBeDefined()
+  })
+})

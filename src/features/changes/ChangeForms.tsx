@@ -10,6 +10,7 @@ import { formatDateHeading, weekdayNameByIndex } from '../../ui/format'
 import fields from '../tasks/FormFields.module.css'
 import { newId } from '../tasks/newId'
 import styles from './ChangesScreen.module.css'
+import { CourseOptions } from '../courses/CourseOptions'
 
 const BUILDINGS: readonly Building[] = ['A', 'B', 'C']
 
@@ -211,11 +212,7 @@ export function ExtraClassForm({ data, onSave, onClose }: FormProps<ExtraClass>)
         <form className={fields.form} onSubmit={submit} noValidate>
           <Field id={ids.course} label="קורס">
             <select id={ids.course} className={fields.input} value={courseId} onChange={(event) => setCourseId(event.target.value)}>
-              {data.courses.map((course) => (
-                <option key={course.id} value={course.id}>
-                  {course.name}
-                </option>
-              ))}
+              <CourseOptions />
             </select>
           </Field>
           <Field id={ids.date} label="תאריך">

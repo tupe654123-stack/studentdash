@@ -6,6 +6,7 @@ import { Dialog } from '../../ui/Dialog/Dialog'
 import { weekdayNameByIndex } from '../../ui/format'
 import fields from '../tasks/FormFields.module.css'
 import { Field, FormActions, NoCourses, PlaceFields, Problems } from '../tasks/FormParts'
+import { CourseOptions } from './CourseOptions'
 
 const WEEKDAYS: ReadonlyArray<ClassMeeting['weekday']> = [0, 1, 2, 3, 4, 5, 6]
 
@@ -58,11 +59,7 @@ export function MeetingDialog({ meeting, courseId, weekday, onClose }: MeetingDi
           <Field label="קורס">
             {(id) => (
               <select id={id} className={fields.input} value={course} onChange={(event) => setCourse(event.target.value)}>
-                {data.courses.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.name}
-                  </option>
-                ))}
+                <CourseOptions />
               </select>
             )}
           </Field>

@@ -4,6 +4,7 @@
 import { sanitizePreferences } from '../domain/preferences'
 import { MAX_LINK_LENGTH, isWebLink } from '../domain/links'
 import { MAX_LIST_ITEMS, MAX_TEXT_LENGTH, MAX_USER_ITEMS } from '../domain/limits'
+import { TERM_ID } from '../domain/terms'
 import type { AppData, Assignment, Break, CalendarClass, ClassException, ClassMeeting, Course, Exam, ExtraClass, PersonalEvent, Semester } from '../domain/types'
 import { isRecord } from './guards'
 import { CURRENT_SCHEMA_VERSION, migrate } from './migrate'
@@ -106,7 +107,9 @@ function parseCourse(raw: unknown, path: string, errors: string[]): Course | und
   const code = readText(raw, 'code', path, errors)
   const name = readText(raw, 'name', path, errors)
   const color = readMatching(raw, 'color', path, errors, COLOR, 'a color like #F5C842')
-  return id && code && name && color ? { id, code, name, color } : undefined
+  // Only a hint for sorting courses into semesters, so a bad one is dropped and never makes the data unreadable.
+  const terms = Array.isArray(raw.terms) ? raw.terms.filter((term): term is string => typeof term === 'string' && TERM_ID.test(term)) : []
+  return id && code && name && color ? { id, code, name, color, ...(terms.length > 0 && { terms }) } : undefined
 }
 
 function parseMeeting(raw: unknown, path: string, courseIds: Set<string>, errors: string[]): ClassMeeting | undefined {
