@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useAppData } from '../../data/store'
 import { useWideLayout } from '../../hooks/useLayout'
 import { useLinger } from '../../hooks/useLinger'
+import { DaysLeft } from '../../ui/DaysLeft/DaysLeft'
 import { DoneButton } from '../../ui/DoneButton/DoneButton'
 import { Reveal } from '../../ui/Reveal/Reveal'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
@@ -65,7 +66,7 @@ function Strip({ strip, done, onToggle }: { strip: UpcomingStrip; done: boolean;
           </span>
         </span>
         <span className={styles.stripDays} data-urgent={strip.urgent}>
-          {done ? 'הוגש' : strip.daysLabel}
+          {done ? 'הוגש' : <DaysLeft days={strip.days} />}
         </span>
       </Link>
     </div>

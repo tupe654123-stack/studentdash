@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Assignment } from '../../domain/types'
+import { DaysLeft } from '../../ui/DaysLeft/DaysLeft'
 import { DoneButton } from '../../ui/DoneButton/DoneButton'
 import { Reveal } from '../../ui/Reveal/Reveal'
 import { describeDue } from './describeDue'
@@ -32,7 +33,7 @@ export function TaskRow({ assignment, sub, now, index, leaving = false, onToggle
             <span className={styles.sub}>{sub}</span>
           </span>
           <span className={styles.due} data-urgent={due.urgent}>
-            {due.label}
+            {due.days === undefined ? due.label : <DaysLeft days={due.days} />}
           </span>
         </button>
       </div>

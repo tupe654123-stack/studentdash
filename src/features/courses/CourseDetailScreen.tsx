@@ -10,7 +10,8 @@ import type { ClassMeeting, Exam } from '../../domain/types'
 import { useNow } from '../../hooks/useNow'
 import { ActionDialog } from '../../ui/ActionDialog/ActionDialog'
 import { BackLink, CalmList, CalmPage, CalmRow, CalmTitle, MoreButton } from '../../ui/CalmPage/CalmPage'
-import { formatDateHeading, formatDaysLeft, weekdayNameByIndex } from '../../ui/format'
+import { DaysLeft } from '../../ui/DaysLeft/DaysLeft'
+import { formatDateHeading, weekdayNameByIndex } from '../../ui/format'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
 import { ExamDetails } from '../exams/ExamDetails'
 import { ExamDialog } from '../exams/ExamDialog'
@@ -109,7 +110,7 @@ export function CourseDetailScreen() {
               color={course.color}
               title={formatDateHeading(parseLocalDate(exam.date))}
               details={<ExamDetails exam={exam} />}
-              end={formatDaysLeft(examDaysLeft(exam, now))}
+              end={<DaysLeft days={examDaysLeft(exam, now)} />}
               action="עריכת המבחן"
               onPress={() => setOpened({ kind: 'exam', exam })}
               revealIndex={3 + meetings.length + index}

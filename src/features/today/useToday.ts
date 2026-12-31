@@ -7,7 +7,7 @@ import { meetingsForDate, nextClass } from '../../domain/schedule'
 import { atTime, calendarDaysBetween, minutesUntil, parseLocalDate, startOfDay } from '../../domain/time'
 import type { ClassMeeting, Course } from '../../domain/types'
 import { nearestUpcoming } from '../../domain/upcoming'
-import { formatDateHeading, formatDaysLeft, formatMinutes, weekdayName } from '../../ui/format'
+import { formatDateHeading, formatMinutes, weekdayName } from '../../ui/format'
 
 export interface TodayRow {
   meeting: ClassMeeting
@@ -24,7 +24,7 @@ export interface UpcomingStrip {
   /** Due today or tomorrow. */
   urgent: boolean
   /** "בעוד 7 ימים", "מחר", ... */
-  daysLabel: string
+  days: number
   /** Where tapping the strip goes. */
   to: '/exams' | '/tasks'
 }
@@ -104,7 +104,7 @@ function buildStrip(
       courseName: course.name,
       color: course.color,
       urgent: days <= URGENT_DAYS,
-      daysLabel: formatDaysLeft(days),
+      days,
       to: '/exams',
     }
   }
@@ -119,7 +119,7 @@ function buildStrip(
     courseName: course.name,
     color: course.color,
     urgent: days <= URGENT_DAYS,
-    daysLabel: formatDaysLeft(days),
+    days,
     to: '/tasks',
   }
 }

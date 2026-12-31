@@ -6,6 +6,7 @@ import type { Course, Exam } from '../../domain/types'
 import { useCountUp } from '../../hooks/useCountUp'
 import { useNow } from '../../hooks/useNow'
 import { AddButton, CalmList, CalmPage, CalmRow } from '../../ui/CalmPage/CalmPage'
+import { DaysLeft } from '../../ui/DaysLeft/DaysLeft'
 import { formatDateHeading, formatDaysLeft } from '../../ui/format'
 import { Reveal } from '../../ui/Reveal/Reveal'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
@@ -27,7 +28,7 @@ interface NextExamProps {
 function NextExam({ exam, course, now, onPress }: NextExamProps) {
   const days = examDaysLeft(exam, now)
   const asNumber = days >= 2
-  const counted = useCountUp(asNumber ? days : 0, { delayMs: 300 })
+  const counted = useCountUp(asNumber ? days : 0, { ms: 1100, delayMs: 250 })
   return (
     <button type="button" className={styles.next} onClick={onPress}>
       <Reveal as="span" index={1} className={styles.kicker}>
@@ -78,7 +79,7 @@ export function ExamsScreen() {
                 <ExamDetails exam={exam} />
               </>
             }
-            end={formatDaysLeft(examDaysLeft(exam, now))}
+            end={<DaysLeft days={examDaysLeft(exam, now)} />}
             action="עריכת המבחן"
             onPress={() => setEditing({ exam })}
             revealIndex={firstIndex + index}

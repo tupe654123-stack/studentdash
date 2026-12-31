@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useAppData } from '../../data/store'
 import { dueDate } from '../../domain/assignments'
 import { examDaysLeft } from '../../domain/exams'
@@ -8,7 +8,8 @@ import type { AppData, Course } from '../../domain/types'
 import { nearestUpcoming } from '../../domain/upcoming'
 import { useNow } from '../../hooks/useNow'
 import { AddButton, CalmPage, CalmRow, CalmTitle } from '../../ui/CalmPage/CalmPage'
-import { formatDaysLeft, weekdayShort } from '../../ui/format'
+import { DaysLeft } from '../../ui/DaysLeft/DaysLeft'
+import { weekdayShort } from '../../ui/format'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
 import { CourseDialog } from './CourseDialog'
 import styles from './Courses.module.css'
@@ -42,8 +43,8 @@ function nextMeetingText(data: AppData, course: Course, now: Date) {
   )
 }
 
-/** "מבחן בעוד 84 ימים" or "מטלה בעוד 7 ימים": whichever comes first. Empty when none. */
-function nearestText(data: AppData, course: Course, now: Date): string {
+/** "מבחן בעוד 84 ימים" or "מטלה בעוד 7 ימים": whichever comes first. Nothing when none. */
+function nearestText(data: AppData, course: Course, now: Date): ReactNode {
   const nearest = nearestUpcoming(
     {
       exams: data.exams.filter((exam) => exam.courseId === course.id),
@@ -51,9 +52,9 @@ function nearestText(data: AppData, course: Course, now: Date): string {
     },
     now,
   )
-  if (!nearest) return ''
-  if (nearest.kind === 'exam') return `מבחן ${formatDaysLeft(examDaysLeft(nearest.exam, now))}`
-  return `מטלה ${formatDaysLeft(calendarDaysBetween(now, dueDate(nearest.assignment)))}`
+  if (!nearest) return undefined
+  if (nearest.kind === 'exam') return <>מבחן <DaysLeft days={examDaysLeft(nearest.exam, now)} /></>
+  return <>מטלה <DaysLeft days={calendarDaysBetween(now, dueDate(nearest.assignment))} /></>
 }
 
 /** All courses, each with its next meeting. The weekly timetable is one press away, under the line. */
