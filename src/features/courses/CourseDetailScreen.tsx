@@ -8,6 +8,7 @@ import { parseLocalDate } from '../../domain/time'
 import { meetingKey } from '../../domain/timetableRules'
 import type { ClassMeeting, Exam } from '../../domain/types'
 import { useNow } from '../../hooks/useNow'
+import { useTermView } from '../../hooks/useTermView'
 import { ActionDialog } from '../../ui/ActionDialog/ActionDialog'
 import { BackLink, CalmList, CalmPage, CalmRow, CalmTitle, MoreButton } from '../../ui/CalmPage/CalmPage'
 import { DaysLeft } from '../../ui/DaysLeft/DaysLeft'
@@ -32,6 +33,7 @@ export function CourseDetailScreen() {
   const { data, dispatch } = useAppData()
   const now = useNow()
   const navigate = useNavigate()
+  const term = useTermView()
   const [opened, setOpened] = useState<Opened>(null)
   const course = data.courses.find((candidate) => candidate.id === id)
 
@@ -43,6 +45,10 @@ export function CourseDetailScreen() {
       </CalmPage>
     )
   }
+
+  // Back to the semester of this course.
+  const ownTerm = [term.current, ...term.terms].find((candidate) => term.coursesOf(candidate).includes(course)) ?? term.current
+  const backTo = term.linkTo('/courses', ownTerm)
 
   const meetings = data.meetings
     .filter((meeting) => meeting.courseId === course.id)
@@ -60,7 +66,7 @@ export function CourseDetailScreen() {
 
   return (
     <CalmPage>
-      <BackLink to="/courses">קורסים</BackLink>
+      <BackLink to={backTo}>קורסים</BackLink>
       <MoreButton onClick={() => setOpened({ kind: 'actions' })} />
       <CalmTitle summary={course.code}>{course.name}</CalmTitle>
       {isEmpty && <p className={styles.empty}>אין עדיין שיעורים, מבחנים או מטלות. מוסיפים אותם משלוש הנקודות למעלה.</p>}
@@ -146,7 +152,7 @@ export function CourseDetailScreen() {
         />
       )}
       {opened?.kind === 'course' && (
-        <CourseDialog course={course} onClose={() => setOpened(null)} onDeleted={() => void navigate('/courses', { replace: true })} />
+        <CourseDialog course={course} onClose={() => setOpened(null)} onDeleted={() => void navigate(backTo, { replace: true })} />
       )}
       {opened?.kind === 'meeting' && <MeetingDialog meeting={opened.meeting} courseId={course.id} onClose={() => setOpened(null)} />}
       {opened?.kind === 'exam' && <ExamDialog exam={opened.exam} courseId={course.id} onClose={() => setOpened(null)} />}

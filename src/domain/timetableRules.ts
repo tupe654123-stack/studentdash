@@ -2,6 +2,7 @@
 // (an empty list means fine), used both by the forms (to show what is wrong) and by the reducer (so invalid data can never
 // get in). They mirror what the loader (data/validate.ts) accepts: anything allowed here must load back.
 import { MAX_LIST_ITEMS, MAX_TEXT_LENGTH } from './limits'
+import { termsOfCourse } from './terms'
 import type { AppData, Break, ClassException, ClassMeeting, Exam, ExtraClass } from './types'
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -81,8 +82,12 @@ export function checkMeeting(data: AppData, meeting: ClassMeeting, options: { re
   if (meeting.building !== undefined && !BUILDINGS.includes(meeting.building)) problems.push('בניין לא תקין')
   problems.push(...roomProblems(meeting.room))
   if (ordered) {
+    // Two courses of different semesters may use the same hours.
+    const terms = (courseId: string) => data.courses.filter((course) => course.id === courseId).flatMap((course) => termsOfCourse(data, course))
+    const own = terms(meeting.courseId)
+    const sameTerm = (courseId: string) => own.length === 0 || terms(courseId).some((term) => own.includes(term))
     const clashes = data.meetings.some(
-      (other) => meetingKey(other) !== options.replacing && other.weekday === meeting.weekday && meeting.start < other.end && other.start < meeting.end,
+      (other) => sameTerm(other.courseId) && meetingKey(other) !== options.replacing && other.weekday === meeting.weekday && meeting.start < other.end && other.start < meeting.end,
     )
     if (clashes) problems.push('כבר יש שיעור בשעות האלה')
   }

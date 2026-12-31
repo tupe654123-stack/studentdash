@@ -4,6 +4,7 @@ import { encodePackText } from '../../data/packText'
 import { useAppData } from '../../data/store'
 import { buildCoursePack, PACK_TERM_LABELS, PACK_TERMS, packTitle, packYearLabel, type PackTerm } from '../../domain/coursePack'
 import { MAX_TEXT_LENGTH } from '../../domain/limits'
+import { isTaughtIn } from '../../domain/terms'
 import type { Break } from '../../domain/types'
 import { useActivity } from '../../hooks/useActivity'
 import { countsLabel } from './packLabels'
@@ -39,7 +40,9 @@ export function PackExportCard() {
 
   const toggle = (list: readonly string[], item: string): string[] => (list.includes(item) ? list.filter((other) => other !== item) : [...list, item])
 
-  const courseIds = data.courses.filter((course) => !skipped.includes(course.id)).map((course) => course.id)
+  // A pack is one semester: the one whose dates and weekly classes go into it.
+  const courses = data.courses.filter((course) => isTaughtIn(data.semester, course))
+  const courseIds = courses.filter((course) => !skipped.includes(course.id)).map((course) => course.id)
   const tidy = tidyPackDetails(details)
   const canPrepare = courseIds.length > 0 && tidy.institution !== '' && tidy.track !== ''
   const text = ready !== null && ready.from === data ? ready.text : ''
@@ -124,7 +127,7 @@ export function PackExportCard() {
           </div>
           <p className={styles.packLabel}>קורסים לשיתוף</p>
           <ul className={styles.icsList}>
-            {data.courses.map((course) => (
+            {courses.map((course) => (
               <li key={course.id} className={styles.icsRow}>
                 <label className={styles.icsPick}>
                   <input

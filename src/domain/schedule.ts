@@ -2,10 +2,11 @@
 // Besides the repeating weekly classes it knows the one-time changes: a class cancelled or moved to another room on one date,
 // extra (makeup) classes, and breaks (holidays) in which the repeating classes do not happen.
 import { meetingKey } from './timetableRules'
+import { isTaughtIn, termOfDate, type TermId } from './terms'
 import { atTime, parseLocalDate, startOfDay } from './time'
-import type { AppData, ClassMeeting } from './types'
+import type { AppData, CalendarClass, ClassMeeting } from './types'
 
-type Timetable = Pick<AppData, 'meetings' | 'semester'> & Partial<Pick<AppData, 'exceptions' | 'extraClasses' | 'breaks' | 'calendarClasses'>>
+type Timetable = Pick<AppData, 'meetings' | 'semester'> & Partial<Pick<AppData, 'exceptions' | 'extraClasses' | 'breaks' | 'calendarClasses' | 'courses'>>
 
 export interface NextClass {
   meeting: ClassMeeting
@@ -27,6 +28,7 @@ export function isoDate(day: Date): string {
  * Meetings that happen on `date`, in time order. Semester start and end days count.
  * Repeating classes are skipped inside a break, and a cancelled one is skipped on its date; a moved one comes back with its
  * new room and/or building. Extra classes of that date are added (they ignore the semester and the breaks).
+ * A repeating class of a course from another semester is skipped too (`courses` tells).
  * Between a course's first and last class in the college calendar, the calendar's dates replace its repeating classes.
  */
 export function meetingsForDate(timetable: Timetable, date: Date): ClassMeeting[] {
@@ -38,7 +40,8 @@ export function meetingsForDate(timetable: Timetable, date: Date): ClassMeeting[
   const inBreak = (timetable.breaks ?? []).some((period) => period.from <= iso && iso <= period.to)
 
   const covered = coursesInCalendar(timetable, iso)
-  const regular = inSemester && !inBreak ? timetable.meetings.filter((meeting) => meeting.weekday === day.getDay() && !covered.has(meeting.courseId)).flatMap((meeting) => applyChange(timetable, meeting, iso)) : []
+  const courseOf = (meeting: ClassMeeting) => timetable.courses?.find((course) => course.id === meeting.courseId)
+  const regular = inSemester && !inBreak ? timetable.meetings.filter((meeting) => meeting.weekday === day.getDay() && !covered.has(meeting.courseId) && isTaughtIn(timetable.semester, courseOf(meeting))).flatMap((meeting) => applyChange(timetable, meeting, iso)) : []
   const fromCalendar = (timetable.calendarClasses ?? [])
     .filter((item) => item.date === iso)
     .flatMap((item) => {
@@ -60,6 +63,27 @@ export function meetingsForDate(timetable: Timetable, date: Date): ClassMeeting[
       ...(extra.building !== undefined && { building: extra.building }),
     }))
   return [...regular, ...fromCalendar, ...extras].sort((a, b) => a.start.localeCompare(b.start))
+}
+
+/**
+ * The week of one semester as the college calendar shows it: every class held at the same day and hour on two dates or more.
+ * For courses without weekly classes of their own.
+ */
+export function weeklyFromCalendar(calendarClasses: readonly CalendarClass[], term: TermId): ClassMeeting[] {
+  const found = new Map<string, { meeting: ClassMeeting; count: number }>()
+  for (const { courseId, date, start, end, room } of calendarClasses) {
+    if (termOfDate(date) !== term) continue
+    const weekday = parseLocalDate(date).getDay() as ClassMeeting['weekday']
+    const key = meetingKey({ courseId, weekday, start })
+    const known = found.get(key)
+    if (known) {
+      known.count += 1
+      known.meeting.room ??= room
+    } else {
+      found.set(key, { meeting: { courseId, weekday, start, end, ...(room !== undefined && { room }) }, count: 1 })
+    }
+  }
+  return [...found.values()].filter(({ count }) => count > 1).map(({ meeting }) => meeting)
 }
 
 /** The courses whose classes on `iso` are known from the college calendar, also when the answer is "none that day". */
@@ -103,7 +127,7 @@ export function nextClass(timetable: Timetable, now: Date): NextClass | null {
  * without breaks. A class of today counts until it ends. One-time changes are ignored, so a cancelled date can be picked again.
  */
 export function remainingDates(timetable: Timetable, meeting: ClassMeeting, now: Date): string[] {
-  const plain: Timetable = { semester: timetable.semester, meetings: [meeting], breaks: timetable.breaks }
+  const plain: Timetable = { semester: timetable.semester, meetings: [meeting], breaks: timetable.breaks, courses: timetable.courses }
   const today = startOfDay(now)
   const semesterStart = parseLocalDate(timetable.semester.start)
   const semesterEnd = parseLocalDate(timetable.semester.end)

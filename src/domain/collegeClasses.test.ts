@@ -110,7 +110,7 @@ describe('applyCollegeCalendar: classes', () => {
     const start = dataWith({ courses: [{ ...dataWith().courses[0], name: 'אלגו' }] })
     const found = readCollegeCalendar(parseIcs(withEvents(collegeIcs({ course: ALGO, title: 'תרגיל 1' }), classEventsIcs(ALGO, MONDAYS))).events)
     const { data } = applyCollegeCalendar(start, found, NOW)
-    expect(data.courses).toBe(start.courses)
+    expect(data.courses).toEqual([{ ...start.courses[0], terms: ['2027-a'] }])
     expect(data.assignments[0]).toMatchObject({ courseId: 'algo', title: 'תרגיל 1' })
   })
 
@@ -124,5 +124,33 @@ describe('applyCollegeCalendar: classes', () => {
   it('ignores a calendar whose classes are all over', () => {
     const start = dataWith()
     expect(applyCollegeCalendar(start, calendar(...classEventsIcs(ALGO, ['20261109', '20261116'])), NOW).data).toBe(start)
+  })
+})
+
+describe('applyCollegeCalendar: semesters', () => {
+  const SPRING = ['20270308', '20270315', '20270322']
+  const year = calendar(...classEventsIcs(ALGO, MONDAYS), ...classEventsIcs('רשתות ד"ר ישראלה ישראלי', SPRING))
+
+  it('saves the semester of every course, and keeps it when its classes have left the calendar', () => {
+    const { data } = applyCollegeCalendar(dataWith(), year, NOW)
+    expect(data.courses.map((course) => course.terms)).toEqual([['2027-a'], ['2027-b']])
+    const later = applyCollegeCalendar(data, calendar(...classEventsIcs('רשתות ד"ר ישראלה ישראלי', SPRING)), '2027-03-07T08:00').data
+    expect(later.courses.map((course) => course.terms)).toEqual([['2027-a'], ['2027-b']])
+  })
+
+  it('reading the same calendar again changes nothing', () => {
+    const { data } = applyCollegeCalendar(dataWith(), year, NOW)
+    expect(applyCollegeCalendar(data, year, NOW).data).toBe(data)
+  })
+
+  it('replacing the sample takes the dates of one semester, not of the whole year', () => {
+    expect(applyCollegeCalendar(dataWith({ isSample: true }), year, NOW).data.semester).toEqual({ start: '2026-11-23', end: '2026-12-07' })
+  })
+
+  it('weekly classes of semester A do not come back when the dates are moved to semester B', () => {
+    const { data } = applyCollegeCalendar(dataWith(), year, NOW)
+    const moved = { ...data, semester: { start: '2027-03-07', end: '2027-06-09' } }
+    expect(meetingsForDate(moved, d(2027, 3, 29))).toEqual([])
+    expect(meetingsForDate({ ...moved, courses: data.courses.map(({ terms: _terms, ...course }) => course) }, d(2027, 3, 29))).toHaveLength(1)
   })
 })

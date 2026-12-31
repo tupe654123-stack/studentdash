@@ -6,10 +6,10 @@
   min-height: 64px;
 }
 
-/* A submitted row waits for the spark (see LINGER_MS in hooks/useLinger.ts), then folds away. */
+/* A submitted row folds away together with the others that were just marked. The time is FOLD_MS in hooks/useLinger.ts. */
 .row[data-leaving='true'] {
   overflow: hidden;
-  animation: fold 0.34s ease-in-out 1.24s forwards;
+  animation: fold 0.34s ease-in-out forwards;
 }
 
 @keyframes fold {
@@ -65,6 +65,12 @@
 .sub {
   font-size: 13.5px;
   color: var(--muted);
+}
+
+.note {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .due {

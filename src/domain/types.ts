@@ -9,6 +9,8 @@ export interface Course {
   name: string
   /** Hex color like "#F5C842". Becomes the CSS variable --c for this course. */
   color: string
+  /** The semesters it is taught in, like "2027-a". Missing: worked out from the rest of the data. See domain/terms.ts. */
+  terms?: string[]
 }
 
 export interface ClassMeeting {
@@ -101,6 +103,8 @@ export interface Assignment {
   /** How many minutes before the due time to remind in the calendar. 0 = no reminder. Missing = the default (one day). */
   remindMinutes?: number
   source: 'manual' | 'ical'
+  /** The college calendar showed a submission when it was last read. Never changes `done`: only the student marks that. */
+  college?: 'submitted'
 }
 
 /** Something the user adds by hand that is not a class, exam or assignment (a meeting, a birthday...). */

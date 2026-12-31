@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { STORAGE_KEY } from '../../data/storage'
 import { d } from '../../domain/fixtures'
 import type { Assignment } from '../../domain/types'
-import { LINGER_MS } from '../../hooks/useLinger'
+import { FOLD_MS, LINGER_MS, SETTLE_MS } from '../../hooks/useLinger'
 import { memoryStorage } from '../../testing/memoryStorage'
 import { renderScreen } from '../../testing/renderScreen'
 import { storageWith } from '../../testing/storageWith'
@@ -121,5 +121,52 @@ describe('TasksScreen', () => {
   it('labels sample data', () => {
     renderTasks()
     expect(screen.getByText('נתוני דוגמה')).toBeInTheDocument()
+  })
+})
+
+describe('marks that can be trusted', () => {
+  const three = () => renderTasks([task('A', '2026-11-30T23:59:00'), task('B', '2026-12-02T23:59:00'), task('C', '2026-12-04T23:59:00')])
+  const mark = (index: number) => fireEvent.click(items()[index]!.querySelector('button')!)
+
+  it('moves no row while the student is still marking, and ignores a press right after the rows moved', () => {
+    vi.useFakeTimers()
+    three()
+    mark(0)
+    act(() => vi.advanceTimersByTime(LINGER_MS - FOLD_MS - 100))
+    mark(1)
+    act(() => vi.advanceTimersByTime(LINGER_MS - FOLD_MS - 100))
+    expect(items()).toHaveLength(3)
+    act(() => vi.advanceTimersByTime(100 + FOLD_MS))
+    expect(items()).toHaveLength(1)
+    mark(0)
+    expect(items()[0]).not.toHaveTextContent('הוגש')
+    act(() => vi.advanceTimersByTime(SETTLE_MS))
+    mark(0)
+    expect(items()[0]).toHaveTextContent('הוגש')
+    vi.useRealTimers()
+  })
+
+  it('names what was marked and takes it back, also after the row is gone', () => {
+    vi.useFakeTimers()
+    three()
+    mark(1)
+    act(() => vi.advanceTimersByTime(LINGER_MS + SETTLE_MS))
+    expect(items()).toHaveLength(2)
+    expect(screen.getByRole('status')).toHaveTextContent('סומנה כהוגשה: מטלה B')
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }))
+    expect(items()).toHaveLength(3)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  it('shows the deadline of a submitted assignment, and how many are not due yet', () => {
+    renderTasks([task('a', '2026-11-10T09:00:00', { done: true }), task('b', '2026-11-20T09:00:00', { done: true })])
+    fireEvent.click(screen.getByRole('button', { name: /הוגשו · 2 · 1 שמועדן עוד לא עבר/ }))
+    expect(screen.getByRole('list', { name: 'מטלות שהוגשו' })).toHaveTextContent('להגשה עד 20.11')
+  })
+
+  it('leaves an assignment open when the college calendar shows a submission, and says it', () => {
+    renderTasks([task('a', '2026-11-20T09:00:00', { college: 'submitted' })])
+    expect(items()[0]).toHaveTextContent('לפי יומן המכללה כבר הוגשה')
   })
 })

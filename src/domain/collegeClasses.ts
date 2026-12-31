@@ -10,7 +10,8 @@ import { applyCollegeAssignments, collegeAssignments, collegeDeadline, courseNam
 import { applyCollegeExams, collegeExam, type CollegeExam } from './collegeExams'
 import type { IcsEvent } from './icsImport'
 import { MAX_LIST_ITEMS } from './limits'
-import type { AppData, CalendarClass, Course } from './types'
+import { mergeTerms, termOfDate, termsOfDates } from './terms'
+import type { AppData, CalendarClass, Course, Semester } from './types'
 
 export interface CollegeClass {
   course: string
@@ -103,11 +104,42 @@ function daysBefore(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10)
 }
 
+/** The first and last class of the semester of the next class. The file holds the whole year. */
+function datesOfFirstSemester(classes: readonly CollegeClass[], today: string): Semester {
+  const term = termOfDate(classes.find((item) => item.date >= today)!.date)
+  const dates = classes.map((item) => item.date).filter((date) => termOfDate(date) === term)
+  return { start: dates[0]!, end: dates.at(-1)! }
+}
+
+/** Saves for each course the semesters in which this reading has classes of it, also the past ones. */
+function withTerms(data: AppData, classes: readonly CollegeClass[], courseIds: ReadonlyMap<string, string>): AppData {
+  if (classes.length === 0) return data
+  const dates = new Map<string, string[]>()
+  for (const item of classes) {
+    const id = courseIds.get(plain(item.course)) ?? findCourse(data.courses, item.course)?.id
+    if (id !== undefined) dates.set(id, [...(dates.get(id) ?? []), item.date])
+  }
+  const firstTerm = classes.map((item) => termOfDate(item.date)).sort()[0]!
+  let changed = false
+  const courses = data.courses.map((course) => {
+    const own = dates.get(course.id)
+    if (!own) return course
+    const terms = mergeTerms(course.terms, termsOfDates(own), firstTerm)
+    if (terms.join() === course.terms?.join()) return course
+    changed = true
+    return { ...course, terms }
+  })
+  return changed ? { ...data, courses } : data
+}
+
 export interface CollegeSyncResult {
   data: AppData
   /** Assignments. */
   added: number
   updated: number
+  /** See CalendarSyncResult. */
+  past: number
+  missed: number
   /** Classes from today on that the app now knows from the calendar. */
   classes: number
   /** Exams added or changed. */
@@ -128,7 +160,7 @@ export function applyCollegeCalendar(data: AppData, found: CollegeCalendar, now:
   const courseIds = new Map<string, string>()
   let working = data
   if (classes.some((item) => item.date >= today)) {
-    if (data.isSample) working = { ...emptied(data), semester: { start: classes[0]!.date, end: classes.at(-1)!.date } }
+    if (data.isSample) working = { ...emptied(data), semester: datesOfFirstSemester(classes, today) }
     for (const item of classes) {
       const name = plain(item.course)
       if (courseIds.has(name)) continue
@@ -146,6 +178,7 @@ export function applyCollegeCalendar(data: AppData, found: CollegeCalendar, now:
       return courseId === undefined ? [] : [{ courseId, ...rest }]
     })
     if (JSON.stringify(next) !== JSON.stringify(working.calendarClasses ?? [])) working = { ...working, calendarClasses: next }
+    working = withTerms(working, found.classes, courseIds)
   }
   const result = applyCollegeAssignments(working, found.assignments, now, courseIds)
   // All the classes of the calendar, also the past ones: an exam comes after its course has ended.

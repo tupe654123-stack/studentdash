@@ -5,6 +5,7 @@ import { Dialog } from '../../ui/Dialog/Dialog'
 import styles from './FormFields.module.css'
 import { NoCourses } from './FormParts'
 import { newId } from './newId'
+import { CourseOptions } from '../courses/CourseOptions'
 
 /** The time an assignment is due when the user does not pick one. */
 const DEFAULT_TIME = '23:59'
@@ -84,11 +85,7 @@ export function AssignmentForm({ courses, assignment, onSave, onDelete, onClose 
               קורס
             </label>
             <select id={ids.course} className={styles.input} value={courseId} onChange={(event) => setCourseId(event.target.value)}>
-              {courses.map((course) => (
-                <option key={course.id} value={course.id}>
-                  {course.name}
-                </option>
-              ))}
+              <CourseOptions />
             </select>
           </div>
           <div className={styles.row}>
