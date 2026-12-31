@@ -159,9 +159,9 @@ describe('marks that can be trusted', () => {
     vi.useRealTimers()
   })
 
-  it('shows the deadline of a submitted assignment, and names the ones that are not due yet', () => {
+  it('shows the deadline of a submitted assignment once the list is opened', () => {
     renderTasks([task('a', '2026-11-10T09:00:00', { done: true }), task('b', '2026-11-20T09:00:00', { done: true })])
-    fireEvent.click(screen.getByRole('button', { name: /^2 מטלות הוגשו\s*מטלה b ועוד 1$/ }))
+    fireEvent.click(screen.getByRole('button', { name: '2 מטלות הוגשו' }))
     expect(screen.getByRole('list', { name: 'מטלות שהוגשו' })).toHaveTextContent('להגשה עד 20.11')
   })
 

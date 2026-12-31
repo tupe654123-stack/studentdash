@@ -28,16 +28,6 @@ function summary(total: number, open: number): string {
   return open === 1 ? 'מטלה אחת פתוחה' : `${open} מטלות פתוחות`
 }
 
-/**
- * The names under the folded line: every submitted assignment whose deadline is still ahead, so one that was marked by
- * mistake is seen without opening the list. Older ones are only counted.
- */
-function submittedNames(ahead: Assignment[], total: number): string {
-  if (ahead.length === 0) return ''
-  const older = total - ahead.length
-  return ahead.map(({ title }) => title).join(', ') + (older > 0 ? ` ועוד ${older}` : '')
-}
-
 interface TasksScreenProps {
   /** How a calendar file is handed to the user (share sheet or download). Tests pass a spy. */
   download?: (filename: string, text: string) => void | Promise<void>
@@ -120,7 +110,6 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
     ...laterTerms.map((term) => ({ title: label(term), heading: true, rows: openRows.filter(({ assignment }) => termOfAssignment(assignment) === term) })),
   ].filter((list) => list.rows.length > 0)
   const submittedRows = rows.filter(({ assignment }) => assignment.done && !held.includes(assignment.id))
-  const names = submittedNames(submittedRows.map(({ assignment }) => assignment).filter((assignment) => dueDate(assignment) > now), submittedRows.length)
   const toggle = (assignment: Assignment): void => {
     if (locked) return
     dispatch({ type: 'toggleAssignment', id: assignment.id })
@@ -167,10 +156,7 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
       {submittedRows.length > 0 && (
         <>
           <button type="button" className={styles.fold} aria-expanded={showSubmitted} onClick={() => setShowSubmitted(!showSubmitted)}>
-            <span className={styles.foldText}>
-              <span>{submittedRows.length === 1 ? 'מטלה אחת הוגשה' : `${submittedRows.length} מטלות הוגשו`}</span>
-              {names && !showSubmitted && <span className={styles.foldNames}>{names}</span>}
-            </span>
+            <span>{submittedRows.length === 1 ? 'מטלה אחת הוגשה' : `${submittedRows.length} מטלות הוגשו`}</span>
             <Chevron open={showSubmitted} />
           </button>
           {showSubmitted && (

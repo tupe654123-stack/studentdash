@@ -34,18 +34,6 @@
   cursor: pointer;
 }
 
-.foldText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.foldNames {
-  font-size: 13.5px;
-  overflow-wrap: anywhere;
-}
-
 .events {
   margin-top: 14px;
   padding-top: 22px;
