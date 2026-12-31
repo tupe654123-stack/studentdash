@@ -24,6 +24,7 @@ const BUILDINGS = ['A', 'B', 'C'] as const
 const EXCEPTION_KINDS = ['cancelled', 'changed'] as const
 const MOEDS = ['A', 'B'] as const
 const SOURCES = ['manual', 'ical'] as const
+const COLLEGE_STATES = ['submitted'] as const
 
 type Source = Record<string, unknown>
 
@@ -176,6 +177,7 @@ function parseAssignment(raw: unknown, path: string, courseIds: Set<string>, err
   const url = optional(raw, 'url', () => readUrl(raw, 'url', path, errors))
   const pdfUrl = optional(raw, 'pdfUrl', () => readUrl(raw, 'pdfUrl', path, errors))
   const remindMinutes = optional(raw, 'remindMinutes', () => readReminder(raw, path, errors))
+  const college = optional(raw, 'college', () => readChoice(raw, 'college', path, errors, COLLEGE_STATES))
   const ready = id && courseId && courseIds.has(courseId) && title && due && isRealDate(due.slice(0, 10)) && source
   if (!ready || typeof raw.done !== 'boolean') return undefined
   return {
@@ -188,6 +190,7 @@ function parseAssignment(raw: unknown, path: string, courseIds: Set<string>, err
     ...(url !== undefined && { url }),
     ...(pdfUrl !== undefined && { pdfUrl }),
     ...(remindMinutes !== undefined && { remindMinutes }),
+    ...(college !== undefined && { college }),
   }
 }
 

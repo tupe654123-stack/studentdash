@@ -20,6 +20,8 @@ export interface CollegeAssignment {
   due: string
   /** The calendar gave no readable name: `title` is a general one, and the deadline tells it apart. */
   nameless?: true
+  /** The calendar shows that this student already submitted it. */
+  submitted?: true
 }
 
 const MARKER = /תאריך אחרון להגשת (?:עבודה|מטלה)[^\S\n]*:[^\S\n]*([^\n]+)/
@@ -30,6 +32,8 @@ const NAMELESS_TITLE = 'מטלה להגשה'
 export const UNKNOWN_COURSE = 'קורס לא ידוע'
 /** What the calendar writes after the name, on the same line: "תרגיל 2.מועד אחרון להגשה עבר", or a mark its own site failed to fill: "תרגיל 2.{{Name}}". */
 const STATUS = /[\s.]*(?:ניתן להגיש את המטלה|מועד אחרון להגשה עבר|\{\{).*$/
+/** A submitted assignment has a reference number, under a mark the college's site leaves unfilled, and later a grade. Neither number is kept. */
+const SUBMITTED = /(?:\{\{ReferenceNumber\}\}|אסמכתא)\s*:\s*\d|הציון\s*:\s*\d/
 /** A lecturer's title starts the part of the event title that is not the course. */
 export const LECTURER = /\s(?:ד["״”'׳]+ר|פרופ["״”'׳]*|פרופסור|מר|גב["״”'׳]*|גברת|עו["״”'׳]+ד|רו["״”'׳]+ח)\s.*$/
 const DEFAULT_DUE_TIME = '23:59'
@@ -60,20 +64,24 @@ export function collegeDeadline(event: IcsEvent): CollegeAssignment | undefined 
   const title = named?.[1]?.replace(STATUS, '').trim().slice(0, MAX_TEXT_LENGTH)
   const course = courseName(event) || UNKNOWN_COURSE
   const due = `${event.endsAt ?? `${event.date}T${event.start ?? DEFAULT_DUE_TIME}`}:00`
-  if (!title || plain(title) === '') return { key: `${plain(course)}|?${due}`, course, title: NAMELESS_TITLE, due, nameless: true }
-  return { key: keyFor(course, title), course, title, due }
+  const submitted = SUBMITTED.test(event.description ?? '') && { submitted: true as const }
+  if (!title || plain(title) === '') return { key: `${plain(course)}|?${due}`, course, title: NAMELESS_TITLE, due, nameless: true, ...submitted }
+  return { key: keyFor(course, title), course, title, due, ...submitted }
 }
 
-/** Every assignment of the calendar, once each. If one appears twice, the later deadline counts. */
+/**
+ * Every assignment of the calendar. Two of one course with the same name and different deadlines may be two assignments, so both
+ * are kept: the later one under the usual key, and the earlier one under a key with its deadline.
+ */
 export function collegeAssignments(events: readonly IcsEvent[]): CollegeAssignment[] {
   const byKey = new Map<string, CollegeAssignment>()
-  for (const event of events) {
-    const found = collegeDeadline(event)
-    if (!found) continue
-    const earlier = byKey.get(found.key)
-    if (!earlier || earlier.due < found.due) byKey.set(found.key, found)
+  const latestFirst = events.flatMap((event) => collegeDeadline(event) ?? []).sort((a, b) => b.due.localeCompare(a.due))
+  for (const item of latestFirst) {
+    const same = byKey.get(item.key)
+    if (!same) byKey.set(item.key, item)
+    else if (same.due !== item.due) byKey.set(`${item.key}|${item.due}`, { ...item, key: `${item.key}|${item.due}` })
   }
-  return [...byKey.values()]
+  return [...byKey.values()].reverse()
 }
 
 /** The student's course with this name; otherwise the longest course name that the college's text starts with. */
@@ -122,11 +130,22 @@ export interface CalendarSyncResult {
   data: AppData
   added: number
   updated: number
+  /** Not in the app, and not added because the deadline has passed. */
+  past: number
+  /** Should have been added, but the app could not take them (a full list). */
+  missed: number
 }
+
+/** A name like "תרגיל 1" is used again. A done assignment from another source with a deadline this far away is another one. */
+const SAME_NAME_DAYS = 14
+const daysApart = (a: string, b: string): number => Math.abs(Date.parse(`${a.slice(0, 10)}T00:00:00Z`) - Date.parse(`${b.slice(0, 10)}T00:00:00Z`)) / 86_400_000
+
+const idFor = (item: CollegeAssignment): string => `a-cal-${hash(item.key)}`
 
 /**
  * Adds the assignments that are not in the data yet and moves deadlines that changed. `now` is the local "YYYY-MM-DDTHH:mm".
- *   - "done", the reminder and the course the student chose are never touched: they belong to this student only.
+ *   - "done", the reminder and the course the student chose are never touched. What the calendar says about a submission is kept
+ *     beside them (`college`), so the screen can show when the two do not agree.
  *   - An assignment that is new here but already past is left out, so connecting does not bring back the whole semester.
  *   - An assignment that is no longer in the calendar stays: a calendar that breaks or shrinks never deletes anything.
  *   - An assignment without a name is matched by course and deadline, so postponing it adds a second one.
@@ -134,42 +153,62 @@ export interface CalendarSyncResult {
  *   - A course the student does not have yet is created, so no assignment is lost. Sample data is replaced.
  */
 export function applyCollegeAssignments(data: AppData, found: readonly CollegeAssignment[], now: string, courseIds: ReadonlyMap<string, string> = new Map()): CalendarSyncResult {
-  const unchanged = { data, added: 0, updated: 0 }
   if (data.isSample) {
     const upcoming = found.filter((item) => isAhead(item, now))
-    if (upcoming.length === 0) return unchanged
-    return applyCollegeAssignments(emptied(data), upcoming, now)
+    const past = found.length - upcoming.length
+    if (upcoming.length === 0) return { data, added: 0, updated: 0, past, missed: 0 }
+    return { ...applyCollegeAssignments(emptied(data), upcoming, now), past }
   }
 
   let working = data
   let added = 0
   let updated = 0
+  let past = 0
+  let missed = 0
+  // An assignment stands for one item of the calendar only.
+  const taken = new Set(found.map(idFor))
   for (const item of found) {
-    const id = `a-cal-${hash(item.key)}`
+    const id = idFor(item)
+    const ahead = isAhead(item, now)
+    const college = item.submitted ? 'submitted' : undefined
     const knownId = courseIds.get(plain(item.course))
     const course = working.courses.find((candidate) => candidate.id === knownId) ?? findCourse(working.courses, item.course)
-    const existing =
-      working.assignments.find((assignment) => assignment.id === id) ??
-      working.assignments.find(
-        (assignment) => assignment.courseId === course?.id && (item.nameless ? assignment.due === item.due : plain(assignment.title) === plain(item.title)),
-      )
+    const isSame = (assignment: Assignment): boolean => {
+      if (assignment.courseId !== course?.id || taken.has(assignment.id)) return false
+      if (item.nameless) return assignment.due === item.due
+      return plain(assignment.title) === plain(item.title) && !(assignment.done && ahead && daysApart(assignment.due, item.due) > SAME_NAME_DAYS)
+    }
+    const existing = working.assignments.find((assignment) => assignment.id === id) ?? working.assignments.find(isSame)
     if (existing) {
-      if (existing.due === item.due) continue
-      working = { ...working, assignments: working.assignments.map((assignment) => (assignment === existing ? { ...assignment, due: item.due } : assignment)) }
-      updated += 1
+      taken.add(existing.id)
+      if (existing.due === item.due && existing.college === college) continue
+      const { college: _before, ...kept } = existing
+      const next: Assignment = { ...kept, due: item.due, ...(college && { college }) }
+      working = { ...working, assignments: working.assignments.map((assignment) => (assignment === existing ? next : assignment)) }
+      if (existing.due !== item.due) updated += 1
       continue
     }
-    if (!isAhead(item, now) || working.assignments.length >= MAX_USER_ITEMS) continue
+    if (!ahead) {
+      past += 1
+      continue
+    }
     let courseId = course?.id
+    if (working.assignments.length >= MAX_USER_ITEMS) {
+      missed += 1
+      continue
+    }
     if (courseId === undefined) {
       const created = createCourse(working, item.course)
-      if (!created) continue
+      if (!created) {
+        missed += 1
+        continue
+      }
       working = { ...working, courses: [...working.courses, created] }
       courseId = created.id
     }
-    const assignment: Assignment = { id, courseId, title: item.title, due: item.due, done: false, source: 'ical' }
+    const assignment: Assignment = { id, courseId, title: item.title, due: item.due, done: false, source: 'ical', ...(college && { college }) }
     working = { ...working, assignments: [...working.assignments, assignment] }
     added += 1
   }
-  return working === data ? unchanged : { data: working, added, updated }
+  return { data: working, added, updated, past, missed }
 }

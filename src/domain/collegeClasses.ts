@@ -108,6 +108,9 @@ export interface CollegeSyncResult {
   /** Assignments. */
   added: number
   updated: number
+  /** See CalendarSyncResult. */
+  past: number
+  missed: number
   /** Classes from today on that the app now knows from the calendar. */
   classes: number
   /** Exams added or changed. */

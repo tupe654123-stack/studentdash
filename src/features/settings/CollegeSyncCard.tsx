@@ -62,11 +62,11 @@ export function CollegeSyncCard({ env: providedEnv }: CollegeSyncCardProps) {
         return
       }
       const now = localMinute(env.now())
-      const { added, updated, classes, exams } = applyCollegeCalendar(data, reading.found, now)
+      const { added, updated, past, missed, classes, exams } = applyCollegeCalendar(data, reading.found, now)
       dispatch({ type: 'syncCalendar', found: reading.found, now })
       setCalendar(next)
       setText('')
-      const summary = `${reading.found.assignments.length === 0 ? 'אין ביומן מטלות כרגע.' : `נוספו ${added} מטלות, עודכנו ${updated}.`} ${classes === 0 ? 'לא נמצאו בו שיעורים קרובים.' : `נקראו ${classes} שיעורים קרובים.`}${exams === 0 ? '' : ` מבחנים שנוספו או עודכנו: ${exams}.`}`
+      const summary = `${reading.found.assignments.length === 0 ? 'אין ביומן מטלות כרגע.' : `נוספו ${added} מטלות, עודכנו ${updated}.${past === 0 ? '' : ` ${past} מטלות לא נכנסו כי המועד שלהן עבר.`}${missed === 0 ? '' : ` ${missed} מטלות לא נכנסו כי הרשימה באפליקציה מלאה.`}`} ${classes === 0 ? 'לא נמצאו בו שיעורים קרובים.' : `נקראו ${classes} שיעורים קרובים.`}${exams === 0 ? '' : ` מבחנים שנוספו או עודכנו: ${exams}.`}`
       setDone(`${summary} ${WATCH_TEXT[await watchSavedCalendar(env)]}`)
     } finally {
       end()
