@@ -14,6 +14,14 @@ export function upcomingExams(exams: Exam[], now: Date): Exam[] {
     .sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
 }
 
+/** Exams dated before today, the most recent first. Returns a new array. */
+export function pastExams(exams: Exam[], now: Date): Exam[] {
+  const today = startOfDay(now)
+  return exams
+    .filter((exam) => parseLocalDate(exam.date) < today)
+    .sort((a, b) => sortKey(b).localeCompare(sortKey(a)))
+}
+
 /** Calendar days until the exam: 0 = today, 1 = tomorrow. */
 export function examDaysLeft(exam: Exam, now: Date): number {
   return calendarDaysBetween(now, parseLocalDate(exam.date))

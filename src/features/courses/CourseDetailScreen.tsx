@@ -1,17 +1,23 @@
-import type { ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { useState, type ReactNode } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
 import { useAppData } from '../../data/store'
 import { dueDate, sortAssignments } from '../../domain/assignments'
-import { examDaysLeft, upcomingExams } from '../../domain/exams'
+import { examDaysLeft, pastExams, upcomingExams } from '../../domain/exams'
 import { isoDate } from '../../domain/schedule'
 import { parseLocalDate } from '../../domain/time'
+import { meetingKey } from '../../domain/timetableRules'
+import type { ClassMeeting, Exam } from '../../domain/types'
 import { useNow } from '../../hooks/useNow'
+import { EditButton } from '../../ui/EditButton/EditButton'
 import { formatDateHeading, formatDaysLeft, weekdayNameByIndex } from '../../ui/format'
 import { ListRow } from '../../ui/ListRow/ListRow'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
 import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader'
 import { Sheet } from '../../ui/Sheet/Sheet'
+import { ExamDialog } from '../exams/ExamDialog'
+import { CourseDialog } from './CourseDialog'
 import styles from './Courses.module.css'
+import { MeetingDialog } from './MeetingDialog'
 
 function Section({ title, empty, children }: { title: string; empty: string; children: ReactNode[] }) {
   return (
@@ -30,11 +36,16 @@ function Section({ title, empty, children }: { title: string; empty: string; chi
 
 const DATED_CLASSES_SHOWN = 5
 
-/** One course: its weekly meetings, its exams and its assignments. */
+/** Which form is open: none, the course itself, or a class or exam (without one: a new one). */
+type Editing = { kind: 'course' } | { kind: 'meeting'; meeting?: ClassMeeting } | { kind: 'exam'; exam?: Exam } | null
+
+/** One course: its weekly meetings, its exams and its assignments. The course, its classes and its exams can be changed here. */
 export function CourseDetailScreen() {
   const { id } = useParams()
   const { data } = useAppData()
   const now = useNow()
+  const navigate = useNavigate()
+  const [editing, setEditing] = useState<Editing>(null)
   const course = data.courses.find((candidate) => candidate.id === id)
 
   if (!course) {
@@ -54,10 +65,9 @@ export function CourseDetailScreen() {
   // From the college calendar: exact dates. A few are enough, the calendar holds a whole semester.
   const today = isoDate(now)
   const dated = (data.calendarClasses ?? []).filter((item) => item.courseId === course.id && item.date >= today).slice(0, DATED_CLASSES_SHOWN)
-  const exams = upcomingExams(
-    data.exams.filter((exam) => exam.courseId === course.id),
-    now,
-  )
+  const courseExams = data.exams.filter((exam) => exam.courseId === course.id)
+  // Past exams stay listed (after the coming ones), so a date typed wrong can still be fixed.
+  const exams = [...upcomingExams(courseExams, now), ...pastExams(courseExams, now)]
   const assignments = sortAssignments(data.assignments.filter((assignment) => assignment.courseId === course.id))
 
   return (
@@ -66,10 +76,21 @@ export function CourseDetailScreen() {
         ‹ קורסים
       </Link>
       <ScreenHeader kicker={course.code} title={course.name} />
+      <div className={`${styles.bar} ${styles.barLow}`}>
+        <button type="button" className={styles.barButton} onClick={() => setEditing({ kind: 'meeting' })}>
+          הוספת שיעור
+        </button>
+        <button type="button" className={styles.barButton} onClick={() => setEditing({ kind: 'exam' })}>
+          הוספת מבחן
+        </button>
+        <button type="button" className={styles.barButton} onClick={() => setEditing({ kind: 'course' })}>
+          עריכה
+        </button>
+      </div>
       <Sheet top={300} revealIndex={2}>
         <Section title="מפגשים" empty={dated.length > 0 ? 'לא הוגדר שיעור שבועי קבוע' : 'אין מפגשים'}>
           {meetings.map((meeting, index) => (
-            <ListRow key={`${meeting.weekday}-${meeting.start}`} color={course.color} revealIndex={3 + index}>
+            <ListRow key={meetingKey(meeting)} color={course.color} revealIndex={3 + index}>
               <div className={styles.rowText}>
                 <span className={styles.rowName}>
                   {weekdayNameByIndex(meeting.weekday)}{' '}
@@ -93,6 +114,7 @@ export function CourseDetailScreen() {
                   </span>
                 )}
               </div>
+              <EditButton label={`עריכת השיעור ב${weekdayNameByIndex(meeting.weekday)} ${meeting.start}`} onClick={() => setEditing({ kind: 'meeting', meeting })} />
             </ListRow>
           ))}
         </Section>
@@ -118,7 +140,7 @@ export function CourseDetailScreen() {
             ))}
           </Section>
         )}
-        <Section title="מבחנים" empty="אין מבחנים קרובים">
+        <Section title="מבחנים" empty="אין מבחנים">
           {exams.map((exam, index) => (
             <ListRow key={exam.id} color={course.color} revealIndex={3 + meetings.length + index}>
               <div className={styles.rowText}>
@@ -134,6 +156,7 @@ export function CourseDetailScreen() {
                 </span>
               </div>
               <span className={styles.days}>{formatDaysLeft(examDaysLeft(exam, now))}</span>
+              <EditButton label={`עריכת המבחן ב${formatDateHeading(parseLocalDate(exam.date))}`} onClick={() => setEditing({ kind: 'exam', exam })} />
             </ListRow>
           ))}
         </Section>
@@ -151,6 +174,11 @@ export function CourseDetailScreen() {
         </Section>
         <SampleBadge />
       </Sheet>
+      {editing?.kind === 'course' && (
+        <CourseDialog course={course} onClose={() => setEditing(null)} onDeleted={() => void navigate('/courses', { replace: true })} />
+      )}
+      {editing?.kind === 'meeting' && <MeetingDialog meeting={editing.meeting} courseId={course.id} onClose={() => setEditing(null)} />}
+      {editing?.kind === 'exam' && <ExamDialog exam={editing.exam} courseId={course.id} onClose={() => setEditing(null)} />}
     </div>
   )
 }
