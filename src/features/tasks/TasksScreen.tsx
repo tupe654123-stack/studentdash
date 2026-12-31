@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { assignmentFilename, shareOrDownload } from '../../data/backup'
 import { useAppData } from '../../data/store'
-import { sortAssignments } from '../../domain/assignments'
+import { dueDate, sortAssignments } from '../../domain/assignments'
 import { buildAssignmentIcs } from '../../domain/calendar'
 import { parseLocalDate } from '../../domain/time'
 import type { Assignment, Course, PersonalEvent } from '../../domain/types'
@@ -11,12 +11,16 @@ import { ActionDialog } from '../../ui/ActionDialog/ActionDialog'
 import { AddButton, CalmPage, CalmTitle } from '../../ui/CalmPage/CalmPage'
 import { formatDateHeading } from '../../ui/format'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
+import { UndoNotice } from '../../ui/UndoNotice/UndoNotice'
+import { useUndo } from '../../ui/UndoNotice/useUndo'
 import { AssignmentForm } from './AssignmentForm'
 import { PersonalEventForm } from './PersonalEventForm'
 import { describeDue } from './describeDue'
 import { TaskRow } from './TaskRow'
 import row from './TaskRow.module.css'
 import styles from './TasksScreen.module.css'
+
+const dayAndMonth = (date: Date): string => `${date.getDate()}.${date.getMonth() + 1}`
 
 function summary(total: number, open: number): string {
   if (total === 0) return 'אין מטלות'
@@ -96,16 +100,24 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
     const timer = setTimeout(() => setCalendarNotice(false), CALENDAR_NOTICE_MS)
     return () => clearTimeout(timer)
   }, [calendarNotice])
-  const { held, hold, release } = useLinger()
+  const { held, hold, release, folding, locked } = useLinger()
+  const { marked, offer, clear } = useUndo()
   const [showSubmitted, setShowSubmitted] = useState(false)
   // A row that was just marked keeps its place for a moment, among the open ones.
   const openRows = rows.filter(({ assignment }) => !assignment.done || held.includes(assignment.id))
   openRows.sort((a, b) => a.assignment.due.localeCompare(b.assignment.due))
   const submittedRows = rows.filter(({ assignment }) => assignment.done && !held.includes(assignment.id))
+  const stillAhead = submittedRows.filter(({ assignment }) => dueDate(assignment) > now).length
   const toggle = (assignment: Assignment): void => {
+    if (locked) return
     dispatch({ type: 'toggleAssignment', id: assignment.id })
-    if (assignment.done) release(assignment.id)
-    else hold(assignment.id)
+    if (assignment.done) {
+      release(assignment.id)
+      if (marked?.id === assignment.id) clear()
+    } else {
+      hold(assignment.id)
+      offer(assignment)
+    }
   }
   const events = sortEvents(data.personalEvents)
   const editedAssignment = opened?.kind === 'assignment' ? data.assignments.find((a) => a.id === opened.id) : undefined
@@ -130,7 +142,7 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
               sub={course.name}
               now={now}
               index={2 + index}
-              leaving={assignment.done}
+              leaving={folding && assignment.done}
               onToggle={() => toggle(assignment)}
               onOpen={() => setOpened({ kind: 'actions', id: assignment.id })}
             />
@@ -140,7 +152,10 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
       {submittedRows.length > 0 && (
         <>
           <button type="button" className={styles.fold} aria-expanded={showSubmitted} onClick={() => setShowSubmitted(!showSubmitted)}>
-            <span>הוגשו · {submittedRows.length}</span>
+            <span>
+              הוגשו · {submittedRows.length}
+              {stillAhead > 0 && ` · ${stillAhead} שמועדן עוד לא עבר`}
+            </span>
             <span>{showSubmitted ? 'הסתרה' : 'הצגה'}</span>
           </button>
           {showSubmitted && (
@@ -149,7 +164,7 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
                 <TaskRow
                   key={assignment.id}
                   assignment={assignment}
-                  sub={course.name}
+                  sub={`${course.name} · להגשה עד ${dayAndMonth(dueDate(assignment))}`}
                   now={now}
                   index={index}
                   onToggle={() => toggle(assignment)}
@@ -192,6 +207,16 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
         </section>
       )}
       <SampleBadge />
+      {marked && (
+        <UndoNotice
+          title={marked.title}
+          onUndo={() => {
+            dispatch({ type: 'toggleAssignment', id: marked.id })
+            release(marked.id)
+            clear()
+          }}
+        />
+      )}
 
       {opened?.kind === 'add' && (
         <ActionDialog
