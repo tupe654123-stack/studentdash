@@ -7,10 +7,12 @@ import { calendarDaysBetween } from '../../domain/time'
 import type { AppData, Course } from '../../domain/types'
 import { nearestUpcoming } from '../../domain/upcoming'
 import { useNow } from '../../hooks/useNow'
+import { useTermView } from '../../hooks/useTermView'
 import { AddButton, CalmPage, CalmRow, CalmTitle } from '../../ui/CalmPage/CalmPage'
 import { DaysLeft } from '../../ui/DaysLeft/DaysLeft'
-import { weekdayShort } from '../../ui/format'
+import { formatDateHeading, weekdayShort } from '../../ui/format'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
+import { TermSwitch } from '../../ui/TermSwitch/TermSwitch'
 import { CourseDialog } from './CourseDialog'
 import styles from './Courses.module.css'
 
@@ -23,12 +25,13 @@ function nextMeetingText(data: AppData, course: Course, now: Date) {
     extraClasses: data.extraClasses.filter((e) => e.courseId === course.id),
     breaks: data.breaks,
     calendarClasses: data.calendarClasses?.filter((item) => item.courseId === course.id),
+    courses: [course],
   }
   const next = nextClass(timetable, now)
   if (!next) return 'אין מפגשים קרובים'
   return (
     <>
-      {weekdayShort(next.startsAt)} <bdi>{next.meeting.start}</bdi>
+      {calendarDaysBetween(now, next.startsAt) < 7 ? weekdayShort(next.startsAt) : formatDateHeading(next.startsAt)} <bdi>{next.meeting.start}</bdi>
       {next.meeting.room && (
         <>
           , כיתה <bdi>{next.meeting.room}</bdi>
@@ -57,19 +60,21 @@ function nearestText(data: AppData, course: Course, now: Date): ReactNode {
   return <>מטלה <DaysLeft days={calendarDaysBetween(now, dueDate(nearest.assignment))} /></>
 }
 
-/** All courses, each with its next meeting. The weekly timetable is one press away, under the line. */
+/** The courses of one semester, each with its next meeting. The weekly timetable is one press away, under the line. */
 export function CoursesScreen() {
   const { data } = useAppData()
   const now = useNow()
+  const term = useTermView()
   const [adding, setAdding] = useState(false)
 
   return (
     <CalmPage>
       <AddButton label="הוספת קורס" onClick={() => setAdding(true)} />
       <CalmTitle>קורסים</CalmTitle>
-      {data.courses.length === 0 && <p className={styles.empty}>אין קורסים עדיין</p>}
-      <ul className={styles.courses} aria-label="קורסים">
-        {data.courses.map((course, index) => (
+      <TermSwitch view={term} />
+      {term.courses.length === 0 && <p className={styles.empty}>אין קורסים עדיין</p>}
+      <ul key={term.shown} className={styles.courses} aria-label="קורסים">
+        {term.courses.map((course, index) => (
           <CalmRow
             key={course.id}
             color={course.color}
@@ -82,7 +87,7 @@ export function CoursesScreen() {
         ))}
       </ul>
       <ul className={styles.links}>
-        <CalmRow title="מערכת שבועית" arrow to="/timetable" revealIndex={2 + data.courses.length} />
+        <CalmRow title="מערכת שבועית" arrow to={term.linkTo('/timetable')} revealIndex={2 + term.courses.length} />
       </ul>
       <SampleBadge />
       {adding && <CourseDialog onClose={() => setAdding(false)} />}

@@ -8,6 +8,7 @@
 //   - every personal event the user added becomes an event (all day when it has no start time).
 // Times are written as local ("floating") times, so they stay 10:00 whatever the phone's time zone setting says.
 import { parseLocalDate } from './time'
+import { isTaughtIn } from './terms'
 import type { AppData, Assignment, ClassException, ClassMeeting, Course, Exam, ExtraClass, PersonalEvent } from './types'
 
 const LINE_BREAK = '\r\n'
@@ -200,7 +201,7 @@ export function buildCalendarIcs(data: AppData, now: Date): string {
 
   for (const meeting of data.meetings) {
     const course = courseById.get(meeting.courseId)
-    if (course) body.push(...classEvent(stamp, data, meeting, course, semesterStart, semesterEnd))
+    if (course && isTaughtIn(data.semester, course)) body.push(...classEvent(stamp, data, meeting, course, semesterStart, semesterEnd))
   }
   body.push(...movedClassEvents(stamp, data, courseById))
   for (const extra of data.extraClasses) {

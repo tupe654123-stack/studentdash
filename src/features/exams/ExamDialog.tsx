@@ -6,6 +6,7 @@ import { Dialog } from '../../ui/Dialog/Dialog'
 import fields from '../tasks/FormFields.module.css'
 import { Field, FormActions, NoCourses, PlaceFields, Problems } from '../tasks/FormParts'
 import { newId } from '../tasks/newId'
+import { CourseOptions } from '../courses/CourseOptions'
 
 interface ExamDialogProps {
   /** Present when editing; absent when adding. */
@@ -65,11 +66,7 @@ export function ExamDialog({ exam, courseId, onClose }: ExamDialogProps) {
           <Field label="קורס">
             {(id) => (
               <select id={id} className={fields.input} value={course} onChange={(event) => setCourse(event.target.value)}>
-                {data.courses.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.name}
-                  </option>
-                ))}
+                <CourseOptions />
               </select>
             )}
           </Field>

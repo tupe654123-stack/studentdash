@@ -2,8 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { useAppData } from '../../data/store'
 import { COURSE_COLORS, nextCourseColor, suggestCourseCode, suggestCourseId } from '../../domain/courseDefaults'
 import { MAX_TEXT_LENGTH } from '../../domain/limits'
+import { termsOfSemester } from '../../domain/terms'
 import { checkCourse } from '../../domain/timetableRules'
 import type { Course } from '../../domain/types'
+import { useTermView } from '../../hooks/useTermView'
 import { Dialog } from '../../ui/Dialog/Dialog'
 import fields from '../tasks/FormFields.module.css'
 import { Field, FormActions, Problems } from '../tasks/FormParts'
@@ -35,6 +37,7 @@ interface CourseDialogProps {
 /** Add, edit or delete one course: a name, a short code (made from the name when left empty) and a colour. */
 export function CourseDialog({ course, onClose, onDeleted = onClose }: CourseDialogProps) {
   const { data, dispatch } = useAppData()
+  const { shown } = useTermView()
   const [name, setName] = useState(course?.name ?? '')
   const [code, setCode] = useState(course?.code ?? '')
   const [color, setColor] = useState(course?.color ?? nextCourseColor(data.courses))
@@ -54,7 +57,11 @@ export function CourseDialog({ course, onClose, onDeleted = onClose }: CourseDia
     setProblems(found)
     if (found.length > 0) return
     if (course) dispatch({ type: 'updateCourse', id, changes: { name: next.name, code: next.code, color } })
-    else dispatch({ type: 'addCourse', course: next })
+    else {
+      // Added while looking at another semester: it belongs there. Otherwise it follows the dates of the weekly timetable.
+      const elsewhere = !termsOfSemester(data.semester).includes(shown)
+      dispatch({ type: 'addCourse', course: { ...next, ...(elsewhere && { terms: [shown] }) } })
+    }
     onClose()
   }
 

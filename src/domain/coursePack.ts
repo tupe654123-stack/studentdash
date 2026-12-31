@@ -4,6 +4,7 @@
 // Pure: no clock, no storage. Turning a pack into text is data/packText.ts; importing it into the data is packImport.ts.
 import { fingerprint } from './fingerprint'
 import { MAX_LIST_ITEMS, MAX_TEXT_LENGTH } from './limits'
+import { TERM_LABELS, TERM_PARTS, type TermPart } from './terms'
 import { checkBreak, checkCourse, checkExam, checkMeeting, checkSemester } from './timetableRules'
 import type { AppData, Break, Building, ClassMeeting, Exam, Semester } from './types'
 
@@ -17,8 +18,8 @@ const MAX_PACK_EXAMS = 300
 const MAX_PACK_BREAKS = 60
 const MAX_GROUP_LENGTH = 40
 
-export const PACK_TERMS = ['a', 'b', 'summer'] as const
-export type PackTerm = (typeof PACK_TERMS)[number]
+export const PACK_TERMS = TERM_PARTS
+export type PackTerm = TermPart
 
 const KEY = /^[a-z0-9-]{1,30}$/
 // Anything that looks like a web address: a scheme, "://", or a leading www.
@@ -75,7 +76,7 @@ export type PackMeta = Pick<CoursePack, 'institution' | 'track' | 'year' | 'term
 export type ParsedPack = { ok: true; pack: CoursePack } | { ok: false; errors: string[] }
 
 const YEAR_LETTERS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט']
-export const PACK_TERM_LABELS: Readonly<Record<PackTerm, string>> = { a: 'סמסטר א׳', b: 'סמסטר ב׳', summer: 'סמסטר קיץ' }
+export const PACK_TERM_LABELS = TERM_LABELS
 
 /** "שנה ב׳" for 2. */
 export function packYearLabel(year: number): string {

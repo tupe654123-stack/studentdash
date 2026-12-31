@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { assignmentFilename, shareOrDownload } from '../../data/backup'
 import { useAppData } from '../../data/store'
 import { sortAssignments } from '../../domain/assignments'
@@ -7,6 +7,7 @@ import { parseLocalDate } from '../../domain/time'
 import type { Assignment, Course, PersonalEvent } from '../../domain/types'
 import { useLinger } from '../../hooks/useLinger'
 import { useNow } from '../../hooks/useNow'
+import { useTermView } from '../../hooks/useTermView'
 import { ActionDialog } from '../../ui/ActionDialog/ActionDialog'
 import { AddButton, CalmPage, CalmTitle } from '../../ui/CalmPage/CalmPage'
 import { formatDateHeading } from '../../ui/format'
@@ -83,6 +84,7 @@ function AssignmentActions({ assignment, course, now, onClose, onEdit, onAddToCa
 export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
   const { data, dispatch } = useAppData()
   const now = useNow()
+  const { current, label, courses, termOfAssignment } = useTermView()
   const courseById = new Map(data.courses.map((course) => [course.id, course]))
   const rows = sortAssignments(data.assignments).flatMap((assignment) => {
     const course = courseById.get(assignment.courseId)
@@ -101,6 +103,13 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
   // A row that was just marked keeps its place for a moment, among the open ones.
   const openRows = rows.filter(({ assignment }) => !assignment.done || held.includes(assignment.id))
   openRows.sort((a, b) => a.assignment.due.localeCompare(b.assignment.due))
+  // Open assignments of this semester and of earlier ones come first; those of a later semester follow under its name.
+  const isLater = ({ assignment }: (typeof rows)[number]) => termOfAssignment(assignment) > current
+  const laterTerms = [...new Set(openRows.filter(isLater).map(({ assignment }) => termOfAssignment(assignment)))].sort()
+  const openLists = [
+    { title: 'מטלות', heading: false, rows: openRows.filter((item) => !isLater(item)) },
+    ...laterTerms.map((term) => ({ title: label(term), heading: true, rows: openRows.filter(({ assignment }) => termOfAssignment(assignment) === term) })),
+  ].filter((list) => list.rows.length > 0)
   const submittedRows = rows.filter(({ assignment }) => assignment.done && !held.includes(assignment.id))
   const toggle = (assignment: Assignment): void => {
     dispatch({ type: 'toggleAssignment', id: assignment.id })
@@ -121,22 +130,25 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
           התזכורת נשלחת מהיומן של האייפון, לא מהאפליקציה. בחלון שנפתח לחץ על "הוספה ליומן", ומאותו רגע היומן יזכיר לך.
         </p>
       )}
-      {openRows.length > 0 && (
-        <ul className={styles.list} aria-label="מטלות">
-          {openRows.map(({ assignment, course }, index) => (
-            <TaskRow
-              key={assignment.id}
-              assignment={assignment}
-              sub={course.name}
-              now={now}
-              index={2 + index}
-              leaving={assignment.done}
-              onToggle={() => toggle(assignment)}
-              onOpen={() => setOpened({ kind: 'actions', id: assignment.id })}
-            />
-          ))}
-        </ul>
-      )}
+      {openLists.map((list) => (
+        <Fragment key={list.title}>
+          {list.heading && <h2 className={styles.laterTitle}>{list.title}</h2>}
+          <ul className={styles.list} aria-label={list.title}>
+            {list.rows.map(({ assignment, course }, index) => (
+              <TaskRow
+                key={assignment.id}
+                assignment={assignment}
+                sub={course.name}
+                now={now}
+                index={2 + index}
+                leaving={assignment.done}
+                onToggle={() => toggle(assignment)}
+                onOpen={() => setOpened({ kind: 'actions', id: assignment.id })}
+              />
+            ))}
+          </ul>
+        </Fragment>
+      ))}
       {submittedRows.length > 0 && (
         <>
           <button type="button" className={styles.fold} aria-expanded={showSubmitted} onClick={() => setShowSubmitted(!showSubmitted)}>
@@ -219,7 +231,7 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
       )}
       {opened?.kind === 'assignment' && (
         <AssignmentForm
-          courses={data.courses}
+          courses={[...courses, ...data.courses.filter((course) => !courses.includes(course))]}
           assignment={editedAssignment}
           onClose={() => setOpened(null)}
           onSave={(assignment) => {

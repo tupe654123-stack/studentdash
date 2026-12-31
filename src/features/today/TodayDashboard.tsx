@@ -5,6 +5,7 @@ import { dueDate, sortAssignments } from '../../domain/assignments'
 import { upcomingExams } from '../../domain/exams'
 import { atTime, calendarDaysBetween, parseLocalDate } from '../../domain/time'
 import { useNow } from '../../hooks/useNow'
+import { useTermView } from '../../hooks/useTermView'
 import { Countdown } from '../../ui/Countdown/Countdown'
 import { DaysLeft } from '../../ui/DaysLeft/DaysLeft'
 import { formatDateHeading } from '../../ui/format'
@@ -54,8 +55,9 @@ export function TodayDashboard({ today }: { today: TodayView }) {
   const now = useNow()
   const courseById = new Map(data.courses.map((course) => [course.id, course]))
   const { next } = today
+  const term = useTermView()
 
-  const exams = upcomingExams(data.exams, now)
+  const exams = upcomingExams(data.exams.filter(term.showsExam), now)
     .slice(0, MAX_EXAMS)
     .flatMap((exam) => {
       const course = courseById.get(exam.courseId)
@@ -153,7 +155,7 @@ export function TodayDashboard({ today }: { today: TodayView }) {
 
       <Card title="קורסים" to="/courses" allLabel="כל הקורסים" index={4}>
         <ul className={styles.list}>
-          {data.courses.map((course) => (
+          {term.courses.map((course) => (
             <li key={course.id}>
               <Link to={`/courses/${course.id}`} className={styles.courseLink} style={{ '--c': course.color } as CSSProperties}>
                 <span className={styles.dot} aria-hidden="true" />
