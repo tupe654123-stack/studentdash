@@ -86,8 +86,19 @@ export function findCourse(courses: readonly Course[], name: string): Course | u
     .sort((a, b) => plain(b.name).length - plain(a.name).length)[0]
 }
 
+/** "כיתת מחשבים-422 (B) בניין B- קמפוס": the room's number and its building's letter are what the student needs. */
+const COLLEGE_ROOM = /-\s*(\d+)\s*\(([A-Z])\)/
+const NO_ROOM = /^\s*(?:טרם נקבע|$)/
+
+/** The room of a class or an exam, or undefined while the college has not decided. */
+export function roomOf(event: IcsEvent): string | undefined {
+  if (NO_ROOM.test(event.location ?? '')) return undefined
+  const [, number, building] = COLLEGE_ROOM.exec(event.location ?? '') ?? []
+  return number ? `${number} (${building})` : event.location?.replace(/^\s*(?:חדר|כיתה)\s+/, '').trim().slice(0, MAX_TEXT_LENGTH)
+}
+
 /** FNV-1a, 32 bits: a short stable id (not security). */
-function hash(text: string): string {
+export function hash(text: string): string {
   let value = 0x811c9dc5
   for (let index = 0; index < text.length; index += 1) value = Math.imul(value ^ text.charCodeAt(index), 0x01000193)
   return (value >>> 0).toString(36)

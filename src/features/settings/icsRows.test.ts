@@ -3,7 +3,7 @@ import { SAMPLE_DATA } from '../../data/sampleData'
 import type { IcsEvent } from '../../domain/icsImport'
 import { MAX_USER_ITEMS } from '../../domain/limits'
 import type { AppData } from '../../domain/types'
-import { assignmentIdFor, buildRows, eventIdFor, planImport } from './icsRows'
+import { assignmentIdFor, buildRows, eventIdFor, groupRows, planCollegeImport, planImport } from './icsRows'
 
 const NOW = new Date('2026-11-22T12:00:00')
 
@@ -68,5 +68,24 @@ describe('assignments of the college calendar', () => {
     const [row] = buildRows([college], data, NOW)
     expect(row).toMatchObject({ kind: 'assignment', college: { course: course.name }, event: { summary: 'תרגיל 1', date: '2026-12-01', start: '09:00' } })
     expect(row.event.end).toBeUndefined()
+  })
+})
+
+describe('college exams in a file', () => {
+  const data = dataWith(0, 0)
+  const exam: IcsEvent = { ...event('exam', 'מבחן מועד 1 ציון בחינה ד"ר ישראלי ישראלה תורת הגרפים'), date: '2030-02-08', start: '09:00', end: '14:00', location: 'טרם נקבע' }
+  const classes = [{ course: 'תורת הגרפים', date: '2030-01-01', start: '10:00', end: '12:00' }]
+
+  it('shows an exam with its course, and imports it as an exam even without the classes', () => {
+    const rows = buildRows([exam], data, NOW, classes)
+    expect(rows[0]).toMatchObject({ event: { summary: "מבחן מועד א'" }, exam: { course: 'תורת הגרפים' }, selected: true })
+    expect(groupRows(rows, '').map((group) => group.title)).toEqual(['מבחנים'])
+    const { college, plan } = planCollegeImport(rows, [], data, '2026-11-22T12:00')
+    expect(college.exams).toBe(1)
+    expect(plan.actions).toEqual([])
+  })
+
+  it('leaves an exam of an unknown course as an ordinary row', () => {
+    expect(buildRows([exam], data, NOW)[0]!.exam).toBeUndefined()
   })
 })

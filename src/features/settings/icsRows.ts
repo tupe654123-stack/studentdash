@@ -1,9 +1,10 @@
 // Turns the events of a calendar file into the review rows shown on screen, and the chosen rows into app actions.
 import type { Action } from '../../data/reducer'
 import { collegeDeadline, UNKNOWN_COURSE, type CollegeAssignment } from '../../domain/collegeCalendar'
+import { collegeExam, examTitle, type CollegeExam } from '../../domain/collegeExams'
 import { guessKind, type IcsEvent } from '../../domain/icsImport'
 import { MAX_USER_ITEMS } from '../../domain/limits'
-import { applyCollegeCalendar, classEvents, toClasses, type CollegeClass, type CollegeSyncResult } from '../../domain/collegeClasses'
+import { applyCollegeCalendar, calendarCourses, classEvents, toClasses, type CollegeClass, type CollegeSyncResult } from '../../domain/collegeClasses'
 import { startOfDay } from '../../domain/time'
 import type { AppData, Assignment, PersonalEvent } from '../../domain/types'
 
@@ -18,6 +19,8 @@ export interface ReviewRow {
   courseId: string
   /** Set for an assignment of the college calendar: it brings its own course, so there is nothing to choose. */
   college?: CollegeAssignment
+  /** Set for an exam of the college calendar whose course was recognised. */
+  exam?: CollegeExam & { course: string }
 }
 
 /** The assignment time used when the file gives only a date. */
@@ -53,11 +56,12 @@ export function groupRows(rows: readonly ReviewRow[], search: string): { title: 
   const wanted = search.trim().toLowerCase()
   const shown = rows
     .map((row, index) => ({ row, index }))
-    .filter(({ row }) => wanted === '' || `${row.event.summary} ${row.college?.course ?? ''} ${row.event.description ?? ''} ${row.event.date}`.toLowerCase().includes(wanted))
+    .filter(({ row }) => wanted === '' || `${row.event.summary} ${row.college?.course ?? row.exam?.course ?? ''} ${row.event.description ?? ''} ${row.event.date}`.toLowerCase().includes(wanted))
     .sort((a, b) => `${a.row.event.date}${a.row.event.start ?? ''}`.localeCompare(`${b.row.event.date}${b.row.event.start ?? ''}`))
   return [
     { title: 'מטלות', rows: shown.filter(({ row }) => !row.past && row.kind === 'assignment') },
-    { title: 'אירועים', rows: shown.filter(({ row }) => !row.past && row.kind === 'event') },
+    { title: 'מבחנים', rows: shown.filter(({ row }) => !row.past && row.exam) },
+    { title: 'אירועים', rows: shown.filter(({ row }) => !row.past && row.kind === 'event' && !row.exam) },
     { title: 'כבר עברו', rows: shown.filter(({ row }) => row.past) },
   ].filter((group) => group.rows.length > 0)
 }
@@ -68,7 +72,9 @@ function asDeadlineEvent(event: IcsEvent, title: string, due: string): IcsEvent 
 }
 
 /** One row per event. Events before today are not ticked; assignments need a course, so without courses everything is an event. */
-export function buildRows(events: IcsEvent[], data: AppData, now: Date): ReviewRow[] {
+export function buildRows(events: IcsEvent[], data: AppData, now: Date, classes: readonly CollegeClass[] = []): ReviewRow[] {
+  const names = calendarCourses(events, classes)
+  if (!data.isSample) data.courses.forEach((course) => names.add(course.name))
   const today = startOfDay(now)
   return events.map((original) => {
     // In the college's own calendar the title is the course, the assignment's name is in the text and the END is the deadline.
@@ -79,22 +85,28 @@ export function buildRows(events: IcsEvent[], data: AppData, now: Date): ReviewR
     const [year, month, day] = event.date.split('-').map(Number)
     const upcoming = new Date(year, month - 1, day) >= today
     if (deadline) return { event, past: !upcoming, selected: upcoming, kind: 'assignment', courseId: '', college: deadline }
+    const exam = collegeExam(original, names)
+    if (exam?.course !== undefined) {
+      const { course } = exam
+      return { event: { ...original, summary: examTitle(exam) }, past: !upcoming, selected: upcoming, kind: 'event', courseId: '', exam: { ...exam, course } }
+    }
     const kind: RowKind = data.courses.length > 0 ? guessKind(event.summary) : 'event'
     return { event, past: !upcoming, selected: upcoming, kind, courseId: guessCourse(event, data) }
   })
 }
 
 /**
- * What the college part of the list (classes and assignments) does to the data, and the plan for the other rows on top of it.
+ * What the college part of the list (classes, assignments and exams) does to the data, and the plan for the other rows on top of it.
  * The college part goes first: it may replace the sample data, and with it the courses the other rows point to.
  */
 export function planCollegeImport(rows: ReviewRow[], classes: CollegeClass[], data: AppData, now: string): { college: CollegeSyncResult; action?: Action; plan: ImportPlan } {
   const assignments = rows.flatMap((row) => (row.selected && row.college ? [row.college] : []))
-  const found = { assignments, classes }
+  const exams = rows.flatMap((row) => (row.selected && row.exam ? [row.exam] : []))
+  const found = { assignments, classes, exams }
   const college = applyCollegeCalendar(data, found, now)
   const known = new Set(college.data.courses.map((course) => course.id))
-  const others = rows.filter((row) => !row.college).map((row) => (known.has(row.courseId) ? row : { ...row, courseId: '' }))
-  return { college, ...(assignments.length + classes.length > 0 && { action: { type: 'syncCalendar', found, now } }), plan: planImport(others, college.data) }
+  const others = rows.filter((row) => !row.college && !row.exam).map((row) => (known.has(row.courseId) ? row : { ...row, courseId: '' }))
+  return { college, ...(assignments.length + classes.length + exams.length > 0 && { action: { type: 'syncCalendar', found, now } }), plan: planImport(others, college.data) }
 }
 
 export interface ImportPlan {

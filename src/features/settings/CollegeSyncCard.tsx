@@ -64,11 +64,11 @@ export function CollegeSyncCard({ revealIndex, env: providedEnv }: CollegeSyncCa
         return
       }
       const now = localMinute(env.now())
-      const { added, updated, classes } = applyCollegeCalendar(data, reading.found, now)
+      const { added, updated, classes, exams } = applyCollegeCalendar(data, reading.found, now)
       dispatch({ type: 'syncCalendar', found: reading.found, now })
       setCalendar(next)
       setText('')
-      const summary = `${reading.found.assignments.length === 0 ? 'אין ביומן מטלות כרגע.' : `נוספו ${added} מטלות, עודכנו ${updated}.`} ${classes === 0 ? 'לא נמצאו בו שיעורים קרובים.' : `נקראו ${classes} שיעורים קרובים.`}`
+      const summary = `${reading.found.assignments.length === 0 ? 'אין ביומן מטלות כרגע.' : `נוספו ${added} מטלות, עודכנו ${updated}.`} ${classes === 0 ? 'לא נמצאו בו שיעורים קרובים.' : `נקראו ${classes} שיעורים קרובים.`}${exams === 0 ? '' : ` מבחנים שנוספו או עודכנו: ${exams}.`}`
       setDone(`${summary} ${WATCH_TEXT[await watchSavedCalendar(env)]}`)
     } finally {
       end()
@@ -105,7 +105,7 @@ export function CollegeSyncCard({ revealIndex, env: providedEnv }: CollegeSyncCa
       return
     }
     setCalendar(undefined)
-    setDone('היומן נותק והקישור נמחק. המטלות וזמני השיעורים נשארו באפליקציה, אבל לא יתעדכנו יותר.')
+    setDone('היומן נותק והקישור נמחק. המטלות, המבחנים וזמני השיעורים נשארו באפליקציה, אבל לא יתעדכנו יותר.')
   }
 
   return (
@@ -114,7 +114,7 @@ export function CollegeSyncCard({ revealIndex, env: providedEnv }: CollegeSyncCa
       {calendar ? (
         <>
           <p className={styles.text}>
-            היומן מחובר. מטלות, מועדי הגשה וזמני שיעורים מתעדכנים לבד. מה שסימנת כבוצע נשאר רק אצלך.
+            היומן מחובר. מטלות, מועדי הגשה, מבחנים וזמני שיעורים מתעדכנים לבד. מה שסימנת כבוצע נשאר רק אצלך.
             {calendar.syncedAt > 0 && ` עודכן לאחרונה: ${clock.format(calendar.syncedAt)}.`}
           </p>
           {!notified && (
