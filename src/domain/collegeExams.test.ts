@@ -58,6 +58,20 @@ describe('exams of the college calendar', () => {
     expect(sync(dataWith([typed]), examIcs(1, '20270208')).data.exams).toEqual([{ ...typed, moed: 'A' }])
   })
 
+  it('recognises an exam from elsewhere whose id looks like one of the calendar', () => {
+    const older: Exam = { id: 'e-cal-a', courseId: 'algo', date: '2027-02-08', start: '09:00', moed: 'A' }
+    const data = dataWith([older])
+    expect(sync(data, examIcs(1, '20270208')).data.exams).toEqual([older])
+  })
+
+  it('removes a copy that was added next to the exam of the student, and keeps what the student wrote', () => {
+    const older: Exam = { id: 'e-cal-a', courseId: 'algo', date: '2027-02-08', start: '10:30', room: '12', moed: 'A' }
+    const copy = sync(dataWith(), examIcs(1, '20270208'), examIcs(2, '20270314')).data.exams
+    const healed = sync(dataWith([older, ...copy]), examIcs(1, '20270208'), examIcs(2, '20270314'))
+    expect(healed.data.exams).toEqual([older, copy[1]])
+    expect(sync(healed.data, examIcs(1, '20270208'), examIcs(2, '20270314')).data).toBe(healed.data)
+  })
+
   it('moves a typed exam of the same sitting, and drops the room of the old date', () => {
     const typed: Exam = { id: 'mine', courseId: 'algo', date: '2027-02-01', start: '10:30', room: '12', building: 'A', moed: 'A' }
     expect(sync(dataWith([typed]), examIcs(1, '20270208')).data.exams).toEqual([{ id: 'mine', courseId: 'algo', date: '2027-02-08', start: '09:00', moed: 'A' }])
