@@ -2,21 +2,19 @@ import { useLocation } from 'react-router'
 import { useWideLayout } from '../hooks/useLayout'
 
 /**
- * Screens in the calm look (docs/DESIGN.md section 11): content directly on the page, no orb, no coloured light.
- * The other screens move here one by one. On a tablet the frame keeps the glass look everywhere.
+ * On a phone every screen has the calm look (docs/DESIGN.md section 11): content directly on the page, no orb,
+ * no coloured light. Only the developer's admin screen, and the frame on a tablet, keep the glass look.
  */
-const CALM_PATHS = ['/', '/tasks', '/exams']
+const GLASS_PATHS = ['/admin']
 
 export function useCalmFrame(): boolean {
   const { pathname } = useLocation()
   const wide = useWideLayout()
-  return !wide && CALM_PATHS.includes(pathname)
+  return !wide && !GLASS_PATHS.includes(pathname)
 }
 
-/** Screens whose corner holds their own button (add), so the settings gear leaves it to them. */
-const OWN_CORNER_PATHS = ['/tasks', '/exams']
-
-export function useOwnCorner(): boolean {
+/** The settings gear stands in the corner of Today. On the other calm screens that corner holds their own button. */
+export function useGearHidden(): boolean {
   const { pathname } = useLocation()
-  return useCalmFrame() && OWN_CORNER_PATHS.includes(pathname)
+  return useCalmFrame() && pathname !== '/'
 }

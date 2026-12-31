@@ -5,37 +5,16 @@ import { parseLocalDate } from '../../domain/time'
 import type { Course, Exam } from '../../domain/types'
 import { useCountUp } from '../../hooks/useCountUp'
 import { useNow } from '../../hooks/useNow'
-import { AddButton, CalmPage, CalmRow } from '../../ui/CalmPage/CalmPage'
+import { AddButton, CalmList, CalmPage, CalmRow } from '../../ui/CalmPage/CalmPage'
 import { formatDateHeading, formatDaysLeft } from '../../ui/format'
 import { Reveal } from '../../ui/Reveal/Reveal'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
+import { ExamDetails } from './ExamDetails'
 import { ExamDialog } from './ExamDialog'
 import styles from './ExamsScreen.module.css'
 
-const MOED_LABEL = { A: 'מועד א׳', B: 'מועד ב׳' } as const
-
 /** From this many days or fewer the big number turns warm. */
 const URGENT_DAYS = 2
-
-/** "09:00 · מועד א׳ · כיתה 204 · בניין B", with only the parts that are known. */
-function ExamDetails({ exam }: { exam: Exam }) {
-  return (
-    <span className={styles.parts}>
-      {exam.start && <bdi>{exam.start}</bdi>}
-      {exam.moed && <span>{MOED_LABEL[exam.moed]}</span>}
-      {exam.room && (
-        <span>
-          כיתה <bdi>{exam.room}</bdi>
-        </span>
-      )}
-      {exam.building && (
-        <span>
-          בניין <bdi>{exam.building}</bdi>
-        </span>
-      )}
-    </span>
-  )
-}
 
 interface NextExamProps {
   exam: Exam
@@ -87,28 +66,25 @@ export function ExamsScreen() {
 
   const list = (title: string, items: typeof past, firstIndex: number) =>
     items.length > 0 && (
-      <>
-        <h2 className={styles.sectionTitle}>{title}</h2>
-        <ul className={styles.list} aria-label={title}>
-          {items.map(({ exam, course }, index) => (
-            <CalmRow
-              key={exam.id}
-              color={course.color}
-              title={course.name}
-              details={
-                <>
-                  {formatDateHeading(parseLocalDate(exam.date))}
-                  <ExamDetails exam={exam} />
-                </>
-              }
-              end={formatDaysLeft(examDaysLeft(exam, now))}
-              action="עריכת המבחן"
-              onPress={() => setEditing({ exam })}
-              revealIndex={firstIndex + index}
-            />
-          ))}
-        </ul>
-      </>
+      <CalmList title={title}>
+        {items.map(({ exam, course }, index) => (
+          <CalmRow
+            key={exam.id}
+            color={course.color}
+            title={course.name}
+            details={
+              <>
+                {formatDateHeading(parseLocalDate(exam.date))}
+                <ExamDetails exam={exam} />
+              </>
+            }
+            end={formatDaysLeft(examDaysLeft(exam, now))}
+            action="עריכת המבחן"
+            onPress={() => setEditing({ exam })}
+            revealIndex={firstIndex + index}
+          />
+        ))}
+      </CalmList>
     )
 
   return (

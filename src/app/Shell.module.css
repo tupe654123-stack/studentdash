@@ -62,7 +62,7 @@
   color: var(--muted);
 }
 
-/* On calm screens with an add button this corner belongs to it (one corner button per screen). */
+/* On a phone the gear is only on Today: elsewhere the corner belongs to the screen's own button. */
 .gear[data-hidden='true'] {
   display: none;
 }

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Reveal } from '../../ui/Reveal/Reveal'
 import styles from './SettingsScreen.module.css'
 
 interface Row {
@@ -40,7 +39,7 @@ function measure(): Row[] {
 }
 
 /** Technical details about the screen. Useful to screenshot when something does not fit the device. */
-export function ScreenInfoCard({ revealIndex }: { revealIndex: number }) {
+export function ScreenInfoCard() {
   const [rows, setRows] = useState<Row[]>([])
   useEffect(() => {
     const read = (): void => setRows(measure())
@@ -50,8 +49,7 @@ export function ScreenInfoCard({ revealIndex }: { revealIndex: number }) {
   }, [])
 
   return (
-    <Reveal as="section" index={revealIndex} className={styles.card}>
-      <h2 className={styles.heading}>מידע על המסך</h2>
+    <div className={styles.body}>
       <p className={styles.text}>אם משהו לא נראה נכון על המכשיר, צלם מסך של הכרטיס הזה ושלח לי.</p>
       <dl className={styles.infoList}>
         {rows.map((row) => (
@@ -61,6 +59,6 @@ export function ScreenInfoCard({ revealIndex }: { revealIndex: number }) {
           </div>
         ))}
       </dl>
-    </Reveal>
+    </div>
   )
 }

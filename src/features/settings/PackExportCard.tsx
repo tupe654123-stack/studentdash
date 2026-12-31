@@ -6,7 +6,6 @@ import { buildCoursePack, PACK_TERM_LABELS, PACK_TERMS, packTitle, packYearLabel
 import { MAX_TEXT_LENGTH } from '../../domain/limits'
 import type { Break } from '../../domain/types'
 import { useActivity } from '../../hooks/useActivity'
-import { Reveal } from '../../ui/Reveal/Reveal'
 import { countsLabel } from './packLabels'
 import styles from './SettingsScreen.module.css'
 
@@ -15,7 +14,7 @@ const YEARS = [1, 2, 3, 4, 5, 6, 7]
 const breakKey = (item: Break): string => `${item.from}|${item.to}`
 
 /** Turns chosen courses into text a friend can paste into their own app. */
-export function PackExportCard({ revealIndex }: { revealIndex: number }) {
+export function PackExportCard() {
   const { data, storage } = useAppData()
   const { begin } = useActivity()
   const [details, setDetails] = useState<PackDetails>(() => loadPackDetails(storage))
@@ -85,8 +84,7 @@ export function PackExportCard({ revealIndex }: { revealIndex: number }) {
   }
 
   return (
-    <Reveal as="section" index={revealIndex} className={styles.card}>
-      <h2 className={styles.heading}>שיתוף קורסים עם חברים</h2>
+    <div className={styles.body}>
       {data.isSample || data.courses.length === 0 ? (
         <p className={styles.text}>{data.isSample ? 'כרגע מוצגים נתוני דוגמה. אפשר יהיה לשתף אחרי שיהיו כאן הקורסים שלך.' : 'אין עדיין קורסים לשתף.'}</p>
       ) : (
@@ -210,6 +208,6 @@ export function PackExportCard({ revealIndex }: { revealIndex: number }) {
           )}
         </>
       )}
-    </Reveal>
+    </div>
   )
 }

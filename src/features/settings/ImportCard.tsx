@@ -2,7 +2,6 @@ import { useState, type ChangeEvent } from 'react'
 import { useAppData } from '../../data/store'
 import { parseAppData } from '../../data/validate'
 import { useActivity } from '../../hooks/useActivity'
-import { Reveal } from '../../ui/Reveal/Reveal'
 import styles from './SettingsScreen.module.css'
 
 /** Anything bigger than this is refused before parsing, so a wrong file cannot freeze the phone. */
@@ -10,7 +9,7 @@ const MAX_IMPORT_CHARS = 1_000_000
 const MAX_ERRORS_SHOWN = 5
 
 /** Import from a file or pasted text. Nothing changes unless the whole input is valid. */
-export function ImportCard({ revealIndex }: { revealIndex: number }) {
+export function ImportCard() {
   const { data, dispatch, saveFailed } = useAppData()
   const { begin } = useActivity()
   const [pasted, setPasted] = useState('')
@@ -65,8 +64,7 @@ export function ImportCard({ revealIndex }: { revealIndex: number }) {
   }
 
   return (
-    <Reveal as="section" index={revealIndex} className={styles.card}>
-      <h2 className={styles.heading}>ייבוא נתונים</h2>
+    <div className={styles.body}>
       <p className={styles.text}>טען את הלוח האמיתי שלך מקובץ JSON (seed.json או גיבוי).</p>
       <label className={styles.secondary}>
         בחירת קובץ גיבוי
@@ -104,6 +102,6 @@ export function ImportCard({ revealIndex }: { revealIndex: number }) {
           {errors.length > MAX_ERRORS_SHOWN && <span>ועוד {errors.length - MAX_ERRORS_SHOWN} שגיאות</span>}
         </div>
       )}
-    </Reveal>
+    </div>
   )
 }

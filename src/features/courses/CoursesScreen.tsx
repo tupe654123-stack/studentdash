@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { useAppData } from '../../data/store'
 import { dueDate } from '../../domain/assignments'
 import { examDaysLeft } from '../../domain/exams'
@@ -8,11 +7,9 @@ import { calendarDaysBetween } from '../../domain/time'
 import type { AppData, Course } from '../../domain/types'
 import { nearestUpcoming } from '../../domain/upcoming'
 import { useNow } from '../../hooks/useNow'
-import { CourseCard } from '../../ui/CourseCard/CourseCard'
+import { AddButton, CalmPage, CalmRow, CalmTitle } from '../../ui/CalmPage/CalmPage'
 import { formatDaysLeft, weekdayShort } from '../../ui/format'
-import { Reveal } from '../../ui/Reveal/Reveal'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
-import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader'
 import { CourseDialog } from './CourseDialog'
 import styles from './Courses.module.css'
 
@@ -46,7 +43,7 @@ function nextMeetingText(data: AppData, course: Course, now: Date) {
 }
 
 /** "מבחן בעוד 84 ימים" or "מטלה בעוד 7 ימים": whichever comes first. Empty when none. */
-function chipText(data: AppData, course: Course, now: Date): string {
+function nearestText(data: AppData, course: Course, now: Date): string {
   const nearest = nearestUpcoming(
     {
       exams: data.exams.filter((exam) => exam.courseId === course.id),
@@ -59,37 +56,35 @@ function chipText(data: AppData, course: Course, now: Date): string {
   return `מטלה ${formatDaysLeft(calendarDaysBetween(now, dueDate(nearest.assignment)))}`
 }
 
-/** All courses as big colored cards, with the ways to add a course and to open the weekly timetable. */
+/** All courses, each with its next meeting. The weekly timetable is one press away, under the line. */
 export function CoursesScreen() {
   const { data } = useAppData()
   const now = useNow()
   const [adding, setAdding] = useState(false)
 
   return (
-    <div className={styles.screen}>
-      <ScreenHeader kicker="הסמסטר הנוכחי" title="קורסים" />
-      <div className={styles.bar}>
-        <button type="button" className={styles.barButton} onClick={() => setAdding(true)}>
-          הוספת קורס
-        </button>
-        <Link to="/timetable" className={styles.barButton}>
-          מערכת שבועית
-        </Link>
-      </div>
-      <div className={styles.cards}>
-        {data.courses.length === 0 && <p className={styles.empty}>אין קורסים עדיין</p>}
+    <CalmPage>
+      <AddButton label="הוספת קורס" onClick={() => setAdding(true)} />
+      <CalmTitle>קורסים</CalmTitle>
+      {data.courses.length === 0 && <p className={styles.empty}>אין קורסים עדיין</p>}
+      <ul className={styles.courses} aria-label="קורסים">
         {data.courses.map((course, index) => (
-          <Reveal key={course.id} index={2 + index}>
-            <CourseCard
-              course={course}
-              subtitle={nextMeetingText(data, course, now)}
-              chip={chipText(data, course, now)}
-            />
-          </Reveal>
+          <CalmRow
+            key={course.id}
+            color={course.color}
+            title={course.name}
+            details={nextMeetingText(data, course, now)}
+            end={nearestText(data, course, now)}
+            to={`/courses/${course.id}`}
+            revealIndex={1 + index}
+          />
         ))}
-        <SampleBadge />
-      </div>
+      </ul>
+      <ul className={styles.links}>
+        <CalmRow title="מערכת שבועית" arrow to="/timetable" revealIndex={2 + data.courses.length} />
+      </ul>
+      <SampleBadge />
       {adding && <CourseDialog onClose={() => setAdding(false)} />}
-    </div>
+    </CalmPage>
   )
 }

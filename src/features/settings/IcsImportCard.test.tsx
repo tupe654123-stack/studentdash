@@ -39,7 +39,7 @@ const FILE = [
 const saved = (storage: Storage) => JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')
 
 function setup(storage = storageWith((data) => data)) {
-  renderScreen(<IcsImportCard revealIndex={0} />, { now, storage })
+  renderScreen(<IcsImportCard />, { now, storage })
   return { storage }
 }
 

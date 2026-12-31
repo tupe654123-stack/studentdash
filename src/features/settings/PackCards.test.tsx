@@ -28,7 +28,7 @@ const sender = () =>
 
 /** Fills in the export card on one "phone" and returns the text it offers. */
 async function exportText(storage: Storage): Promise<string> {
-  renderScreen(<PackExportCard revealIndex={0} />, { now, storage })
+  renderScreen(<PackExportCard />, { now, storage })
   if ((screen.getByLabelText('מוסד לימודים') as HTMLInputElement).value === '') {
     await userEvent.type(screen.getByLabelText('מוסד לימודים'), 'המכללה')
     await userEvent.type(screen.getByLabelText('מסלול'), 'מדעי המחשב')
@@ -41,7 +41,7 @@ async function exportText(storage: Storage): Promise<string> {
 }
 
 async function openPack(text: string, storage: Storage): Promise<void> {
-  renderScreen(<PackImportCard revealIndex={0} />, { now, storage })
+  renderScreen(<PackImportCard />, { now, storage })
   await userEvent.click(screen.getByLabelText('טקסט החבילה'))
   await userEvent.paste(text)
   await userEvent.click(button('בדיקת החבילה'))
@@ -108,13 +108,13 @@ describe('sharing a course pack', () => {
 
 describe('PackExportCard', () => {
   it('does not share sample data', () => {
-    renderScreen(<PackExportCard revealIndex={0} />, { now })
+    renderScreen(<PackExportCard />, { now })
     expect(screen.getByText(/נתוני דוגמה/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'הכנת חבילה לשיתוף' })).not.toBeInTheDocument()
   })
 
   it('needs the details and at least one course, and drops the old text after a change', async () => {
-    renderScreen(<PackExportCard revealIndex={0} />, { now, storage: storageWith((data) => data) })
+    renderScreen(<PackExportCard />, { now, storage: storageWith((data) => data) })
     expect(button('הכנת חבילה לשיתוף')).toBeDisabled()
     await userEvent.type(screen.getByLabelText('מוסד לימודים'), 'המכללה')
     await userEvent.type(screen.getByLabelText('מסלול'), 'מדעי המחשב')
@@ -128,13 +128,13 @@ describe('PackExportCard', () => {
   it('remembers the details for next time', async () => {
     const storage = sender()
     await exportText(storage)
-    renderScreen(<PackExportCard revealIndex={0} />, { now, storage })
+    renderScreen(<PackExportCard />, { now, storage })
     expect(screen.getByLabelText('מוסד לימודים')).toHaveValue('המכללה')
   })
 
   it('refuses to share a course whose name holds a link', async () => {
     const storage = storageWith((data) => ({ ...data, courses: data.courses.map((course, index) => (index === 0 ? { ...course, name: 'https://a.example' } : course)) }))
-    renderScreen(<PackExportCard revealIndex={0} />, { now, storage })
+    renderScreen(<PackExportCard />, { now, storage })
     await userEvent.type(screen.getByLabelText('מוסד לימודים'), 'המכללה')
     await userEvent.type(screen.getByLabelText('מסלול'), 'מדעי המחשב')
     await userEvent.click(button('הכנת חבילה לשיתוף'))
@@ -143,7 +143,7 @@ describe('PackExportCard', () => {
 
   it('copies the text', async () => {
     const user = userEvent.setup()
-    renderScreen(<PackExportCard revealIndex={0} />, { now, storage: storageWith((data) => data) })
+    renderScreen(<PackExportCard />, { now, storage: storageWith((data) => data) })
     await user.type(screen.getByLabelText('מוסד לימודים'), 'המכללה')
     await user.type(screen.getByLabelText('מסלול'), 'מדעי המחשב')
     await user.click(button('הכנת חבילה לשיתוף'))

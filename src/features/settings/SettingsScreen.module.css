@@ -1,3 +1,59 @@
+/* ---- The groups of the settings screen (docs/DESIGN.md section 11) ---- */
+.subject {
+  margin-top: 28px;
+}
+
+.subjectName {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* A quiet surface for one subject, with a thin line between its rows. */
+.group {
+  margin: 0;
+  padding: 0 16px;
+  background: var(--calm-fill);
+  border-radius: var(--radius-row);
+}
+
+.group > * + * {
+  border-top: 1px solid var(--calm-line);
+}
+
+.group > li > * {
+  min-height: 54px;
+}
+
+.setting {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0 16px;
+}
+
+.settingName {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.note {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* What a settings window holds, under its title. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---- Cards: the admin screen and the storage notice ---- */
 .screen {
   position: relative;
   min-height: 100dvh;

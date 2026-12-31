@@ -85,7 +85,7 @@
   opacity: var(--strength);
 }
 
-/* On the screens with glass cards the moon shows only once it is above them. */
+/* On the screens with filled surfaces (settings, admin) the moon shows only once it is above them. */
 [data-cards='true'] .moon[data-low='true'] {
   opacity: 0;
 }

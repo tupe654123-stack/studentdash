@@ -11,11 +11,9 @@ import {
 import { watchSavedCalendar } from '../../data/calendarSync'
 import { useAppData } from '../../data/store'
 import { REMINDER_DAYS_BEFORE } from '../../domain/reminders'
-import { Reveal } from '../../ui/Reveal/Reveal'
 import styles from './SettingsScreen.module.css'
 
 interface ReminderCardProps {
-  revealIndex: number
   /** The browser's push, permission and network. Tests pass a fake. */
   env?: PushEnvironment
 }
@@ -43,7 +41,7 @@ const NOTICES: Record<Exclude<Notice, 'none'>, string> = {
 }
 
 /** Daily push reminder about assignments that are due soon: turn it on or off and pick the hour. */
-export function ReminderCard({ revealIndex, env: providedEnv }: ReminderCardProps) {
+export function ReminderCard({ env: providedEnv }: ReminderCardProps) {
   const { data } = useAppData()
   const env = useMemo(() => providedEnv ?? browserEnvironment(), [providedEnv])
   const [view, setView] = useState<View>(() => initialView(env))
@@ -89,8 +87,7 @@ export function ReminderCard({ revealIndex, env: providedEnv }: ReminderCardProp
   }
 
   return (
-    <Reveal as="section" index={revealIndex} className={styles.card}>
-      <h2 className={styles.heading}>תזכורות להגשות</h2>
+    <div className={styles.body}>
       <p className={styles.text}>
         פעם ביום תקבל התראה על הגשות שקרובות, החל מ-{REMINDER_DAYS_BEFORE} ימים לפני ההגשה. שמות המטלות מוצפנים באייפון,
         והשרת לא רואה אותם.
@@ -133,6 +130,6 @@ export function ReminderCard({ revealIndex, env: providedEnv }: ReminderCardProp
           {NOTICES[notice]}
         </p>
       )}
-    </Reveal>
+    </div>
   )
 }

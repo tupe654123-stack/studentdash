@@ -10,7 +10,7 @@ import { OrbDock } from '../ui/OrbDock/OrbDock'
 import { fireTap } from '../ui/orb/pourBus'
 import { PillNav } from '../ui/PillNav/PillNav'
 import { SaveFailedBanner } from '../ui/SaveFailedBanner/SaveFailedBanner'
-import { useCalmFrame, useOwnCorner } from './calmScreens'
+import { useCalmFrame, useGearHidden } from './calmScreens'
 import { AppRoutes } from './routes'
 import styles from './Shell.module.css'
 
@@ -18,7 +18,7 @@ import styles from './Shell.module.css'
 export function Shell() {
   useRouteActivity()
   const calm = useCalmFrame()
-  const ownCorner = useOwnCorner()
+  const gearHidden = useGearHidden()
   const wide = useWideLayout()
   const { pathname } = useLocation()
   useReminderSync() // keeps the reminders server up to date (does nothing unless reminders are on)
@@ -44,9 +44,9 @@ export function Shell() {
 
   return (
     <div className={styles.shell} data-calm={calm} data-backdrop={!wide}>
-      {wide ? <OrbBackdrop /> : <Backdrop fadeAtMenu={calm} />}
+      {wide ? <OrbBackdrop /> : <Backdrop fadeAtMenu={calm} cards={!calm || pathname === '/settings'} />}
       <SaveFailedBanner />
-      <NavLink to="/settings" className={styles.gear} data-hidden={ownCorner} aria-label="הגדרות">
+      <NavLink to="/settings" className={styles.gear} data-hidden={gearHidden} aria-label="הגדרות">
         <svg
           width="22"
           height="22"

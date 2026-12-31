@@ -1,9 +1,7 @@
 import { useState } from 'react'
-import { Reveal } from '../../ui/Reveal/Reveal'
 import styles from './SettingsScreen.module.css'
 
 interface FeedbackCardProps {
-  revealIndex: number
   /** The network. Tests pass a fake. */
   fetchImpl?: typeof fetch
 }
@@ -18,7 +16,7 @@ const MESSAGES: Record<Exclude<Status, 'idle' | 'sending'>, string> = {
 }
 
 /** A short message to the developer. It needs no account and is stored without any device id. */
-export function FeedbackCard({ revealIndex, fetchImpl = (input, init) => fetch(input, init) }: FeedbackCardProps) {
+export function FeedbackCard({ fetchImpl = (input, init) => fetch(input, init) }: FeedbackCardProps) {
   const [message, setMessage] = useState('')
   const [sender, setSender] = useState('')
   const [status, setStatus] = useState<Status>('idle')
@@ -42,8 +40,7 @@ export function FeedbackCard({ revealIndex, fetchImpl = (input, init) => fetch(i
   }
 
   return (
-    <Reveal as="section" index={revealIndex} className={styles.card}>
-      <h2 className={styles.heading}>משוב על האפליקציה</h2>
+    <div className={styles.body}>
       <p className={styles.text}>מה עובד? מה מפריע? מה חסר? ההודעה מגיעה ישירות למפתח. שם אפשר להוסיף, אבל לא חובה.</p>
       <label className={styles.label}>
         ההודעה
@@ -61,6 +58,6 @@ export function FeedbackCard({ revealIndex, fetchImpl = (input, init) => fetch(i
           {MESSAGES[status]}
         </p>
       )}
-    </Reveal>
+    </div>
   )
 }

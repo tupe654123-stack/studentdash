@@ -1,69 +1,7 @@
-/* The one-time changes and holidays screen: its rows, and the choice inside the form. The buttons come from Courses.module.css. */
-.due {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.due[data-urgent='true'] {
-  color: var(--urgent);
-}
-
-.edit {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--tap-min);
-  height: var(--tap-min);
-  margin-inline-end: -8px;
-  color: var(--muted);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-small);
-  cursor: pointer;
-}
-
-.edit:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
+/* The one-time changes and holidays screen, and the choice inside its form. */
 .empty {
-  margin: 0;
-  padding: 14px 4px;
+  margin: 30px 0 0;
   color: var(--muted);
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-}
-
-.screen {
-  position: relative;
-  min-height: 100dvh;
-}
-
-.sectionTitle {
-  margin: 8px 0 0;
-  font-size: 17px;
-  font-weight: 700;
-}
-
-.text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.title {
-  font-size: 16px;
-  font-weight: 600;
 }
 
 .kinds {

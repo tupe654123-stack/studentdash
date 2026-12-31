@@ -72,7 +72,8 @@ describe('courses', () => {
 
   it('edits a course, keeping its id and a colour that is not in the list', async () => {
     const { saved } = open('/courses/ds')
-    await press('עריכה')
+    await press('פעולות')
+    await press('עריכת הקורס')
     expect(form('עריכת קורס').getByRole('radio', { name: 'הצבע הנוכחי' })).toBeChecked()
     set('שם הקורס', 'מבני נתונים ב')
     await save()
@@ -83,7 +84,8 @@ describe('courses', () => {
   it('deletes a course with everything in it, only after confirming, and returns to the list', async () => {
     const { saved } = open('/courses/ds')
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
-    await press('עריכה')
+    await press('פעולות')
+    await press('עריכת הקורס')
     await press('מחק')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     await press('מחק')
@@ -105,10 +107,10 @@ describe('weekly classes', () => {
     expect(screen.queryByRole('heading', { name: 'יום שבת' })).not.toBeInTheDocument()
   })
 
-  it('adds a class on the day whose plus was pressed; room and building may stay empty', async () => {
+  it('adds a class on the chosen day; room and building may stay empty', async () => {
     const { saved } = open('/timetable')
-    await press('הוספת שיעור ביום חמישי')
-    expect(form('שיעור חדש').getByLabelText('יום')).toHaveValue('4')
+    await press('הוספת שיעור')
+    set('יום', '4')
     set('קורס', 'la')
     set('שעת התחלה', '08:30')
     set('שעת סיום', '10:00')
@@ -120,7 +122,8 @@ describe('weekly classes', () => {
   it('refuses a class that overlaps another one', async () => {
     const { raw } = open('/timetable')
     const before = raw()
-    await press('הוספת שיעור ביום שני')
+    await press('הוספת שיעור')
+    set('יום', '1')
     set('שעת התחלה', '10:00')
     set('שעת סיום', '12:00')
     await save()
@@ -130,7 +133,7 @@ describe('weekly classes', () => {
 
   it('edits a class: another day, and a cleared room really disappears', async () => {
     const { saved } = open('/timetable')
-    await press(/^עריכת מבני נתונים/)
+    await press(/^עריכת השיעור:\s*מבני נתונים/)
     set('יום', '2')
     set('חדר (לא חובה)', '')
     await save()
@@ -141,7 +144,7 @@ describe('weekly classes', () => {
   it('deletes a class only after confirming', async () => {
     const { saved } = open('/courses/ds')
     vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
-    await press('עריכת השיעור ביום שני 09:00')
+    await press(/^עריכת השיעור/)
     await press('מחק')
     expect(saved().meetings).toHaveLength(3)
     await press('מחק')
@@ -150,7 +153,7 @@ describe('weekly classes', () => {
 
   it('asks for a course first when there is none', async () => {
     open('/timetable', (data) => ({ ...data, courses: [], meetings: [], exams: [], assignments: [] }))
-    await press('הוספת שיעור ביום ראשון')
+    await press('הוספת שיעור')
     expect(form('שיעור חדש').getByText(/אין קורסים עדיין/)).toBeInTheDocument()
   })
 })
@@ -211,19 +214,19 @@ describe('semester dates', () => {
   it('changes both dates, shows them, and leaves everything else as it was', async () => {
     const { saved } = open('/timetable')
     const before = saved()
-    await press('עריכת תאריכי הסמסטר')
+    await press(/^תאריכי הסמסטר/)
     set('היום הראשון', '2027-03-07')
     set('היום האחרון', '2027-06-25')
     await save()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByText('הסמסטר: 7.3.2027 עד 25.6.2027')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^תאריכי הסמסטר/ })).toHaveTextContent('7.3.2027 עד 25.6.2027')
     expect(saved()).toEqual({ ...before, semester: { start: '2027-03-07', end: '2027-06-25' } })
   })
 
   it('refuses an end before the start and an empty date, and changes nothing', async () => {
     const { raw } = open('/timetable')
     const before = raw()
-    await press('עריכת תאריכי הסמסטר')
+    await press(/^תאריכי הסמסטר/)
     set('היום הראשון', '2027-06-25')
     set('היום האחרון', '2027-03-07')
     await save()

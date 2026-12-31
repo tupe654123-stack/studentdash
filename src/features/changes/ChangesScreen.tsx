@@ -1,48 +1,20 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import type { Action } from '../../data/reducer'
 import { useAppData } from '../../data/store'
 import { isoDate } from '../../domain/schedule'
 import { parseLocalDate } from '../../domain/time'
 import { meetingKey } from '../../domain/timetableRules'
 import type { Building } from '../../domain/types'
 import { useNow } from '../../hooks/useNow'
+import { ActionDialog } from '../../ui/ActionDialog/ActionDialog'
+import { AddButton, BackLink, CalmList, CalmPage, CalmRow, CalmTitle } from '../../ui/CalmPage/CalmPage'
 import { formatDateHeading } from '../../ui/format'
-import { ListRow } from '../../ui/ListRow/ListRow'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
-import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader'
-import { Sheet } from '../../ui/Sheet/Sheet'
-import courseStyles from '../courses/Courses.module.css'
+import { PlaceText } from '../courses/PlaceText'
 import { BreakForm, ClassChangeForm, ExtraClassForm } from './ChangeForms'
 import styles from './ChangesScreen.module.css'
 
-type OpenForm = 'change' | 'extra' | 'break' | null
-
-function TrashIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
-    </svg>
-  )
-}
-
-/** "כיתה 305 · בניין C", with whichever of the two is known. */
-function Place({ room, building }: { room?: string; building?: Building }) {
-  return (
-    <>
-      {room && (
-        <>
-          כיתה <bdi>{room}</bdi>
-        </>
-      )}
-      {room && building && ' · '}
-      {building && (
-        <>
-          בניין <bdi>{building}</bdi>
-        </>
-      )}
-    </>
-  )
-}
+type OpenForm = 'choose' | 'change' | 'extra' | 'break' | null
 
 /** Upcoming items first (soonest on top), then the ones that are over. `lastDay` is the last date an item matters. */
 function upcomingFirst<T>(items: T[], today: string, lastDay: (item: T) => string): T[] {
@@ -50,43 +22,17 @@ function upcomingFirst<T>(items: T[], today: string, lastDay: (item: T) => strin
   return [...items].sort((a, b) => over(a) - over(b) || lastDay(a).localeCompare(lastDay(b)))
 }
 
-function Section({ title, empty, children }: { title: string; empty: string; children: ReactNode[] }) {
-  return (
-    <>
-      <h2 className={styles.sectionTitle}>{title}</h2>
-      {children.length > 0 ? (
-        <ul className={styles.list} aria-label={title}>
-          {children}
-        </ul>
-      ) : (
-        <p className={styles.empty}>{empty}</p>
-      )}
-    </>
-  )
-}
-
-interface ChangeRowProps {
+/** One saved change, ready to be shown as a row. */
+interface Row {
+  key: string
   color: string
-  index: number
   title: string
-  /** The spoken name of the delete button. */
-  deleteLabel: string
-  onDelete: () => void
-  children: ReactNode
-}
-
-function ChangeRow({ color, index, title, deleteLabel, onDelete, children }: ChangeRowProps) {
-  return (
-    <ListRow color={color} revealIndex={4 + index}>
-      <div className={styles.text}>
-        <span className={styles.title}>{title}</span>
-        {children}
-      </div>
-      <button type="button" className={styles.edit} aria-label={deleteLabel} onClick={onDelete}>
-        <TrashIcon />
-      </button>
-    </ListRow>
-  )
+  when: ReactNode
+  /** What changed: cancelled, or the other place. */
+  what?: ReactNode
+  /** Said in the browser's confirmation before it is deleted. */
+  question: string
+  remove: Action
 }
 
 /** One-time changes to the timetable: a cancelled class, another room for one day, makeup classes and holidays. */
@@ -94,6 +40,8 @@ export function ChangesScreen() {
   const { data, dispatch } = useAppData()
   const now = useNow()
   const [form, setForm] = useState<OpenForm>(null)
+  /** The saved change whose window is open. */
+  const [chosen, setChosen] = useState<Row | null>(null)
   const close = () => setForm(null)
   const today = isoDate(now)
   const courseById = new Map(data.courses.map((course) => [course.id, course]))
@@ -103,99 +51,101 @@ export function ChangesScreen() {
   const extras = upcomingFirst(data.extraClasses, today, (item) => item.date)
   const breaks = upcomingFirst(data.breaks, today, (item) => item.to)
 
-  return (
-    <div className={styles.screen}>
-      <Link to="/timetable" className={courseStyles.back}>
-        ‹ מערכת
-      </Link>
-      <ScreenHeader kicker="לפעם אחת" title="שינויים וחופשות" />
-      <div className={`${courseStyles.bar} ${courseStyles.barLow}`}>
-        <button type="button" className={courseStyles.barButton} onClick={() => setForm('change')}>
-          ביטול או חדר
-        </button>
-        <button type="button" className={courseStyles.barButton} onClick={() => setForm('extra')}>
-          שיעור השלמה
-        </button>
-        <button type="button" className={courseStyles.barButton} onClick={() => setForm('break')}>
-          חופשה
-        </button>
-      </div>
-      <Sheet top={300} revealIndex={3}>
-        <Section title="שינויים בשיעורים" empty="אין שינויים">
-          {exceptions.map((item, index) => {
-            const course = courseById.get(item.courseId)
-            const name = course?.name ?? ''
-            return (
-              <ChangeRow
-                key={`${meetingKey(item)}|${item.date}`}
-                color={course?.color ?? 'var(--p1)'}
-                index={index}
-                title={name}
-                deleteLabel={`מחיקת השינוי: ${name}, ${heading(item.date)}`}
-                onDelete={() => {
-                  if (!window.confirm('למחוק את השינוי? השיעור יחזור להיות כרגיל.')) return
-                  dispatch({ type: 'deleteException', courseId: item.courseId, weekday: item.weekday, start: item.start, date: item.date })
-                }}
-              >
-                <span className={styles.due}>
-                  {heading(item.date)}, <bdi className="mono">{item.start}</bdi>
-                </span>
-                <span className={styles.due} data-urgent={item.kind === 'cancelled'}>
-                  {item.kind === 'cancelled' ? 'בוטל' : <Place room={item.room} building={item.building} />}
-                </span>
-              </ChangeRow>
-            )
-          })}
-        </Section>
-        <Section title="שיעורי השלמה" empty="אין שיעורי השלמה">
-          {extras.map((item, index) => {
-            const course = courseById.get(item.courseId)
-            const name = course?.name ?? ''
-            return (
-              <ChangeRow
-                key={item.id}
-                color={course?.color ?? 'var(--p1)'}
-                index={exceptions.length + index}
-                title={name}
-                deleteLabel={`מחיקת שיעור ההשלמה: ${name}, ${heading(item.date)}`}
-                onDelete={() => {
-                  if (window.confirm('למחוק את שיעור ההשלמה?')) dispatch({ type: 'deleteExtraClass', id: item.id })
-                }}
-              >
-                <span className={styles.due}>
-                  {heading(item.date)},{' '}
-                  <bdi className="mono">
-                    {item.start}-{item.end}
-                  </bdi>
-                </span>
-                {(item.room || item.building) && (
-                  <span className={styles.due}>
-                    <Place room={item.room} building={item.building} />
-                  </span>
-                )}
-              </ChangeRow>
-            )
-          })}
-        </Section>
-        <Section title="חופשות" empty="אין חופשות">
-          {breaks.map((item, index) => (
-            <ChangeRow
-              key={`${item.from}|${item.to}|${item.label}`}
-              color="var(--p1)"
-              index={exceptions.length + extras.length + index}
-              title={item.label}
-              deleteLabel={`מחיקת החופשה: ${item.label}`}
-              onDelete={() => {
-                if (window.confirm('למחוק את החופשה? השיעורים בתאריכים האלה יחזרו.')) dispatch({ type: 'deleteBreak', from: item.from, to: item.to })
-              }}
-            >
-              <span className={styles.due}>{item.from === item.to ? heading(item.from) : `${heading(item.from)} עד ${heading(item.to)}`}</span>
-            </ChangeRow>
-          ))}
-        </Section>
-        <SampleBadge />
-      </Sheet>
+  const place = (item: { room?: string; building?: Building }) =>
+    (item.room || item.building) && <PlaceText room={item.room} building={item.building} />
+  const course = (id: string) => ({ color: courseById.get(id)?.color ?? 'var(--p1)', title: courseById.get(id)?.name ?? '' })
 
+  const sections: { title: string; rows: Row[] }[] = [
+    {
+      title: 'שינויים בשיעורים',
+      rows: exceptions.map((item) => ({
+        ...course(item.courseId),
+        key: `${meetingKey(item)}|${item.date}`,
+        when: (
+          <>
+            {heading(item.date)}, <bdi>{item.start}</bdi>
+          </>
+        ),
+        what: item.kind === 'cancelled' ? 'בוטל' : place(item),
+        question: 'למחוק את השינוי? השיעור יחזור להיות כרגיל.',
+        remove: { type: 'deleteException', courseId: item.courseId, weekday: item.weekday, start: item.start, date: item.date },
+      })),
+    },
+    {
+      title: 'שיעורי השלמה',
+      rows: extras.map((item) => ({
+        ...course(item.courseId),
+        key: item.id,
+        when: (
+          <>
+            {heading(item.date)},{' '}
+            <bdi>
+              {item.start}–{item.end}
+            </bdi>
+          </>
+        ),
+        what: place(item),
+        question: 'למחוק את שיעור ההשלמה?',
+        remove: { type: 'deleteExtraClass', id: item.id },
+      })),
+    },
+    {
+      title: 'חופשות',
+      rows: breaks.map((item) => ({
+        key: `${item.from}|${item.to}`,
+        color: 'var(--p1)',
+        title: item.label,
+        when: item.from === item.to ? heading(item.from) : `${heading(item.from)} עד ${heading(item.to)}`,
+        question: 'למחוק את החופשה? השיעורים בתאריכים האלה יחזרו.',
+        remove: { type: 'deleteBreak', from: item.from, to: item.to },
+      })),
+    },
+  ]
+  const shown = sections.filter((section) => section.rows.length > 0)
+
+  return (
+    <CalmPage>
+      <BackLink to="/timetable">מערכת</BackLink>
+      <AddButton label="הוספה" onClick={() => setForm('choose')} />
+      <CalmTitle summary="לפעם אחת, בלי לשנות את המערכת הקבועה">שינויים וחופשות</CalmTitle>
+      {shown.length === 0 && <p className={styles.empty}>אין שינויים</p>}
+      {shown.map((section) => (
+        <CalmList key={section.title} title={section.title}>
+          {section.rows.map((row, index) => (
+            <CalmRow key={row.key} color={row.color} title={row.title} details={row.when} end={row.what} onPress={() => setChosen(row)} revealIndex={2 + index} />
+          ))}
+        </CalmList>
+      ))}
+      <SampleBadge />
+
+      {chosen && (
+        <ActionDialog
+          title={chosen.title}
+          details={chosen.when}
+          actions={[
+            {
+              label: 'מחיקה',
+              onPress: () => {
+                if (!window.confirm(chosen.question)) return
+                dispatch(chosen.remove)
+                setChosen(null)
+              },
+            },
+          ]}
+          onClose={() => setChosen(null)}
+        />
+      )}
+      {form === 'choose' && (
+        <ActionDialog
+          title="מה להוסיף?"
+          actions={[
+            { label: 'ביטול או חדר', onPress: () => setForm('change') },
+            { label: 'שיעור השלמה', onPress: () => setForm('extra') },
+            { label: 'חופשה', onPress: () => setForm('break') },
+          ]}
+          onClose={close}
+        />
+      )}
       {form === 'change' && (
         <ClassChangeForm
           data={data}
@@ -227,6 +177,6 @@ export function ChangesScreen() {
           }}
         />
       )}
-    </div>
+    </CalmPage>
   )
 }

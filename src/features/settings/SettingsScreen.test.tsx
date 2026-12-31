@@ -24,8 +24,12 @@ function setup(storage: Storage = memoryStorage()) {
   return { download, persist, storage }
 }
 
+/** Presses a row of the settings screen; its window opens. */
+const open = (row: string) => userEvent.click(screen.getByRole('button', { name: row }))
+
 /** pasting with userEvent treats { and [ as special keys, so set the text with paste(). */
 async function pasteImport(text: string) {
+  if (!screen.queryByRole('dialog')) await open('ייבוא נתונים')
   await userEvent.click(screen.getByLabelText('הדבקת נתונים'))
   await userEvent.paste(text)
   await userEvent.click(screen.getByRole('button', { name: 'טען נתונים' }))
@@ -91,6 +95,7 @@ describe('SettingsScreen: import', () => {
   it('loads a chosen file', async () => {
     const { storage } = setup()
     const file = new File([realData], 'backup.json', { type: 'application/json' })
+    await open('ייבוא נתונים')
     await userEvent.upload(screen.getByLabelText('בחירת קובץ גיבוי'), file)
 
     expect(await screen.findByText('הנתונים נטענו')).toBeInTheDocument()
@@ -125,8 +130,9 @@ describe('SettingsScreen: import', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('גדול מדי')
   })
 
-  it('keeps the load button disabled while nothing is pasted', () => {
+  it('keeps the load button disabled while nothing is pasted', async () => {
     setup()
+    await open('ייבוא נתונים')
     expect(screen.getByRole('button', { name: 'טען נתונים' })).toBeDisabled()
   })
 
@@ -145,7 +151,8 @@ const savedPreferences = (storage: Storage) => JSON.parse(storage.getItem(STORAG
 describe('SettingsScreen: calendar export', () => {
   it('exports the schedule, exams and assignments as a .ics file', async () => {
     const { download } = setup()
-    await userEvent.click(screen.getByRole('button', { name: 'ייצוא ליומן' }))
+    await open('ייצוא ליומן')
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'ייצוא ליומן' }))
     expect(download).toHaveBeenCalledTimes(1)
     const [filename, text] = download.mock.calls[0]
     expect(filename).toBe('studentdash-calendar-2026-11-16.ics')
@@ -153,19 +160,22 @@ describe('SettingsScreen: calendar export', () => {
     expect(text).toContain('RRULE:FREQ=WEEKLY')
   })
 
-  it('says the iPhone Calendar app opens the file and lets you choose iCloud or Google', () => {
+  it('says the iPhone Calendar app opens the file and lets you choose iCloud or Google', async () => {
     setup()
+    await open('ייצוא ליומן')
     expect(screen.getByText(/היומן של האייפון/)).toBeInTheDocument()
     expect(screen.getByText(/Google/)).toBeInTheDocument()
   })
 
-  it('warns that sample data is what would be exported', () => {
+  it('warns that sample data is what would be exported', async () => {
     setup()
+    await open('ייצוא ליומן')
     expect(screen.getByText(/נתוני דוגמה/, { selector: 'p[data-sample-note]' })).toBeInTheDocument()
   })
 
-  it('shows no sample warning for real data', () => {
+  it('shows no sample warning for real data', async () => {
     setup(storageWith((data) => data))
+    await open('ייצוא ליומן')
     expect(document.querySelector('[data-sample-note]')).toBeNull()
   })
 })

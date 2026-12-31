@@ -1,7 +1,6 @@
 import { useAppData } from '../../data/store'
 import type { Mode, Motion, Preferences } from '../../domain/types'
-import { Reveal } from '../../ui/Reveal/Reveal'
-import { BackgroundCard } from './BackgroundCard'
+import { BackgroundPicker } from './BackgroundPicker'
 import { Segmented } from './Segmented'
 import styles from './SettingsScreen.module.css'
 
@@ -17,32 +16,25 @@ const MOTIONS: ReadonlyArray<{ value: Motion; label: string }> = [
   { value: 'off', label: 'כבויה' },
 ]
 
-interface AppearanceCardsProps {
-  /** Where the first card sits in the screen's pop-in order. */
-  revealFrom: number
-}
-
 /** The three look settings: light/dark/auto, the background, and how much the app moves. Every choice applies at once. */
-export function AppearanceCards({ revealFrom }: AppearanceCardsProps) {
+export function AppearanceGroup() {
   const { data, dispatch } = useAppData()
   const { mode, motion } = data.preferences
   const choose = (preferences: Partial<Preferences>) => dispatch({ type: 'setPreferences', preferences })
 
   return (
-    <>
-      <Reveal as="section" index={revealFrom} className={styles.card}>
-        <h2 className={styles.heading}>מראה</h2>
+    <div className={styles.group}>
+      <div className={styles.setting}>
         <Segmented label="מראה" options={MODES} value={mode} onChange={(value) => choose({ mode: value })} />
-        <p className={styles.text}>אוטומטי עוקב אחרי המצב של האייפון (בהיר או כהה).</p>
-      </Reveal>
-
-      <BackgroundCard index={revealFrom + 1} />
-
-      <Reveal as="section" index={revealFrom + 2} className={styles.card}>
-        <h2 className={styles.heading}>תנועה</h2>
+      </div>
+      <div className={styles.setting}>
+        <h3 className={styles.settingName}>רקע</h3>
+        <BackgroundPicker />
+      </div>
+      <div className={styles.setting}>
+        <h3 className={styles.settingName}>תנועה</h3>
         <Segmented label="תנועה" options={MOTIONS} value={motion} onChange={(value) => choose({ motion: value })} />
-        <p className={styles.text}>רגועה וכבויה חוסכות סוללה.</p>
-      </Reveal>
-    </>
+      </div>
+    </div>
   )
 }

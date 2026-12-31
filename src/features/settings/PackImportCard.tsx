@@ -5,7 +5,6 @@ import type { CoursePack } from '../../domain/coursePack'
 import { groupsOf, packCourseId, planPackImport } from '../../domain/packImport'
 import type { AppData } from '../../domain/types'
 import { useActivity } from '../../hooks/useActivity'
-import { Reveal } from '../../ui/Reveal/Reveal'
 import { countsLabel } from './packLabels'
 import styles from './SettingsScreen.module.css'
 
@@ -23,7 +22,7 @@ function known(data: AppData, pack: CoursePack, key: string, name: string): Know
 const KNOWN_NOTE: Record<Known, string> = { new: '', update: ' · כבר אצלך, יתעדכן', sameName: ' · כבר יש לך קורס בשם הזה' }
 
 /** Paste a friend's pack, see what is in it, choose courses and groups, and only then add them. */
-export function PackImportCard({ revealIndex }: { revealIndex: number }) {
+export function PackImportCard() {
   const { data, dispatch, saveFailed } = useAppData()
   const { begin } = useActivity()
   const [pasted, setPasted] = useState('')
@@ -77,8 +76,7 @@ export function PackImportCard({ revealIndex }: { revealIndex: number }) {
   const otherDates = pack !== null && !data.isSample && (pack.semester.start !== data.semester.start || pack.semester.end !== data.semester.end)
 
   return (
-    <Reveal as="section" index={revealIndex} className={styles.card}>
-      <h2 className={styles.heading}>קבלת קורסים מחבר</h2>
+    <div className={styles.body}>
       <p className={styles.text}>מדביקים כאן את הטקסט שקיבלת, רואים מה יש בחבילה ובוחרים מה להוסיף.</p>
       <label className={styles.packField}>
         טקסט החבילה
@@ -181,6 +179,6 @@ export function PackImportCard({ revealIndex }: { revealIndex: number }) {
           {errors.length > MAX_ERRORS_SHOWN && <span>ועוד {errors.length - MAX_ERRORS_SHOWN} שגיאות</span>}
         </div>
       )}
-    </Reveal>
+    </div>
   )
 }

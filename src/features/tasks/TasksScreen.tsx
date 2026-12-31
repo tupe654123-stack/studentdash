@@ -1,43 +1,27 @@
 import { useEffect, useState } from 'react'
 import { assignmentFilename, shareOrDownload } from '../../data/backup'
 import { useAppData } from '../../data/store'
-import { dueDate, isOverdue, sortAssignments, URGENT_DAYS } from '../../domain/assignments'
+import { sortAssignments } from '../../domain/assignments'
 import { buildAssignmentIcs } from '../../domain/calendar'
-import { calendarDaysBetween, parseLocalDate } from '../../domain/time'
+import { parseLocalDate } from '../../domain/time'
 import type { Assignment, Course, PersonalEvent } from '../../domain/types'
 import { useLinger } from '../../hooks/useLinger'
 import { useNow } from '../../hooks/useNow'
-import { AddButton, CalmPage } from '../../ui/CalmPage/CalmPage'
-import { Dialog } from '../../ui/Dialog/Dialog'
-import { DoneButton } from '../../ui/DoneButton/DoneButton'
-import { formatDateHeading, formatDaysLeft } from '../../ui/format'
-import { Reveal } from '../../ui/Reveal/Reveal'
+import { ActionDialog } from '../../ui/ActionDialog/ActionDialog'
+import { AddButton, CalmPage, CalmTitle } from '../../ui/CalmPage/CalmPage'
+import { formatDateHeading } from '../../ui/format'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
 import { AssignmentForm } from './AssignmentForm'
 import { PersonalEventForm } from './PersonalEventForm'
+import { describeDue } from './describeDue'
+import { TaskRow } from './TaskRow'
+import row from './TaskRow.module.css'
 import styles from './TasksScreen.module.css'
 
 function summary(total: number, open: number): string {
   if (total === 0) return 'אין מטלות'
   if (open === 0) return 'הכול הוגש'
   return open === 1 ? 'מטלה אחת פתוחה' : `${open} מטלות פתוחות`
-}
-
-function twoDigits(value: number): string {
-  return String(value).padStart(2, '0')
-}
-
-/** What to show under the title: "הוגש", "באיחור" or "מחר, 23:59". */
-function describeDue(assignment: Assignment, now: Date): { label: string; time?: string; urgent: boolean } {
-  if (assignment.done) return { label: 'הוגש', urgent: false }
-  if (isOverdue(assignment, now)) return { label: 'באיחור', urgent: true }
-  const due = dueDate(assignment)
-  const days = calendarDaysBetween(now, due)
-  return {
-    label: formatDaysLeft(days),
-    time: `${twoDigits(due.getHours())}:${twoDigits(due.getMinutes())}`,
-    urgent: days <= URGENT_DAYS,
-  }
 }
 
 interface TasksScreenProps {
@@ -59,40 +43,6 @@ type Open = { kind: 'add' } | { kind: 'actions'; id: string } | { kind: 'assignm
 /** How long the "the calendar app does the reminding" note stays on screen. */
 const CALENDAR_NOTICE_MS = 12_000
 
-interface TaskRowProps {
-  assignment: Assignment
-  course: Course
-  now: Date
-  index: number
-  /** Just marked as submitted: it folds away in a moment. */
-  leaving?: boolean
-  onToggle: () => void
-  onOpen: () => void
-}
-
-/** One assignment: the ring marks it as submitted, and a press anywhere else opens its actions. */
-function TaskRow({ assignment, course, now, index, leaving = false, onToggle, onOpen }: TaskRowProps) {
-  const due = describeDue(assignment, now)
-  return (
-    <Reveal as="li" index={index}>
-      <div className={styles.row} data-leaving={leaving}>
-        <DoneButton done={assignment.done} onToggle={onToggle} />
-        <button type="button" className={styles.open} onClick={onOpen}>
-          <span className={styles.text}>
-            <span className={styles.title} data-done={assignment.done}>
-              {assignment.title}
-            </span>
-            <span className={styles.sub}>{course.name}</span>
-          </span>
-          <span className={styles.due} data-urgent={due.urgent}>
-            {due.label}
-          </span>
-        </button>
-      </div>
-    </Reveal>
-  )
-}
-
 interface AssignmentActionsProps {
   assignment: Assignment
   course: Course
@@ -106,36 +56,26 @@ interface AssignmentActionsProps {
 function AssignmentActions({ assignment, course, now, onClose, onEdit, onAddToCalendar }: AssignmentActionsProps) {
   const due = describeDue(assignment, now)
   return (
-    <Dialog title={assignment.title} onClose={onClose}>
-      <p className={styles.details}>
-        {course.name} · {due.label}
-        {due.time && (
-          <>
-            , <bdi className="mono">{due.time}</bdi>
-          </>
-        )}
-      </p>
-      <div className={styles.actions}>
-        {assignment.url && (
-          <a className={styles.action} href={assignment.url} target="_blank" rel="noopener noreferrer">
-            פתח את המטלה
-          </a>
-        )}
-        {assignment.pdfUrl && (
-          <a className={styles.action} href={assignment.pdfUrl} target="_blank" rel="noopener noreferrer">
-            קובץ המטלה (PDF)
-          </a>
-        )}
-        {!assignment.done && (
-          <button type="button" className={styles.action} onClick={onAddToCalendar}>
-            תזכורת ביומן
-          </button>
-        )}
-        <button type="button" className={styles.action} onClick={onEdit}>
-          עריכה
-        </button>
-      </div>
-    </Dialog>
+    <ActionDialog
+      title={assignment.title}
+      details={
+        <>
+          {course.name} · {due.label}
+          {due.time && (
+            <>
+              , <bdi className="mono">{due.time}</bdi>
+            </>
+          )}
+        </>
+      }
+      actions={[
+        ...(assignment.url ? [{ label: 'פתח את המטלה', href: assignment.url }] : []),
+        ...(assignment.pdfUrl ? [{ label: 'קובץ המטלה (PDF)', href: assignment.pdfUrl }] : []),
+        ...(assignment.done ? [] : [{ label: 'תזכורת ביומן', onPress: onAddToCalendar }]),
+        { label: 'עריכה', onPress: onEdit },
+      ]}
+      onClose={onClose}
+    />
   )
 }
 
@@ -175,12 +115,7 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
   return (
     <CalmPage>
       <AddButton label="הוספה" onClick={() => setOpened({ kind: 'add' })} />
-      <Reveal as="h1" index={0} className={styles.heading}>
-        מטלות
-      </Reveal>
-      <Reveal as="p" index={1} className={styles.summary}>
-        {summary(data.assignments.length, open)}
-      </Reveal>
+      <CalmTitle summary={summary(data.assignments.length, open)}>מטלות</CalmTitle>
       {calendarNotice && (
         <p role="status" className={styles.notice} onClick={() => setCalendarNotice(false)}>
           התזכורת נשלחת מהיומן של האייפון, לא מהאפליקציה. בחלון שנפתח לחץ על "הוספה ליומן", ומאותו רגע היומן יזכיר לך.
@@ -192,7 +127,7 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
             <TaskRow
               key={assignment.id}
               assignment={assignment}
-              course={course}
+              sub={course.name}
               now={now}
               index={2 + index}
               leaving={assignment.done}
@@ -214,7 +149,7 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
                 <TaskRow
                   key={assignment.id}
                   assignment={assignment}
-                  course={course}
+                  sub={course.name}
                   now={now}
                   index={index}
                   onToggle={() => toggle(assignment)}
@@ -234,13 +169,13 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
           <ul className={styles.eventList} aria-label="אירועים אישיים">
             {events.map((event) => (
               <li key={event.id}>
-                <button type="button" className={styles.open} onClick={() => setOpened({ kind: 'event', id: event.id })}>
-                  <span className={styles.text}>
-                    <span className={styles.title}>{event.title}</span>
-                    <span className={styles.sub}>{formatDateHeading(parseLocalDate(event.date))}</span>
-                    {event.note && <span className={styles.sub}>{event.note}</span>}
+                <button type="button" className={row.open} onClick={() => setOpened({ kind: 'event', id: event.id })}>
+                  <span className={row.text}>
+                    <span className={row.title}>{event.title}</span>
+                    <span className={row.sub}>{formatDateHeading(parseLocalDate(event.date))}</span>
+                    {event.note && <span className={row.sub}>{event.note}</span>}
                   </span>
-                  <span className={styles.due}>
+                  <span className={row.due}>
                     {event.start ? (
                       <bdi className="mono">
                         {event.start}
@@ -259,16 +194,14 @@ export function TasksScreen({ download = shareOrDownload }: TasksScreenProps) {
       <SampleBadge />
 
       {opened?.kind === 'add' && (
-        <Dialog title="מה להוסיף?" onClose={() => setOpened(null)}>
-          <div className={styles.actions}>
-            <button type="button" className={styles.action} onClick={() => setOpened({ kind: 'assignment' })}>
-              מטלה
-            </button>
-            <button type="button" className={styles.action} onClick={() => setOpened({ kind: 'event' })}>
-              אירוע אישי
-            </button>
-          </div>
-        </Dialog>
+        <ActionDialog
+          title="מה להוסיף?"
+          actions={[
+            { label: 'מטלה', onPress: () => setOpened({ kind: 'assignment' }) },
+            { label: 'אירוע אישי', onPress: () => setOpened({ kind: 'event' }) },
+          ]}
+          onClose={() => setOpened(null)}
+        />
       )}
       {chosen && (
         <AssignmentActions

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { saveAdminKey } from '../data/adminApi'
 import { subscribeTap } from '../ui/orb/pourBus'
 import { App } from './App'
 
@@ -22,6 +23,8 @@ describe('App shell', () => {
   })
 
   it('on a phone: one small orb above the navigation, and the sky behind the content', () => {
+    saveAdminKey(`uda_${'k'.repeat(43)}`)
+    window.location.hash = '#/admin' // the one phone screen that keeps the glass look
     const { container } = render(<App />)
     expect(container.querySelectorAll('canvas[data-variant="dock"]')).toHaveLength(1)
     expect(container.querySelectorAll('canvas[data-variant="backdrop"]')).toHaveLength(0)
@@ -40,7 +43,7 @@ describe('App shell', () => {
     vi.unstubAllGlobals()
   })
 
-  it.each(['#/', '#/tasks', '#/exams'])('the calm screen %s has no orb and no border light', (hash) => {
+  it.each(['#/', '#/tasks', '#/exams', '#/courses', '#/courses/ds', '#/timetable', '#/changes', '#/settings'])('the calm screen %s has no orb and no border light', (hash) => {
     window.location.hash = hash
     const { container } = render(<App />)
     expect(container.querySelectorAll('canvas[data-variant]')).toHaveLength(0)

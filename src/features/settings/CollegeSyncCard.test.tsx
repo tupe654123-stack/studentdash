@@ -19,7 +19,7 @@ function setup(response: () => Response = () => new Response(JSON.stringify({ ca
   if (connected) saveCalendar(env, { link: LINK, syncedAt: 1 })
   renderScreen(
     <>
-      <CollegeSyncCard revealIndex={0} env={env} />
+      <CollegeSyncCard env={env} />
       <Titles />
     </>,
     { now },

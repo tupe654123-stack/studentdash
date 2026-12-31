@@ -8,7 +8,7 @@ import { PICTURE, computeSky, type Light } from './computeSky'
 import { drawStars } from './drawStars'
 import styles from './Sky.module.css'
 
-/** Above this part of the screen there are only headings, so the moon cannot get behind small text on a glass card. */
+/** Above this part of the screen there are only headings, so the moon cannot get behind small text on a filled surface. */
 const TOP_PART = 0.24
 
 /** Puts the middle of an element at a point of the screen (0..1 each way), and sets how strong it is. */
@@ -24,7 +24,7 @@ function place(element: HTMLElement | null, { x, y }: Pick<Light, 'x' | 'y'>, st
  * It is painted when the app's clock ticks: once a minute, and when the app comes back to the front. Between two
  * ticks only opacity and scale move, in CSS, and the phone stops those by itself while the app is hidden.
  */
-export function Sky({ fadeAtMenu }: { fadeAtMenu: boolean }) {
+export function Sky({ fadeAtMenu, cards }: { fadeAtMenu: boolean; cards: boolean }) {
   const { theme } = useAppearance()
   const now = useNow()
   const back = useRef<HTMLCanvasElement>(null)
@@ -64,7 +64,7 @@ export function Sky({ fadeAtMenu }: { fadeAtMenu: boolean }) {
 
   return (
     <>
-      <div className={frame.back} data-background="sky" data-cards={!fadeAtMenu} aria-hidden="true">
+      <div className={frame.back} data-background="sky" data-cards={cards} aria-hidden="true">
         <canvas ref={back} className={styles.air} {...PICTURE} />
         <div ref={stars} className={styles.stars}>
           <canvas width="780" height="1100" />

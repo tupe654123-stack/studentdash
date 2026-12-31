@@ -3,16 +3,14 @@ import { calendarFilename } from '../../data/backup'
 import { useAppData } from '../../data/store'
 import { useActivity } from '../../hooks/useActivity'
 import { useNow } from '../../hooks/useNow'
-import { Reveal } from '../../ui/Reveal/Reveal'
 import styles from './SettingsScreen.module.css'
 
 interface CalendarCardProps {
   download: (filename: string, text: string) => void | Promise<void>
-  revealIndex: number
 }
 
 /** Exports classes (weekly), exams and open assignments as a calendar file the iPhone Calendar app opens. */
-export function CalendarCard({ download, revealIndex }: CalendarCardProps) {
+export function CalendarCard({ download }: CalendarCardProps) {
   const { data } = useAppData()
   const now = useNow()
   const { begin } = useActivity()
@@ -27,8 +25,7 @@ export function CalendarCard({ download, revealIndex }: CalendarCardProps) {
   }
 
   return (
-    <Reveal as="section" index={revealIndex} className={styles.card}>
-      <h2 className={styles.heading}>יומן</h2>
+    <div className={styles.body}>
       <p className={styles.text}>
         ייצוא השיעורים, המבחנים וההגשות הפתוחות. הקובץ נפתח באפליקציית היומן של האייפון, ושם בוחרים לאיזה יומן להוסיף:
         iCloud, Google ועוד.
@@ -41,6 +38,6 @@ export function CalendarCard({ download, revealIndex }: CalendarCardProps) {
       <button type="button" className={styles.primary} onClick={() => void exportCalendar()}>
         ייצוא ליומן
       </button>
-    </Reveal>
+    </div>
   )
 }

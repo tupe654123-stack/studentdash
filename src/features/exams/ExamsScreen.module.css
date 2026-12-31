@@ -68,31 +68,6 @@
   color: var(--muted);
 }
 
-/* The known details, on the next line, with a dot between them. */
-.parts {
-  display: flex;
-  flex-wrap: wrap;
-}
-
-.parts > * + *::before {
-  content: '·';
-  margin-inline: 6px;
-}
-
-/* ---- The other exams ---- */
-.sectionTitle {
-  margin: 34px 0 4px;
-  font-size: 19px;
-  font-weight: 700;
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-}
-
 .empty {
   margin: 40px 0 0;
   color: var(--muted);
