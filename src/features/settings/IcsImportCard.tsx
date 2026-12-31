@@ -50,7 +50,7 @@ export function IcsImportCard() {
       } else {
         setError('')
         const split = splitClasses(result.events, data)
-        setRows(buildRows(split.others, data, now))
+        setRows(buildRows(split.others, data, now, split.classes))
         // Only classes from today on can still be shown.
         setClasses(split.classes.some((item) => item.date >= isoDate(now)) ? split.classes : [])
         setWithClasses(true)
@@ -74,6 +74,7 @@ export function IcsImportCard() {
     const parts = [
       takeClasses ? 'זמני השיעורים עודכנו' : '',
       assignments + plan.added.events > 0 ? `נוספו ${assignments} מטלות ו-${plan.added.events} אירועים` : '',
+      college.exams > 0 ? `מבחנים שנוספו או עודכנו: ${college.exams}` : '',
       updated > 0 ? `עודכנו ${updated}` : '',
       plan.skippedForLimit > 0 ? `${plan.skippedForLimit} לא נוספו כי הרשימה מלאה (מקסימום ${MAX_USER_ITEMS})` : '',
     ].filter(Boolean)
@@ -128,7 +129,7 @@ export function IcsImportCard() {
           )}
           {groups.length === 0 && search.trim() !== '' && <p className={styles.text}>לא נמצאה שורה מתאימה.</p>}
           {groups.map((group) => (
-            <details key={`${group.title}-${open}`} className={styles.icsGroup} open={open || group.title === 'מטלות'}>
+            <details key={`${group.title}-${open}`} className={styles.icsGroup} open={open || group.title === 'מטלות' || group.title === 'מבחנים'}>
               <summary>{`${group.title} (${group.rows.length})`}</summary>
               <ul className={styles.icsList}>
                 {group.rows.map(({ row, index }) => (
@@ -147,12 +148,12 @@ export function IcsImportCard() {
                             {row.event.date}
                             {row.event.start ? ` ${row.event.start}` : ''}
                           </bdi>
-                          {row.college && ` · ${row.college.course}`}
+                          {(row.college ?? row.exam) && ` · ${(row.college ?? row.exam)!.course}`}
                           {row.event.repeats && ' · חוזר (נקרא התאריך הראשון)'}
                         </span>
                       </span>
                     </label>
-                    {!row.college && (
+                    {!row.college && !row.exam && (
                       <select
                         className={styles.icsSelect}
                         aria-label={`סוג: ${row.event.summary}`}
@@ -163,7 +164,7 @@ export function IcsImportCard() {
                         <option value="event">אירוע</option>
                       </select>
                     )}
-                    {!row.college && row.kind === 'assignment' && (
+                    {!row.college && !row.exam && row.kind === 'assignment' && (
                       <select
                         className={styles.icsSelect}
                         aria-label={`קורס: ${row.event.summary}`}

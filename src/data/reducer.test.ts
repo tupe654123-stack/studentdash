@@ -257,7 +257,8 @@ describe('appReducer', () => {
     it('adds the college assignments and leaves data that loads again', () => {
       const found = [{ key: 'סדנה|פרויקט', course: 'סדנה', title: 'פרויקט', due: '2026-12-01T09:00:00' }]
       const classes = [{ course: 'סדנה', date: '2026-11-25', start: '10:00', end: '12:00', room: '204 B' }]
-      const action = { type: 'syncCalendar', found: { assignments: found, classes }, now: '2026-11-22T12:00' } as const
+      const exams = [{ text: 'מבחן מועד 1 סדנה', course: 'סדנה', sitting: '1', date: '2027-02-08', start: '09:00' }]
+      const action = { type: 'syncCalendar', found: { assignments: found, classes, exams }, now: '2026-11-22T12:00' } as const
       for (const start of [SAMPLE_DATA, { ...SAMPLE_DATA, isSample: false }]) {
         const synced = appReducer(start, action)
         expect(synced.assignments).toContainEqual(expect.objectContaining({ title: 'פרויקט', due: '2026-12-01T09:00:00', done: false }))
