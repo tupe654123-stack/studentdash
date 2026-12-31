@@ -74,6 +74,38 @@ describe('PillNav', () => {
     layers.forEach((layer) => expect(layer).toHaveAttribute('aria-hidden', 'true'))
   })
 
+  it('calm screens: one light flows to the tapped item, and the icon hops', () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/courses']}>
+        <PillNav quiet />
+      </MemoryRouter>,
+    )
+    const flow = container.querySelector<HTMLElement>('[data-flow]')!
+    expect(flow.style.getPropertyValue('--nav-start')).toBe('1')
+    fireEvent.click(screen.getByRole('link', { name: 'מבחנים' }))
+    expect(container.querySelector('[data-flow]')).toBe(flow) // the same element, so it moves and is not redrawn
+    expect(flow.style.getPropertyValue('--nav-start')).toBe('3')
+    expect(flow.style.getPropertyValue('--nav-end')).toBe('0')
+    expect(flow).toHaveAttribute('data-toward', 'end')
+    expect(screen.getByRole('link', { name: 'מבחנים' })).toHaveAttribute('data-splash', 'true')
+    fireEvent.click(screen.getByRole('link', { name: 'היום' }))
+    expect(flow).toHaveAttribute('data-toward', 'start')
+  })
+
+  it.each([
+    ['/timetable', 'true'],
+    ['/changes', 'true'],
+    ['/settings', 'false'],
+  ])('calm screen %s: a light on Courses is %s', (path, lit) => {
+    const { container } = render(
+      <MemoryRouter initialEntries={[path]}>
+        <PillNav quiet />
+      </MemoryRouter>,
+    )
+    expect(container.querySelector('[data-flow]')).toHaveAttribute('data-lit', lit)
+    expect(screen.getByRole('link', { name: 'קורסים' })).toHaveAttribute('data-lit', lit)
+  })
+
   it('tells the dock orb where the tapped icon is, so the orb can pour towards it', () => {
     const listener = vi.fn()
     const stop = subscribePour(listener)

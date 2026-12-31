@@ -57,6 +57,18 @@
 }
 
 /* The angle of the border light. Declared here (not in a CSS module) so browsers can animate it. */
+@property --nav-start {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --nav-end {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 @property --ang {
   syntax: '<angle>';
   initial-value: 0deg;
