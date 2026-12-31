@@ -17,6 +17,8 @@ export interface IcsEvent {
   start?: string
   /** "HH:mm", only when the event ends on the same day. */
   end?: string
+  /** "YYYY-MM-DDTHH:mm", local: when a timed event ends, also when that is on another day. */
+  endsAt?: string
   allDay: boolean
   location?: string
   description?: string
@@ -112,6 +114,7 @@ function buildEvent(properties: Property[]): IcsEvent | null {
     ...(start.time !== undefined && { start: start.time }),
     // An end before the start (a broken file) is dropped: saving it would make the loader refuse all the data.
     ...(start.time !== undefined && end?.time !== undefined && end.date === start.date && end.time >= start.time && { end: end.time }),
+    ...(start.time !== undefined && end?.time !== undefined && `${end.date}T${end.time}` >= `${start.date}T${start.time}` && { endsAt: `${end.date}T${end.time}` }),
     ...(location !== '' && { location: location.slice(0, MAX_TITLE) }),
     ...(description !== '' && { description: description.slice(0, MAX_NOTE) }),
     ...(isWebLink(link) && { url: link }),

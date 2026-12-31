@@ -55,3 +55,13 @@ CREATE TABLE IF NOT EXISTS reminders (
   iv TEXT NOT NULL,
   PRIMARY KEY (device_id, id)
 );
+
+-- The college calendar links checked in the background for new assignments. `cipher` holds the link and the fingerprints of the
+-- assignments already seen, encrypted with a key made from the VAPID_PRIVATE_KEY secret (which is not
+-- in the database). The worker creates this table by itself when it is missing (repository.ts, ensureCalendarTable).
+CREATE TABLE IF NOT EXISTS calendars (
+  device_id TEXT PRIMARY KEY,
+  cipher TEXT NOT NULL,
+  iv TEXT NOT NULL,
+  checked_at INTEGER NOT NULL
+);

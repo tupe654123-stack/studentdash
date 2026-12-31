@@ -8,6 +8,7 @@ import { AdminAccessCard } from './AdminAccessCard'
 import { AppearanceCards } from './AppearanceCards'
 import { BackupCard } from './BackupCard'
 import { CalendarCard } from './CalendarCard'
+import { CollegeSyncCard } from './CollegeSyncCard'
 import { IcsImportCard } from './IcsImportCard'
 import { FeedbackCard } from './FeedbackCard'
 import { ImportCard } from './ImportCard'
@@ -45,10 +46,11 @@ export function SettingsScreen({ download = shareOrDownload, persist = requestPe
         <BackupCard download={download} revealIndex={9} />
         <ImportCard revealIndex={10} />
         <ReminderCard revealIndex={11} />
-        <IcsImportCard revealIndex={12} />
-        <FeedbackCard revealIndex={13} />
-        <ScreenInfoCard revealIndex={14} />
-        <AdminAccessCard revealIndex={15} />
+        <CollegeSyncCard revealIndex={12} />
+        <IcsImportCard revealIndex={13} />
+        <FeedbackCard revealIndex={14} />
+        <ScreenInfoCard revealIndex={15} />
+        <AdminAccessCard revealIndex={16} />
       </Sheet>
     </div>
   )

@@ -1,6 +1,6 @@
 // All reading and writing of the reminders database goes through this interface, so the API and the cron job can be
 // tested against an in-memory version while production uses Cloudflare D1 (SQLite).
-import type { AnnouncementRow, D1Database, DeviceRow, FeedbackRow, ReminderRow } from './types'
+import type { AnnouncementRow, CalendarRow, D1Database, DeviceRow, FeedbackRow, ReminderRow } from './types'
 
 export interface Repository {
   findDevice(id: string): Promise<DeviceRow | undefined>
@@ -43,6 +43,17 @@ export interface Repository {
   /** How many reminders each device has. */
   reminderCounts(): Promise<Map<string, number>>
   findDevicesByPrefix(prefix: string): Promise<DeviceRow[]>
+  findCalendar(deviceId: string): Promise<CalendarRow | undefined>
+  countCalendars(): Promise<number>
+  /** Creates or replaces the device's calendar. */
+  saveCalendar(row: CalendarRow): Promise<void>
+  deleteCalendar(deviceId: string): Promise<void>
+  /** The calendar that waited longest, if its last check was at or before `checkedBefore`. */
+  nextCalendar(checkedBefore: number): Promise<CalendarRow | undefined>
+  /** Atomically marks the calendar as checked at `now`. True for the one caller that got it. */
+  claimCalendar(row: CalendarRow, now: number): Promise<boolean>
+  /** Stores new content, unless the phone replaced or removed its calendar since `row` was read. */
+  updateCalendar(row: CalendarRow, cipher: string, iv: string): Promise<void>
   getMeta(key: string): Promise<string | undefined>
   setMeta(key: string, value: string): Promise<void>
 }
@@ -55,6 +66,7 @@ export function memoryRepository(): Repository {
   const announcements: AnnouncementRow[] = []
   const feedback: FeedbackRow[] = []
   const meta = new Map<string, string>()
+  const calendars = new Map<string, CalendarRow>()
   return {
     async findDevice(id) {
       const device = devices.get(id)
@@ -75,6 +87,7 @@ export function memoryRepository(): Repository {
     async deleteDevice(id) {
       devices.delete(id)
       reminders.delete(id)
+      calendars.delete(id)
     },
     async listDevices() {
       return [...devices.values()].map((device) => ({ ...device }))
@@ -97,6 +110,7 @@ export function memoryRepository(): Repository {
       for (const device of stale) {
         devices.delete(device.id)
         reminders.delete(device.id)
+        calendars.delete(device.id)
       }
       return stale.length
     },
@@ -165,6 +179,33 @@ export function memoryRepository(): Repository {
     async findDevicesByPrefix(prefix) {
       return [...devices.values()].filter((device) => device.id.startsWith(prefix)).slice(0, 5).map((device) => ({ ...device }))
     },
+    async findCalendar(deviceId) {
+      const row = calendars.get(deviceId)
+      return row ? { ...row } : undefined
+    },
+    async countCalendars() {
+      return calendars.size
+    },
+    async saveCalendar(row) {
+      calendars.set(row.deviceId, { ...row })
+    },
+    async deleteCalendar(deviceId) {
+      calendars.delete(deviceId)
+    },
+    async nextCalendar(checkedBefore) {
+      const [row] = [...calendars.values()].filter((item) => item.checkedAt <= checkedBefore).sort((a, b) => a.checkedAt - b.checkedAt)
+      return row ? { ...row } : undefined
+    },
+    async claimCalendar(row, now) {
+      const current = calendars.get(row.deviceId)
+      if (!current || current.checkedAt !== row.checkedAt) return false
+      calendars.set(row.deviceId, { ...current, checkedAt: now })
+      return true
+    },
+    async updateCalendar(row, cipher, iv) {
+      const current = calendars.get(row.deviceId)
+      if (current && current.iv === row.iv) calendars.set(row.deviceId, { ...current, cipher, iv })
+    },
     async getMeta(key) {
       return meta.get(key)
     },
@@ -197,6 +238,32 @@ interface ReminderRecord {
   cipher: string
   iv: string
 }
+
+/** The same as in schema.sql (a test compares them). */
+export const CALENDARS_TABLE = `CREATE TABLE IF NOT EXISTS calendars (
+  device_id TEXT PRIMARY KEY,
+  cipher TEXT NOT NULL,
+  iv TEXT NOT NULL,
+  checked_at INTEGER NOT NULL
+)`
+
+const withCalendarTable = new WeakSet<D1Database>()
+
+/** Adds the calendars table to a database made before it existed, so releasing needs no manual step. Runs once per worker start. */
+export async function ensureCalendarTable(db: D1Database): Promise<void> {
+  if (withCalendarTable.has(db)) return
+  await db.prepare(CALENDARS_TABLE).run()
+  withCalendarTable.add(db)
+}
+
+interface CalendarRecord {
+  device_id: string
+  cipher: string
+  iv: string
+  checked_at: number
+}
+
+const toCalendar = (record: CalendarRecord): CalendarRow => ({ deviceId: record.device_id, cipher: record.cipher, iv: record.iv, checkedAt: record.checked_at })
 
 interface AnnouncementRecord {
   id: number
@@ -290,7 +357,11 @@ export function d1Repository(db: D1Database): Repository {
       await db.batch(statements)
     },
     async deleteDevice(id) {
-      await db.batch([db.prepare('DELETE FROM reminders WHERE device_id = ?').bind(id), db.prepare('DELETE FROM devices WHERE id = ?').bind(id)])
+      await db.batch([
+        db.prepare('DELETE FROM reminders WHERE device_id = ?').bind(id),
+        db.prepare('DELETE FROM calendars WHERE device_id = ?').bind(id),
+        db.prepare('DELETE FROM devices WHERE id = ?').bind(id),
+      ])
     },
     async listDevices() {
       const { results } = await db.prepare('SELECT * FROM devices').all<DeviceRecord>()
@@ -322,9 +393,10 @@ export function d1Repository(db: D1Database): Repository {
     async deleteStaleDevices(cutoffMs) {
       const results = await db.batch([
         db.prepare('DELETE FROM reminders WHERE device_id IN (SELECT id FROM devices WHERE updated_at < ?)').bind(cutoffMs),
+        db.prepare('DELETE FROM calendars WHERE device_id IN (SELECT id FROM devices WHERE updated_at < ?)').bind(cutoffMs),
         db.prepare('DELETE FROM devices WHERE updated_at < ?').bind(cutoffMs),
       ])
-      return results[1].meta.changes
+      return results[2].meta.changes
     },
     async hitRateLimit(key, now, windowMs, limit) {
       const row = await db
@@ -402,6 +474,37 @@ export function d1Repository(db: D1Database): Repository {
     async findDevicesByPrefix(prefix) {
       const { results } = await db.prepare('SELECT * FROM devices WHERE id LIKE ? LIMIT 5').bind(`${prefix}%`).all<DeviceRecord>()
       return results.map(toDevice)
+    },
+    async findCalendar(deviceId) {
+      const record = await db.prepare('SELECT * FROM calendars WHERE device_id = ?').bind(deviceId).first<CalendarRecord>()
+      return record ? toCalendar(record) : undefined
+    },
+    async countCalendars() {
+      const row = await db.prepare('SELECT COUNT(*) AS total FROM calendars').first<{ total: number }>()
+      return row?.total ?? 0
+    },
+    async saveCalendar(row) {
+      await db
+        .prepare(
+          `INSERT INTO calendars (device_id, cipher, iv, checked_at) VALUES (?, ?, ?, ?)
+           ON CONFLICT(device_id) DO UPDATE SET cipher = excluded.cipher, iv = excluded.iv, checked_at = excluded.checked_at`,
+        )
+        .bind(row.deviceId, row.cipher, row.iv, row.checkedAt)
+        .run()
+    },
+    async deleteCalendar(deviceId) {
+      await db.prepare('DELETE FROM calendars WHERE device_id = ?').bind(deviceId).run()
+    },
+    async nextCalendar(checkedBefore) {
+      const record = await db.prepare('SELECT * FROM calendars WHERE checked_at <= ? ORDER BY checked_at LIMIT 1').bind(checkedBefore).first<CalendarRecord>()
+      return record ? toCalendar(record) : undefined
+    },
+    async claimCalendar(row, now) {
+      const result = await db.prepare('UPDATE calendars SET checked_at = ? WHERE device_id = ? AND checked_at = ?').bind(now, row.deviceId, row.checkedAt).run()
+      return result.meta.changes > 0
+    },
+    async updateCalendar(row, cipher, iv) {
+      await db.prepare('UPDATE calendars SET cipher = ?, iv = ? WHERE device_id = ? AND iv = ?').bind(cipher, iv, row.deviceId, row.iv).run()
     },
     async getMeta(key) {
       const row = await db.prepare('SELECT value FROM meta WHERE key = ?').bind(key).first<{ value: string }>()

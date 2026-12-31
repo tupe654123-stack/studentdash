@@ -53,6 +53,17 @@ export interface ExtraClass {
   building?: Building
 }
 
+/** One class on one date, read from the college calendar. Each reading replaces the whole list. */
+export interface CalendarClass {
+  courseId: string
+  /** "YYYY-MM-DD" */
+  date: string
+  start: string
+  end: string
+  /** The place as the calendar writes it. */
+  room?: string
+}
+
 /** A period with no classes, for example a holiday. Both dates count. */
 export interface Break {
   from: string
@@ -136,4 +147,6 @@ export interface AppData {
   exceptions: ClassException[]
   extraClasses: ExtraClass[]
   breaks: Break[]
+  /** Present only when the college calendar was read. See domain/collegeClasses.ts. */
+  calendarClasses?: CalendarClass[]
 }

@@ -1,10 +1,15 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { d1Repository, memoryRepository, type Repository } from './repository'
+import { readFileSync } from 'node:fs'
+import { CALENDARS_TABLE, d1Repository, memoryRepository, type Repository } from './repository'
 import { deviceRow, sqliteD1 } from './testSupport'
 import type { ReminderRow } from './types'
 
 const reminder = (id: string, dueUtc = 1_800_000_000_000): ReminderRow => ({ id, dueUtc, cipher: `cipher-${id}`, iv: `iv-${id}` })
+
+it('the table the worker creates by itself is the one in schema.sql', () => {
+  expect(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8')).toContain(CALENDARS_TABLE)
+})
 
 // The same expectations run against the in-memory repository (used by other tests) and the real SQL one on SQLite.
 describe.each<[string, () => Repository]>([
@@ -58,6 +63,38 @@ describe.each<[string, () => Repository]>([
     const grouped = await repo.remindersForDevices(['d1', 'd2'])
     expect(grouped.get('d1')?.map((item) => item.id).sort()).toEqual(['a', 'b'])
     expect(grouped.get('d2') ?? []).toEqual([])
+  })
+
+  it('hands out the calendar that waited longest, to one caller only', async () => {
+    const repo = create()
+    await repo.saveCalendar({ deviceId: 'd1', cipher: 'c1', iv: 'i1', checkedAt: 200 })
+    await repo.saveCalendar({ deviceId: 'd2', cipher: 'c2', iv: 'i2', checkedAt: 100 })
+    expect(await repo.countCalendars()).toBe(2)
+    expect(await repo.nextCalendar(99)).toBeUndefined()
+    const row = (await repo.nextCalendar(500))!
+    expect(row.deviceId).toBe('d2')
+    expect(await repo.claimCalendar(row, 1000)).toBe(true)
+    expect(await repo.claimCalendar(row, 1000)).toBe(false)
+    expect((await repo.nextCalendar(500))?.deviceId).toBe('d1')
+    await repo.updateCalendar(row, 'new', 'i3')
+    expect(await repo.findCalendar('d2')).toEqual({ deviceId: 'd2', cipher: 'new', iv: 'i3', checkedAt: 1000 })
+    await repo.updateCalendar(row, 'late', 'i4') // the content was replaced since `row` was read
+    expect((await repo.findCalendar('d2'))?.cipher).toBe('new')
+    await repo.deleteCalendar('d2')
+    expect(await repo.findCalendar('d2')).toBeUndefined()
+  })
+
+  it('deleting a device, or cleaning up old ones, deletes the calendar too', async () => {
+    const repo = create()
+    for (const id of ['d1', 'd2', 'd3']) {
+      await repo.upsertDevice(deviceRow({ id, updatedAt: id === 'd2' ? 1 : 100 }))
+      await repo.saveCalendar({ deviceId: id, cipher: 'c', iv: 'i', checkedAt: 0 })
+    }
+    await repo.deleteDevice('d1')
+    expect(await repo.deleteStaleDevices(50)).toBe(1)
+    expect(await repo.findCalendar('d1')).toBeUndefined()
+    expect(await repo.findCalendar('d2')).toBeUndefined()
+    expect(await repo.findCalendar('d3')).toBeDefined()
   })
 
   it('deleting a device deletes its reminders and leaves other devices alone', async () => {

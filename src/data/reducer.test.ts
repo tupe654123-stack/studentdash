@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { meetingKey } from '../domain/timetableRules'
 import { appReducer } from './reducer'
 import { SAMPLE_DATA } from './sampleData'
+import { parseAppData } from './validate'
 
 function deepFreeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null) {
@@ -258,5 +259,22 @@ describe('appReducer', () => {
       expect(appReducer(withChange, { type: 'updateMeeting', key: 'ds|1|09:00', changes: { weekday: 2, start: '15:00', end: '17:00' } }).exceptions).toEqual([])
     })
   })
-})
 
+  describe('syncCalendar', () => {
+    it('adds the college assignments and leaves data that loads again', () => {
+      const found = [{ key: 'סדנה|פרויקט', course: 'סדנה', title: 'פרויקט', due: '2026-12-01T09:00:00' }]
+      const classes = [{ course: 'סדנה', date: '2026-11-25', start: '10:00', end: '12:00', room: '204 B' }]
+      const action = { type: 'syncCalendar', found: { assignments: found, classes }, now: '2026-11-22T12:00' } as const
+      for (const start of [SAMPLE_DATA, { ...SAMPLE_DATA, isSample: false }]) {
+        const synced = appReducer(start, action)
+        expect(synced.assignments).toContainEqual(expect.objectContaining({ title: 'פרויקט', due: '2026-12-01T09:00:00', done: false }))
+        const course = synced.courses.find((item) => item.name === 'סדנה')!
+        expect(synced.calendarClasses).toEqual([{ courseId: course.id, date: '2026-11-25', start: '10:00', end: '12:00', room: '204 B' }])
+        expect(parseAppData(JSON.parse(JSON.stringify(synced)))).toMatchObject({ ok: true, data: { calendarClasses: synced.calendarClasses } })
+        expect(appReducer(synced, { type: 'deleteCourse', id: course.id }).calendarClasses).toEqual([])
+        expect(parseAppData(JSON.parse(JSON.stringify(synced))).ok).toBe(true)
+        expect(appReducer(synced, action)).toBe(synced)
+      }
+    })
+  })
+})

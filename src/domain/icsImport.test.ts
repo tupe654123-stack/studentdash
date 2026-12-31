@@ -20,6 +20,13 @@ describe('parseIcs: reading events', () => {
     expect(events[0].end).toBeUndefined()
   })
 
+  it('keeps the exact end of an event that ends on the next day', () => {
+    const { events } = parseIcs(wrap('UID:n\r\nSUMMARY:x\r\nDTSTART:20261124T230000\r\nDTEND:20261125T010000'))
+    expect(events[0].endsAt).toBe('2026-11-25T01:00')
+    const [backwards] = parseIcs(wrap('UID:n\r\nSUMMARY:x\r\nDTSTART:20261124T230000\r\nDTEND:20261124T010000')).events
+    expect(backwards.endsAt).toBeUndefined()
+  })
+
   it('reads an all-day event (VALUE=DATE) without times', () => {
     const { events } = parseIcs(wrap('UID:b\r\nSUMMARY:יום הולדת\r\nDTSTART;VALUE=DATE:20261201\r\nDTEND;VALUE=DATE:20261202'))
     expect(events[0]).toMatchObject({ date: '2026-12-01', allDay: true })
