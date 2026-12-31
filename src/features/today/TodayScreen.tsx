@@ -7,6 +7,8 @@ import { DaysLeft } from '../../ui/DaysLeft/DaysLeft'
 import { DoneButton } from '../../ui/DoneButton/DoneButton'
 import { Reveal } from '../../ui/Reveal/Reveal'
 import { SampleBadge } from '../../ui/SampleBadge/SampleBadge'
+import { UndoNotice } from '../../ui/UndoNotice/UndoNotice'
+import { useUndo } from '../../ui/UndoNotice/useUndo'
 import styles from './TodayScreen.module.css'
 import { TodayDashboard } from './TodayDashboard'
 import { AnimatedClock, ClassRow, WhenLabel } from './TodayParts'
@@ -79,23 +81,42 @@ function Strip({ strip, done, onToggle }: { strip: UpcomingStrip; done: boolean;
  */
 function NearestDeadline({ upcoming }: { upcoming: UpcomingStrip | null }) {
   const { dispatch } = useAppData()
-  const { held, hold, release } = useLinger()
+  const { held, hold, release, locked } = useLinger()
+  const { marked, offer, clear } = useUndo()
   const [submitted, setSubmitted] = useState<UpcomingStrip | null>(null)
 
   const lingering = submitted && held.includes(submitted.id) ? submitted : null
   const strip = lingering ?? upcoming
-  if (!strip) return null
+  const undo = marked && (
+    <UndoNotice
+      title={marked.title}
+      onUndo={() => {
+        dispatch({ type: 'toggleAssignment', id: marked.id })
+        release(marked.id)
+        clear()
+      }}
+    />
+  )
+  if (!strip) return undo
 
   const toggle = (): void => {
+    if (locked) return
     dispatch({ type: 'toggleAssignment', id: strip.id })
     if (lingering) {
       release(strip.id)
+      clear()
     } else {
       setSubmitted(strip)
       hold(strip.id)
+      offer(strip)
     }
   }
-  return <Strip key={strip.id} strip={strip} done={lingering !== null} onToggle={toggle} />
+  return (
+    <>
+      <Strip key={strip.id} strip={strip} done={lingering !== null} onToggle={toggle} />
+      {undo}
+    </>
+  )
 }
 
 function classesCount(count: number): string {

@@ -68,9 +68,9 @@ describe('collegeDeadline', () => {
     expect(collegeDeadline({ ...event, summary: 'תאריך אחרון להגשת עבודה: תרגיל 1' })).toMatchObject({ course: 'קורס לא ידוע', title: 'תרגיל 1' })
   })
 
-  it('lists an assignment once, with the later deadline', () => {
+  it('keeps both deadlines when an assignment is listed twice', () => {
     const found = read({ title: 'תרגיל 1', day: '20261201' }, { title: 'תרגיל 1', day: '20261208' })
-    expect(found.map((item) => item.due)).toEqual(['2026-12-08T09:00:00'])
+    expect(found.map((item) => item.due)).toEqual(['2026-12-01T09:00:00', '2026-12-08T09:00:00'])
   })
 })
 
@@ -93,7 +93,7 @@ describe('applyCollegeAssignments', () => {
   it('changes nothing (the same object) when read again', () => {
     const first = applyCollegeAssignments(dataWith(), read({ title: 'תרגיל 1' }), NOW).data
     const again = applyCollegeAssignments(first, read({ title: 'תרגיל 1' }), NOW)
-    expect(again).toEqual({ data: first, added: 0, updated: 0 })
+    expect(again).toEqual({ data: first, added: 0, updated: 0, past: 0, missed: 0 })
     expect(again.data).toBe(first)
   })
 
@@ -141,8 +141,40 @@ describe('applyCollegeAssignments', () => {
     expect(applyCollegeAssignments(first.data, found, NOW).data).toBe(first.data)
   })
 
+  it('notes what the calendar says about a submission, but never marks an assignment itself', () => {
+    const submitted = read({ title: 'תרגיל 1.{{ReferenceNumber}}: 1234567. הציון:88' })
+    expect(submitted).toMatchObject([{ title: 'תרגיל 1', submitted: true }])
+    expect(JSON.stringify(submitted)).not.toMatch(/1234567|88/)
+    const typed = { id: 'manual', courseId: 'prog', title: 'תרגיל 1', due: '2026-12-01T09:00:00', done: false, source: 'manual' as const }
+    const { data, updated } = applyCollegeAssignments(dataWith({ assignments: [typed] }), submitted, NOW)
+    expect(updated).toBe(0)
+    expect(data.assignments).toEqual([{ ...typed, college: 'submitted' }])
+    const open = applyCollegeAssignments(dataWith({ assignments: [{ ...typed, done: true }] }), read({ title: 'תרגיל 1' }), NOW).data
+    expect(open.assignments).toEqual([{ ...typed, done: true }])
+  })
+
+  it('does not hide a new assignment behind a done one that only has the same name', () => {
+    const old = { id: 'manual', courseId: 'prog', title: 'תרגיל 1', due: '2026-10-20T23:59:00', done: true, source: 'manual' as const }
+    const { data, added } = applyCollegeAssignments(dataWith({ assignments: [old] }), read({ title: 'תרגיל 1' }), NOW)
+    expect(added).toBe(1)
+    expect(data.assignments).toMatchObject([old, { due: '2026-12-01T09:00:00', done: false }])
+    expect(applyCollegeAssignments(data, read({ title: 'תרגיל 1' }), NOW).data).toBe(data)
+  })
+
+  it('keeps two assignments of one course with the same name and different deadlines', () => {
+    const both = read({ title: 'תרגיל 1' }, { title: 'תרגיל 1', day: '20261215' })
+    const first = applyCollegeAssignments(dataWith(), both, NOW)
+    expect(first.data.assignments.map((item) => item.due.slice(0, 10))).toEqual(['2026-12-01', '2026-12-15'])
+    expect(applyCollegeAssignments(first.data, both, NOW).data).toBe(first.data)
+  })
+
+  it('does not take an unfilled mark for a submission', () => {
+    expect(read({ title: 'תרגיל 2.{{AssignmentCanBeSubmitted}}' })[0]).not.toHaveProperty('submitted')
+    expect(read({ title: 'תרגיל 2.{{ReferenceNumber}}: ' })[0]).not.toHaveProperty('submitted')
+  })
+
   it('stops at the list limit', () => {
     const full = Array.from({ length: MAX_USER_ITEMS }, (_, index) => ({ id: `x${index}`, courseId: 'prog', title: `t${index}`, due: '2026-12-01T09:00:00', done: false, source: 'manual' as const }))
-    expect(applyCollegeAssignments(dataWith({ assignments: full }), read({ title: 'תרגיל 1' }), NOW).added).toBe(0)
+    expect(applyCollegeAssignments(dataWith({ assignments: full }), read({ title: 'תרגיל 1' }), NOW)).toMatchObject({ added: 0, missed: 1 })
   })
 })

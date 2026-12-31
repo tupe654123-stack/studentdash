@@ -103,6 +103,8 @@ export interface Assignment {
   /** How many minutes before the due time to remind in the calendar. 0 = no reminder. Missing = the default (one day). */
   remindMinutes?: number
   source: 'manual' | 'ical'
+  /** The college calendar showed a submission when it was last read. Never changes `done`: only the student marks that. */
+  college?: 'submitted'
 }
 
 /** Something the user adds by hand that is not a class, exam or assignment (a meeting, a birthday...). */
