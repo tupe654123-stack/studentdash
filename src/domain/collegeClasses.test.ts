@@ -114,6 +114,20 @@ describe('applyCollegeCalendar: classes', () => {
     expect(data.assignments[0]).toMatchObject({ courseId: 'algo', title: 'תרגיל 1' })
   })
 
+  it('puts a project into the renamed course also after its classes have ended, and after the dates moved to the next semester', () => {
+    const spring = classEventsIcs('רשתות ד"ר ישראלה ישראלי', ['20270308', '20270315'])
+    const start = dataWith({ courses: [{ ...dataWith().courses[0], name: 'אלגו' }] })
+    const autumn = (...titles: [string, string][]) =>
+      readCollegeCalendar(parseIcs(withEvents(collegeIcs(...titles.map(([title, day]) => ({ course: ALGO, title, day }))), [...classEventsIcs(ALGO, MONDAYS), ...spring])).events)
+    const first = applyCollegeCalendar(start, autumn(['תרגיל 1', '20261201']), NOW).data
+    const project = autumn(['תרגיל 1', '20261201'], ['פרויקט', '20270220'])
+    for (const semester of [first.semester, { start: '2027-03-07', end: '2027-06-09' }]) {
+      const { data } = applyCollegeCalendar({ ...first, semester }, project, '2027-02-10T12:00')
+      expect(data.courses.map((course) => course.name)).toEqual(['אלגו', 'רשתות'])
+      expect(data.assignments.at(-1)).toMatchObject({ courseId: 'algo', title: 'פרויקט' })
+    }
+  })
+
   it('creates a missing course, and replaces the sample data', () => {
     const found = calendar(...classEventsIcs('סדנה ד"ר כהן', MONDAYS, '170000', '180000'))
     expect(applyCollegeCalendar(dataWith(), found, NOW).data.courses.map((item) => item.name)).toEqual(['אלגוריתמים', 'סדנה'])

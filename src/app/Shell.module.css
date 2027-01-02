@@ -36,6 +36,11 @@
   min-height: 100lvh;
 }
 
+/* Room at the end of the page for the note about the college calendar, so it never hides the last row. */
+.shell[data-note='true'] .main {
+  padding-bottom: 36px;
+}
+
 /* On a phone the background is a component (ui/Backdrop), with no coloured light and no grain over it. */
 .shell[data-backdrop='true']::before,
 .shell[data-backdrop='true']::after {

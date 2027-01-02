@@ -10,6 +10,7 @@ import { OrbDock } from '../ui/OrbDock/OrbDock'
 import { fireTap } from '../ui/orb/pourBus'
 import { PillNav } from '../ui/PillNav/PillNav'
 import { SaveFailedBanner } from '../ui/SaveFailedBanner/SaveFailedBanner'
+import { StaleCalendarBanner } from '../ui/StaleCalendarBanner/StaleCalendarBanner'
 import { useCalmFrame, useGearHidden } from './calmScreens'
 import { AppRoutes } from './routes'
 import styles from './Shell.module.css'
@@ -22,7 +23,7 @@ export function Shell() {
   const wide = useWideLayout()
   const { pathname } = useLocation()
   useReminderSync() // keeps the reminders server up to date (does nothing unless reminders are on)
-  useCalendarSync() // brings new assignments from the college calendar (does nothing unless it is connected)
+  const staleSince = useCalendarSync() // brings new assignments from the college calendar (does nothing unless it is connected)
 
   // Any press on a button, link, checkbox... EXCEPT the navigation icons makes the small orb take one breath.
   // (A press in the navigation pours the orb into that icon instead.)
@@ -43,7 +44,7 @@ export function Shell() {
   }, [pathname])
 
   return (
-    <div className={styles.shell} data-calm={calm} data-backdrop={!wide}>
+    <div className={styles.shell} data-calm={calm} data-backdrop={!wide} data-note={staleSince !== undefined}>
       {wide ? <OrbBackdrop /> : <Backdrop fadeAtMenu={calm} cards={!calm || pathname === '/settings'} />}
       <SaveFailedBanner />
       <NavLink to="/settings" className={styles.gear} data-hidden={gearHidden} aria-label="הגדרות">
@@ -65,6 +66,7 @@ export function Shell() {
       <main className={styles.main}>
         <AppRoutes />
       </main>
+      <StaleCalendarBanner since={staleSince} />
       <OrbDock quiet={calm} />
       <PillNav quiet={calm} />
     </div>

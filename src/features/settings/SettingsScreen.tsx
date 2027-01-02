@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { loadAdminKey } from '../../data/adminApi'
 import { backupFilename, exportJson, requestPersistence, shareOrDownload } from '../../data/backup'
-import { loadCalendar } from '../../data/calendarSync'
+import { isStale, loadCalendar } from '../../data/calendarSync'
 import { browserEnvironment, loadReminderSettings } from '../../data/pushSync'
 import { useAppData } from '../../data/store'
 import { REMINDER_DAYS_BEFORE } from '../../domain/reminders'
@@ -73,7 +73,8 @@ export function SettingsScreen({ download = shareOrDownload, persist = requestPe
 
   // Read on every render: closing a window shows what was just changed in it.
   const env = browserEnvironment()
-  const connected = loadCalendar(env) !== undefined
+  const calendar = loadCalendar(env)
+  const calendarStatus = !calendar ? 'לא מחובר' : isStale(calendar, env.now()) ? 'לא מתעדכן' : 'מחובר'
   const reminding = loadReminderSettings(env.storage).enabled && env.permission() === 'granted'
 
   async function exportBackup(): Promise<void> {
@@ -95,7 +96,7 @@ export function SettingsScreen({ download = shareOrDownload, persist = requestPe
 
       <Group title="סנכרון ותזכורות" index={1} note={`התראה פעם ביום, החל מ-${REMINDER_DAYS_BEFORE} ימים לפני ההגשה.`}>
         <ul className={styles.group}>
-          {row('calendar', connected ? 'מחובר' : 'לא מחובר')}
+          {row('calendar', calendarStatus)}
           {row('reminders', reminding ? 'פעילות' : 'כבויות')}
         </ul>
       </Group>

@@ -139,9 +139,10 @@ export function parseIcs(text: string): IcsResult {
       current = []
       nested = 0
     } else if (property.name === 'END' && property.value.toUpperCase() === 'VEVENT') {
-      const event = current ? buildEvent(current) : null
+      const cancelled = current?.some((item) => item.name === 'STATUS' && item.value.trim().toUpperCase() === 'CANCELLED')
+      const event = current && !cancelled ? buildEvent(current) : null
       if (event) events.push(event)
-      else skipped += 1
+      else if (!cancelled) skipped += 1
       current = null
       if (events.length > MAX_EVENTS) return { events: [], skipped: 0, error: `הקובץ מכיל יותר מדי אירועים (מעל ${MAX_EVENTS})` }
     } else if (current) {
@@ -150,6 +151,8 @@ export function parseIcs(text: string): IcsResult {
       else if (nested === 0) current.push(property)
     }
   }
+  // The connection broke in the middle of an event: what comes after it is missing, and would look deleted.
+  if (current) return { events: [], skipped: 0, error: 'הקובץ נקטע באמצע' }
   return { events, skipped }
 }
 
