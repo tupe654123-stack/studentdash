@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { saveAdminKey } from '../data/adminApi'
@@ -29,6 +29,20 @@ describe('App shell', () => {
     expect(container.querySelectorAll('canvas[data-variant="dock"]')).toHaveLength(1)
     expect(container.querySelectorAll('canvas[data-variant="backdrop"]')).toHaveLength(0)
     expect(container.querySelectorAll('[data-background="sky"]')).toHaveLength(1)
+  })
+
+  it('the moon fades when words are in front of it, and comes back when they have moved on', async () => {
+    const at = (left: number, top: number) => ({ left, top, right: left + 42, bottom: top + 42 }) as DOMRect
+    vi.spyOn(HTMLImageElement.prototype, 'getBoundingClientRect').mockReturnValue(at(59, 211))
+    const words = vi.fn(() => [at(22, 244)])
+    Object.assign(Range.prototype, { getClientRects: words })
+    const { container } = render(<App />)
+    await waitFor(() => expect(container.querySelector('[data-behind-text="true"] img')).not.toBeNull())
+    words.mockReturnValue([at(22, 400)])
+    window.dispatchEvent(new Event('scroll'))
+    await waitFor(() => expect(container.querySelector('[data-behind-text="false"] img')).not.toBeNull())
+    Reflect.deleteProperty(Range.prototype, 'getClientRects')
+    vi.restoreAllMocks()
   })
 
   it('on a tablet: the faint orb behind the content, and no sky', () => {

@@ -85,6 +85,15 @@
   opacity: var(--strength);
 }
 
+/* Light text in front of the moon: it fades to a faint disc until the text has moved on. Dark text on the day moon reads well. */
+.moonlight {
+  transition: opacity 0.5s ease;
+}
+
+[data-theme='dark'] .moonlight[data-behind-text='true'] {
+  opacity: 0.3;
+}
+
 /* On the screens with filled surfaces (settings, admin) the moon shows only once it is above them. */
 [data-cards='true'] .moon[data-low='true'] {
   opacity: 0;
