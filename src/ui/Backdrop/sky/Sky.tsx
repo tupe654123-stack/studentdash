@@ -7,6 +7,7 @@ import moonByNight from '../pictures/moon.webp'
 import { PICTURE, computeSky, type Light } from './computeSky'
 import { drawStars } from './drawStars'
 import styles from './Sky.module.css'
+import { isTextOver, watchScreen } from './textBehind'
 
 /** Above this part of the screen there are only headings, so the moon cannot get behind small text on a filled surface. */
 const TOP_PART = 0.24
@@ -33,6 +34,7 @@ export function Sky({ fadeAtMenu, cards }: { fadeAtMenu: boolean; cards: boolean
   const sun = useRef<HTMLElement>(null)
   const moonGlow = useRef<HTMLElement>(null)
   const moon = useRef<HTMLImageElement>(null)
+  const moonlight = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     stars.current?.querySelectorAll('canvas').forEach((canvas, index) => drawStars(canvas, 11 + index * 86))
@@ -55,6 +57,15 @@ export function Sky({ fadeAtMenu, cards }: { fadeAtMenu: boolean; cards: boolean
     document.documentElement.style.backgroundColor = sky.bottom // seen when the page is pulled past its end
   }, [now, theme])
 
+  // After the moon was placed: does it stand behind words?
+  useEffect(() => {
+    const main = document.querySelector('main')
+    if (!main) return
+    return watchScreen(main, () => {
+      if (moon.current && moonlight.current) moonlight.current.dataset.behindText = String(isTextOver(moon.current.getBoundingClientRect(), main))
+    })
+  }, [now, theme])
+
   useEffect(
     () => () => {
       document.documentElement.style.backgroundColor = ''
@@ -71,8 +82,10 @@ export function Sky({ fadeAtMenu, cards }: { fadeAtMenu: boolean; cards: boolean
           <canvas width="780" height="1100" />
         </div>
         <i ref={sun} className={styles.sun} />
-        <i ref={moonGlow} className={styles.moonGlow} />
-        <img ref={moon} className={styles.moon} src={theme === 'light' ? moonByDay : moonByNight} alt="" />
+        <div ref={moonlight} className={styles.moonlight}>
+          <i ref={moonGlow} className={styles.moonGlow} />
+          <img ref={moon} className={styles.moon} src={theme === 'light' ? moonByDay : moonByNight} alt="" />
+        </div>
         <i className={styles.grain} />
       </div>
       {/* Always there and only hidden, so it is already painted when a screen needs it. */}
