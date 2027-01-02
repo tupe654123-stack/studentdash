@@ -28,6 +28,12 @@ describe('readCalendar', () => {
     expect(await readCalendar(env, LINK)).toMatchObject({ ok: true, found: { assignments: [{ title: 'תרגיל 1' }], classes: [] } })
   })
 
+  it('refuses a file that was cut in the middle: what is missing would look cancelled', async () => {
+    const whole = collegeIcs({ title: 'תרגיל 1' }, { title: 'תרגיל 2' })
+    const { env } = makeFakePushEnvironment(answer({ calendar: whole.slice(0, whole.lastIndexOf('END:VEVENT')) }))
+    expect(await readCalendar(env, LINK)).toEqual({ ok: false, reason: 'unreachable' })
+  })
+
   it('says what went wrong', async () => {
     const reason = async (overrides: object) => readCalendar(makeFakePushEnvironment(overrides).env, LINK)
     expect(await reason(answer({ error: 'notCalendar' }, 502))).toEqual({ ok: false, reason: 'notCalendar' })

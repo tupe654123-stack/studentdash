@@ -216,8 +216,11 @@ export async function runCalendarCheck(
   const result = await fetchCalendar(watched.link, fetchImpl)
   if (!result.ok) return 'failed'
 
+  const { events, error } = parseIcs(result.text)
+  if (error) return 'failed' // half a file: noting it as the first reading would announce the other half as new
+
   const prints = await Promise.all(
-    collegeAssignments(parseIcs(result.text).events).map(async (assignment) => ({ assignment, print: (await sha256Hex(assignment.key)).slice(0, 16) })),
+    collegeAssignments(events).map(async (assignment) => ({ assignment, print: (await sha256Hex(assignment.key)).slice(0, 16) })),
   )
   const known = new Set(watched.known ?? [])
   const unseen = prints.filter(({ print }) => !known.has(print))
@@ -229,8 +232,8 @@ export async function runCalendarCheck(
     let outcome: PushResult
     try {
       outcome = await (options.send ?? sendPush)(device, newAssignmentsPayload(fresh), vapid, fetchImpl, Math.floor(now / 1000))
-    } catch (error) {
-      outcome = error instanceof InvalidSubscriptionError ? 'gone' : 'retry'
+    } catch (problem) {
+      outcome = problem instanceof InvalidSubscriptionError ? 'gone' : 'retry'
     }
     if (outcome === 'gone') {
       await repo.deleteDevice(device.id)

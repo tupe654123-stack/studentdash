@@ -27,6 +27,16 @@ describe('parseIcs: reading events', () => {
     expect(backwards.endsAt).toBeUndefined()
   })
 
+  it('leaves out an event the calendar marks as cancelled, without counting it as unreadable', () => {
+    const result = parseIcs(wrap('UID:a\r\nSUMMARY:x\r\nDTSTART:20261124T140000\r\nSTATUS:CANCELLED', 'UID:b\r\nSUMMARY:y\r\nDTSTART:20261124T140000\r\nSTATUS:CONFIRMED'))
+    expect(result).toMatchObject({ skipped: 0, events: [{ summary: 'y' }] })
+  })
+
+  it('refuses a file that was cut in the middle of an event', () => {
+    const whole = wrap('UID:a\r\nSUMMARY:x\r\nDTSTART:20261124T140000', 'UID:b\r\nSUMMARY:y\r\nDTSTART:20261125T140000')
+    expect(parseIcs(whole.slice(0, whole.indexOf('20261125')))).toEqual({ events: [], skipped: 0, error: 'הקובץ נקטע באמצע' })
+  })
+
   it('reads an all-day event (VALUE=DATE) without times', () => {
     const { events } = parseIcs(wrap('UID:b\r\nSUMMARY:יום הולדת\r\nDTSTART;VALUE=DATE:20261201\r\nDTEND;VALUE=DATE:20261202'))
     expect(events[0]).toMatchObject({ date: '2026-12-01', allDay: true })

@@ -16,6 +16,11 @@ export interface SavedCalendar {
   syncedAt: number
 }
 
+/** A calendar that was not read for this long may be missing a new deadline, so the app says so. */
+export const STALE_AFTER_MS = 2 * 24 * 60 * 60 * 1000
+
+export const isStale = ({ syncedAt }: SavedCalendar, now: number): boolean => now - syncedAt > STALE_AFTER_MS
+
 export function loadCalendar(env: Env): SavedCalendar | undefined {
   try {
     const saved = JSON.parse(env.storage.getItem(CALENDAR_LINK_KEY) || 'null') as Partial<SavedCalendar> | null
@@ -48,7 +53,7 @@ export async function readCalendar(env: Env, link: string): Promise<CalendarRead
     const body = (await response.json()) as { calendar?: unknown; error?: unknown }
     if (!response.ok || typeof body.calendar !== 'string') return { ok: false, reason: body.error === 'notCalendar' ? 'notCalendar' : 'unreachable' }
     const { events, error } = parseIcs(body.calendar)
-    return error ? { ok: false, reason: 'notCalendar' } : { ok: true, found: readCollegeCalendar(events) }
+    return error ? { ok: false, reason: 'unreachable' } : { ok: true, found: readCollegeCalendar(events) }
   } catch {
     return { ok: false, reason: 'offline' }
   }

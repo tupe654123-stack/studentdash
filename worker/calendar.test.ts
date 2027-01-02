@@ -170,6 +170,23 @@ describe('runCalendarCheck', () => {
     expect(await check(repo, TWO, 3)).toBe('sent')
   })
 
+  it('notifies about a new assignment that has the name of an earlier one', async () => {
+    const repo = await connected()
+    const earlier = { title: 'תרגיל 1', day: '20261110' } // its deadline is over
+    await check(repo, collegeIcs(earlier), 0)
+    const send = pushes()
+    expect(await check(repo, collegeIcs(earlier, { title: 'תרגיל 1', day: '20261220' }), 1, send)).toBe('sent')
+    expect(payload(send)).toMatchObject({ items: [{ title: 'תרגיל 1' }], hidden: 0 })
+  })
+
+  it('takes no note of half a file, so the other half is not announced as new', async () => {
+    const repo = await connected()
+    const send = pushes()
+    expect(await check(repo, TWO.slice(0, TWO.lastIndexOf('END:VEVENT')), 0, send)).toBe('failed')
+    expect(await check(repo, TWO, 1, send)).toBe('noted')
+    expect(send).not.toHaveBeenCalled()
+  })
+
   it('removes a phone that no longer exists, with its link', async () => {
     const repo = await connected()
     await check(repo, ONE, 0)

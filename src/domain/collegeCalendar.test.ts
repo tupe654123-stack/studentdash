@@ -168,6 +168,34 @@ describe('applyCollegeAssignments', () => {
     expect(applyCollegeAssignments(first.data, both, NOW).data).toBe(first.data)
   })
 
+  it('never lets a new assignment take the place of a submitted one with the same name', () => {
+    const first = applyCollegeAssignments(dataWith(), read({ title: 'תרגיל 1' }), NOW).data
+    const submitted = { ...first, assignments: first.assignments.map((item) => ({ ...item, done: true })) }
+    const both = read({ title: 'תרגיל 1' }, { title: 'תרגיל 1', day: '20261215' })
+    for (const now of [NOW, '2026-12-03T12:00']) {
+      const { data, added } = applyCollegeAssignments(submitted, both, now)
+      expect(added).toBe(1)
+      expect(data.assignments).toMatchObject([
+        { due: '2026-12-01T09:00:00', done: true },
+        { due: '2026-12-15T09:00:00', done: false },
+      ])
+      expect(applyCollegeAssignments(data, both, now).data).toBe(data)
+      // The later one is postponed: it moves, and the submitted one does not.
+      const moved = applyCollegeAssignments(data, read({ title: 'תרגיל 1' }, { title: 'תרגיל 1', day: '20261220' }), now).data
+      expect(moved.assignments.map((item) => [item.due.slice(0, 10), item.done])).toEqual([['2026-12-01', true], ['2026-12-20', false]])
+      // The earlier one leaves the calendar: nothing moves.
+      expect(applyCollegeAssignments(data, read({ title: 'תרגיל 1', day: '20261215' }), now).data).toBe(data)
+    }
+  })
+
+  it('takes the same item once when a list holds it twice without its own key', () => {
+    const [item] = read({ title: 'תרגיל 1' })
+    const later = { ...item, due: '2026-12-15T09:00:00' }
+    const { data } = applyCollegeAssignments(dataWith(), [item, item, later, later], NOW)
+    expect(data.assignments.map((row) => row.due.slice(0, 10))).toEqual(['2026-12-01', '2026-12-15'])
+    expect(new Set(data.assignments.map((row) => row.id)).size).toBe(2)
+  })
+
   it('does not take an unfilled mark for a submission', () => {
     expect(read({ title: 'תרגיל 2.{{AssignmentCanBeSubmitted}}' })[0]).not.toHaveProperty('submitted')
     expect(read({ title: 'תרגיל 2.{{ReferenceNumber}}: ' })[0]).not.toHaveProperty('submitted')

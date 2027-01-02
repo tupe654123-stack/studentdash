@@ -70,18 +70,19 @@ export function collegeDeadline(event: IcsEvent): CollegeAssignment | undefined 
 }
 
 /**
- * Every assignment of the calendar. Two of one course with the same name and different deadlines may be two assignments, so both
- * are kept: the later one under the usual key, and the earlier one under a key with its deadline.
+ * Every assignment of the calendar, by deadline. Two of one course with the same name and different deadlines may be two assignments,
+ * so both are kept: the earlier one under the usual key, and the later one under a key with its deadline. That way the key of an
+ * assignment that is already known stays as it was when another one with its name appears, and the other one counts as new.
  */
 export function collegeAssignments(events: readonly IcsEvent[]): CollegeAssignment[] {
   const byKey = new Map<string, CollegeAssignment>()
-  const latestFirst = events.flatMap((event) => collegeDeadline(event) ?? []).sort((a, b) => b.due.localeCompare(a.due))
-  for (const item of latestFirst) {
+  const earliestFirst = events.flatMap((event) => collegeDeadline(event) ?? []).sort((a, b) => a.due.localeCompare(b.due))
+  for (const item of earliestFirst) {
     const same = byKey.get(item.key)
     if (!same) byKey.set(item.key, item)
     else if (same.due !== item.due) byKey.set(`${item.key}|${item.due}`, { ...item, key: `${item.key}|${item.due}` })
   }
-  return [...byKey.values()].reverse()
+  return [...byKey.values()]
 }
 
 /** The student's course with this name; otherwise the longest course name that the college's text starts with. */
@@ -142,6 +143,52 @@ const daysApart = (a: string, b: string): number => Math.abs(Date.parse(`${a.sli
 
 const idFor = (item: CollegeAssignment): string => `a-cal-${hash(item.key)}`
 
+/** The student's course that an earlier reading put these assignments into, whatever the student calls it now. */
+export function courseOfEarlier(data: AppData, items: readonly CollegeAssignment[]): string | undefined {
+  const ids = new Set(items.map(idFor))
+  return data.assignments.find((assignment) => ids.has(assignment.id))?.courseId
+}
+
+/** The items of one course that share a name. Almost always there is one. A nameless item is always by itself. */
+const nameOf = (item: CollegeAssignment): string => (item.nameless ? item.key : keyFor(item.course, item.title))
+
+/**
+ * Which assignment of the app each item of the calendar stands for; an item that is missing from the answer is new. An assignment
+ * stands for one item only. When several items share a name, the deadline tells them apart, so a new "תרגיל 1" never takes the place
+ * (and the "done") of the earlier one.
+ */
+function matchAssignments(data: AppData, found: readonly CollegeAssignment[], courseOf: (name: string) => Course | undefined): Map<CollegeAssignment, string> {
+  const groups = new Map<string, CollegeAssignment[]>()
+  for (const item of found) groups.set(nameOf(item), [...(groups.get(nameOf(item)) ?? []), item])
+  const reserved = new Set(found.map(idFor))
+  const matches = new Map<CollegeAssignment, string>()
+  const taken = new Set<string>()
+  for (const group of groups.values()) {
+    const items = [...group].sort((a, b) => a.due.localeCompare(b.due))
+    const ids = new Set(items.map(idFor))
+    const courseId = courseOf(items[0]!.course)?.id
+    const title = plain(items[0]!.title)
+    const rows = data.assignments.filter(
+      (row) => !taken.has(row.id) && (ids.has(row.id) || (!reserved.has(row.id) && row.courseId === courseId && (items[0]!.nameless || plain(row.title) === title))),
+    )
+    const take = (item: CollegeAssignment, row: Assignment | undefined): void => {
+      if (!row) return
+      matches.set(item, row.id)
+      taken.add(row.id)
+    }
+    const free = (): Assignment[] => rows.filter((row) => !taken.has(row.id))
+    for (const item of items) take(item, free().find((row) => row.due === item.due))
+    for (const item of items) {
+      if (matches.has(item) || item.nameless) continue
+      const nearest = free()
+        .filter((row) => (ids.has(row.id) && items.length === 1) || !(row.done && daysApart(row.due, item.due) > SAME_NAME_DAYS))
+        .sort((a, b) => daysApart(a.due, item.due) - daysApart(b.due, item.due))[0]
+      take(item, nearest)
+    }
+  }
+  return matches
+}
+
 /**
  * Adds the assignments that are not in the data yet and moves deadlines that changed. `now` is the local "YYYY-MM-DDTHH:mm".
  *   - "done", the reminder and the course the student chose are never touched. What the calendar says about a submission is kept
@@ -152,7 +199,8 @@ const idFor = (item: CollegeAssignment): string => `a-cal-${hash(item.key)}`
  *   - `courseIds` holds the courses already recognised another way, by plain name (see collegeClasses.ts).
  *   - A course the student does not have yet is created, so no assignment is lost. Sample data is replaced.
  */
-export function applyCollegeAssignments(data: AppData, found: readonly CollegeAssignment[], now: string, courseIds: ReadonlyMap<string, string> = new Map()): CalendarSyncResult {
+export function applyCollegeAssignments(data: AppData, listed: readonly CollegeAssignment[], now: string, courseIds: ReadonlyMap<string, string> = new Map()): CalendarSyncResult {
+  const found = [...new Map(listed.map((item) => [`${nameOf(item)}|${item.due}`, item])).values()] // each once
   if (data.isSample) {
     const upcoming = found.filter((item) => isAhead(item, now))
     const past = found.length - upcoming.length
@@ -165,22 +213,15 @@ export function applyCollegeAssignments(data: AppData, found: readonly CollegeAs
   let updated = 0
   let past = 0
   let missed = 0
-  // An assignment stands for one item of the calendar only.
-  const taken = new Set(found.map(idFor))
+  const courseOf = (name: string): Course | undefined => {
+    const knownId = courseIds.get(plain(name))
+    return working.courses.find((candidate) => candidate.id === knownId) ?? findCourse(working.courses, name)
+  }
+  const matches = matchAssignments(data, found, courseOf)
   for (const item of found) {
-    const id = idFor(item)
-    const ahead = isAhead(item, now)
     const college = item.submitted ? 'submitted' : undefined
-    const knownId = courseIds.get(plain(item.course))
-    const course = working.courses.find((candidate) => candidate.id === knownId) ?? findCourse(working.courses, item.course)
-    const isSame = (assignment: Assignment): boolean => {
-      if (assignment.courseId !== course?.id || taken.has(assignment.id)) return false
-      if (item.nameless) return assignment.due === item.due
-      return plain(assignment.title) === plain(item.title) && !(assignment.done && ahead && daysApart(assignment.due, item.due) > SAME_NAME_DAYS)
-    }
-    const existing = working.assignments.find((assignment) => assignment.id === id) ?? working.assignments.find(isSame)
+    const existing = working.assignments.find((assignment) => assignment.id === matches.get(item))
     if (existing) {
-      taken.add(existing.id)
       if (existing.due === item.due && existing.college === college) continue
       const { college: _before, ...kept } = existing
       const next: Assignment = { ...kept, due: item.due, ...(college && { college }) }
@@ -188,11 +229,11 @@ export function applyCollegeAssignments(data: AppData, found: readonly CollegeAs
       if (existing.due !== item.due) updated += 1
       continue
     }
-    if (!ahead) {
+    if (!isAhead(item, now)) {
       past += 1
       continue
     }
-    let courseId = course?.id
+    let courseId = courseOf(item.course)?.id
     if (working.assignments.length >= MAX_USER_ITEMS) {
       missed += 1
       continue
@@ -206,6 +247,10 @@ export function applyCollegeAssignments(data: AppData, found: readonly CollegeAs
       working = { ...working, courses: [...working.courses, created] }
       courseId = created.id
     }
+    // The usual id may belong to the earlier assignment with this name.
+    const usual = idFor(item)
+    const id = working.assignments.some((assignment) => assignment.id === usual) ? `a-cal-${hash(`${item.key}|${item.due}`)}` : usual
+    if (id !== usual && working.assignments.some((assignment) => assignment.id === id)) continue // already here, under a name the student chose
     const assignment: Assignment = { id, courseId, title: item.title, due: item.due, done: false, source: 'ical', ...(college && { college }) }
     working = { ...working, assignments: [...working.assignments, assignment] }
     added += 1

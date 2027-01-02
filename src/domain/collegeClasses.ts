@@ -6,7 +6,7 @@
 // The dates are kept in their own list (AppData.calendarClasses), next to the weekly timetable and never inside it, so nothing the
 // student entered is changed. domain/schedule.ts decides which of the two is shown on a date.
 // Pure: no clock, no storage, no network.
-import { applyCollegeAssignments, collegeAssignments, collegeDeadline, courseName, createCourse, emptied, findCourse, LECTURER, plain, roomOf, UNKNOWN_COURSE, type CollegeAssignment } from './collegeCalendar'
+import { applyCollegeAssignments, collegeAssignments, collegeDeadline, courseName, courseOfEarlier, createCourse, emptied, findCourse, LECTURER, plain, roomOf, UNKNOWN_COURSE, type CollegeAssignment } from './collegeCalendar'
 import { applyCollegeExams, collegeExam, type CollegeExam } from './collegeExams'
 import type { IcsEvent } from './icsImport'
 import { MAX_LIST_ITEMS } from './limits'
@@ -180,12 +180,17 @@ export function applyCollegeCalendar(data: AppData, found: CollegeCalendar, now:
     if (JSON.stringify(next) !== JSON.stringify(working.calendarClasses ?? [])) working = { ...working, calendarClasses: next }
     working = withTerms(working, found.classes, courseIds)
   }
-  const result = applyCollegeAssignments(working, found.assignments, now, courseIds)
-  // All the classes of the calendar, also the past ones: an exam comes after its course has ended.
+  // All the classes of the calendar, also the past ones: an exam or a project comes after the classes of its course have ended.
   const knownCourse = (current: AppData, name: string): string | undefined =>
     current.courses.find((course) => course.id === courseIds.get(plain(name)))?.id ??
     findCourse(current.courses, name)?.id ??
+    courseOfEarlier(current, found.assignments.filter((item) => plain(item.course) === plain(name))) ??
     courseAtSameHours(current, found.classes.filter((item) => plain(item.course) === plain(name)))
+  for (const { course } of found.assignments) {
+    const id = courseIds.has(plain(course)) ? undefined : knownCourse(working, course)
+    if (id !== undefined) courseIds.set(plain(course), id)
+  }
+  const result = applyCollegeAssignments(working, found.assignments, now, courseIds)
   const { data: withExams, exams } = applyCollegeExams(result.data, found.exams, today, knownCourse)
   return { ...result, data: withExams, exams, classes: classes.filter((item) => item.date >= today).length }
 }
